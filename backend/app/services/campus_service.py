@@ -15,7 +15,6 @@ def _normalize_vietnamese(text: str) -> str:
 class CampusService:
     def __init__(self, data_path: Optional[Path] = None):
         if data_path is None:
-            # e:\Vibe\et1_da1_hust\data\campus_locations.json
             repo_root = Path(__file__).resolve().parents[3]
             data_path = repo_root / "data" / "campus_locations.json"
         self.data_path = data_path

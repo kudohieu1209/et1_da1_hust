@@ -12,6 +12,10 @@ tmp/
 /local-notes/
 /start_servers.bat
 
+# Saved CTT page from a logged-in session: contains name and avatar.
+/data/raw/course_conditions.html.html
+/data/raw/course_conditions.html_files/
+
 # Environment variables & secrets
 .env
 *.env
