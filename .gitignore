@@ -10,6 +10,7 @@ tmp/
 
 # Personal notes and drafts stay on this machine.
 /local-notes/
+/start_servers.bat
 
 # Environment variables & secrets
 .env
