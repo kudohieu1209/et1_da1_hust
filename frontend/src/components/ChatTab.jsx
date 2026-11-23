@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { 
   Send, 
   Sparkles, 
@@ -414,6 +414,22 @@ export default function ChatTab({
 
   const hasChatStarted = messages.length > 0;
 
+  // Thanh chat nổi đè lên vùng tin nhắn: đo chiều cao thật (textarea tự giãn) để
+  // chừa khoảng trống cuối danh sách và đặt vùng mờ đúng ngay dưới mép thanh.
+  const dockObserverRef = useRef(null);
+  const attachDock = useCallback(node => {
+    dockObserverRef.current?.disconnect();
+    dockObserverRef.current = null;
+    if (!node?.parentElement) return;
+    const host = node.parentElement;
+    const update = () => host.style.setProperty('--chat-dock-h', `${node.offsetHeight}px`);
+    update();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(update);
+    observer.observe(node);
+    dockObserverRef.current = observer;
+  }, []);
+
   const renderInputCapsule = (isCentered = false) => {
     const canSend = Boolean(input.trim() && !busy);
     return (
@@ -508,23 +524,9 @@ export default function ChatTab({
 
   // 🌟 Active Chat View (Messages Stream + Bottom Docked Capsule)
   return (
-    <div style={{
-      height: '100%',
-      display: 'flex',
-      flexDirection: 'column',
-      position: 'relative',
-      background: 'transparent'
-    }}>
-      {/* Messages Scroll Area */}
-      <div style={{
-        flex: 1,
-        minHeight: 0,
-        overflowY: 'auto',
-        WebkitOverflowScrolling: 'touch',
-        padding: 'calc(var(--app-header-height) + 14px) 14px 20px',
-        display: 'flex',
-        flexDirection: 'column'
-      }}>
+    <div className="chat-active">
+      {/* Tin nhắn cuộn xuống tận đáy, nằm dưới thanh chat nổi và mờ dần ở mép dưới. */}
+      <div className="chat-scroll">
         <div style={{ maxWidth: '820px', width: '100%', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '24px' }}>
           
           {/* Chat Message Stream */}
@@ -730,7 +732,7 @@ export default function ChatTab({
       </div>
 
       {/* Message input */}
-      <div className="chat-dock">
+      <div className="chat-dock" ref={attachDock}>
         <div className="chat-dock__inner">
           {renderInputCapsule(false)}
         </div>
