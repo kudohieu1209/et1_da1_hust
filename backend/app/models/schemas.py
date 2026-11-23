@@ -319,6 +319,13 @@ class TimetableItem(BaseModel):
     weeks: str
     lecturer: Optional[str] = None
     is_temp: bool = False
+    # Cột phụ trên CTT (parser bản 3); rỗng khi CTT không có.
+    class_type: str = ""
+    group: str = ""
+    note: str = ""
+    teaching_mode: str = ""
+    online_link: str = ""
+    teams_code: str = ""
 
 
 class SchoolServiceMeta(BaseModel):

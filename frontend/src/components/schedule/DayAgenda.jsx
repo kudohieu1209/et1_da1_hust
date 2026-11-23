@@ -1,7 +1,7 @@
 import React from 'react';
 import EventCard from './EventCard';
 
-export default function DayAgenda({ selectedDate, events = [], language = 'vi' }) {
+export default function DayAgenda({ selectedDate, events = [], language = 'vi', onOpenClass }) {
   const t = (vi, en) => (language === 'en' ? en : vi);
   const d = selectedDate instanceof Date ? selectedDate : new Date();
   const day = String(d.getDate()).padStart(2, '0');
@@ -46,6 +46,7 @@ export default function DayAgenda({ selectedDate, events = [], language = 'vi' }
               key={`${ev.type}-${ev.record.class_code || ev.record.course_code || index}-${index}`}
               event={ev}
               language={language}
+              onOpenClass={onOpenClass}
             />
           ))}
         </div>

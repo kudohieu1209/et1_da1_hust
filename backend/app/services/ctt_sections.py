@@ -220,6 +220,28 @@ def parse_requirements(html):
             "evidence": [dict(item) for item in {tuple(x.items()) for x in evidence}]}
 
 
+# Cột phụ của TKB trên CTT; giữ nguyên văn bản, chuỗi rỗng khi CTT bỏ trống.
+_TIMETABLE_DETAIL_COLUMNS = {
+    "class_type": ("Loại lớp",),
+    "group": ("Nhóm",),
+    "note": ("Ghi chú",),
+    "teaching_mode": ("Hình thức dạy", "Hình thức giảng dạy", "Hình thức GD"),
+    "online_link": ("Link Online", "Link online", "Link học online"),
+    "teams_code": ("Mã Code", "Mã code", "Mã Teams"),
+}
+TIMETABLE_DETAIL_FIELDS = tuple(_TIMETABLE_DETAIL_COLUMNS)
+# Bản 3 thêm các cột phụ của TKB; dữ liệu đã lưu bản cũ được phân tích lại khi đọc.
+_TIMETABLE_PARSER_VERSION = 3
+
+
+def _parser_version(kind):
+    return _TIMETABLE_PARSER_VERSION if kind in {"timetable", "temporary_timetable"} else 2
+
+
+def _timetable_detail_fields(row):
+    return {key: field(row, *labels) for key, labels in _TIMETABLE_DETAIL_COLUMNS.items()}
+
+
 def parse_section(kind, html, source_url, synced_at):
     tables = read_tables(html)
     rows = table_records(tables)
@@ -262,7 +284,8 @@ def parse_section(kind, html, source_url, synced_at):
                 result["records"].append({"id": f"ctt-{kind}-{i}", "course_code": code, "course_name": field(row, "Tên học phần", "Tên HP", "Tên môn học", "Tên lớp"),
                     "class_code": field(row, "Mã lớp", "Mã lớp học", "Lớp học"), "room": field(row, "Phòng học", "Địa điểm", "Phòng"),
                     "day_of_week": day_number, "start_period": start, "end_period": end, "time_str": field(row, "Thời gian", "Giờ học", "Giờ"),
-                    "weeks": field(row, "Tuần học", "Tuần"), "lecturer": field(row, "Giảng viên", "Giáo viên"), "is_temp": kind == "temporary_timetable"})
+                    "weeks": field(row, "Tuần học", "Tuần"), "lecturer": field(row, "Giảng viên", "Giáo viên"), "is_temp": kind == "temporary_timetable",
+                    **_timetable_detail_fields(row)})
     elif kind == "english":
         for row in rows:
             score = number(field(row, "Điểm tổng", "Tổng điểm", "Điểm TOEIC", "Điểm thi", "Điểm", "Kết quả"))
@@ -319,7 +342,7 @@ def parse_section(kind, html, source_url, synced_at):
     if rows and not (result["records"] or result.get("charges") or result.get("payments")) and kind != "requirements":
         result["status"] = "partial"
         result["message"] = "Đã lấy được bảng CTT; một số cột chưa chuẩn hóa. Xem bảng gốc bên dưới."
-    result["parser_version"] = 2
+    result["parser_version"] = _parser_version(kind)
     if kind == 'classmates':
         return minimize_classmate_section(result)
     return result
@@ -338,7 +361,7 @@ def normalize_saved_section(kind, section):
         if len(levels) == 1:
             return {**section, 'warning_level': levels.pop(), 'status': 'synced', 'message': '', 'parser_version': 3}
         return section
-    if kind not in {"english", "tuition", "classmates", "timetable", "temporary_timetable"} or section.get("parser_version", 0) >= 2 or not section.get("tables"):
+    if kind not in {"english", "tuition", "classmates", "timetable", "temporary_timetable"} or section.get("parser_version", 0) >= _parser_version(kind) or not section.get("tables"):
         return section
     html = "".join('<table id="saved%d_DXMainTable"><tr>%s</tr>%s</table>' % (
         i, ''.join('<th>%s</th>' % escape(str(x)) for x in t['headers']),
@@ -360,6 +383,7 @@ _TIMETABLE_FILL_FIELDS = (
     "weeks",
     "start_period",
     "end_period",
+    *TIMETABLE_DETAIL_FIELDS,
 )
 
 

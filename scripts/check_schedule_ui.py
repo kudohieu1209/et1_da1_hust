@@ -47,8 +47,11 @@ def main():
             'end_period': 3,
             'time_str': '12:30 - 14:55',
             'weeks': '2-9,11-18',
-            'lecturer': 'TS. Nguyễn Văn Giả',
+            'lecturer': 'TS. Nguyễn Văn Giả, ThS. Trần Thị Mẫu',
             'is_temp': False,
+            'class_type': 'LT+BT',
+            'teaching_mode': 'Offline',
+            'online_link': 'javascript:alert(1)',
         },
         {
             'id': 'rec-2',
@@ -131,7 +134,7 @@ def main():
             page.route('**/api/**', api)
 
             page.goto(f'http://127.0.0.1:{server.server_port}')
-            page.get_by_role('button', name='Thời khóa biểu & Lịch thi', exact=True).click()
+            page.get_by_role('button', name='Thời khóa biểu', exact=True).click()
 
             # 1. Verify unplaced warning banner
             page.locator('.schedule-warning-banner').wait_for()
@@ -154,6 +157,18 @@ def main():
             assert '12:30 - 14:55' in card_text
             assert 'Tuần 12' in card_text
             assert 'Chiều Thứ 6' in card_text
+
+            # 3b. Bấm thẻ lớp mở trang chi tiết; link không phải http(s) không thành thẻ <a>
+            page.get_by_role('button', name='Xem chi tiết lớp Vật lý điện tử', exact=True).click()
+            dialog = page.get_by_role('dialog', name='Vật lý điện tử')
+            dialog.wait_for()
+            detail = dialog.inner_text()
+            for expected in ('PH3330', 'LT+BT', 'Offline', '173759', 'TS. Nguyễn Văn Giả', 'ThS. Trần Thị Mẫu',
+                             '16 buổi', '2-9, 11-18', 'D9-502', 'Tiết 1-3'):
+                assert expected in detail, f'{expected!r} missing from class detail'
+            assert dialog.locator('a[href^="javascript"]').count() == 0
+            page.keyboard.press('Escape')
+            dialog.wait_for(state='detached')
 
             # 4. Check 13/11/2026 (week 11) - should have class
             btn_nov13 = page.locator('button[aria-label*="13/11/2026"]')

@@ -8,6 +8,7 @@ import {
 } from './SchoolDataPanel';
 import MonthCalendar from './schedule/MonthCalendar';
 import DayAgenda from './schedule/DayAgenda';
+import ClassDetailSheet from './schedule/ClassDetailSheet';
 import {
   eventsByDay,
   buildMonthGrid,
@@ -27,6 +28,7 @@ export default function ScheduleTab({ syncVersion, onOpenSchoolSync, language = 
   const [fileError, setFileError] = useState('');
   const [uploading, setUploading] = useState(false);
   const fileInput = useRef(null);
+  const [openClass, setOpenClass] = useState(null);
 
   const today = useMemo(() => new Date(), []);
   const [selectedDate, setSelectedDate] = useState(today);
@@ -183,7 +185,7 @@ export default function ScheduleTab({ syncVersion, onOpenSchoolSync, language = 
                   eventsMap={eventsMap}
                   language={language}
                 />
-                <DayAgenda selectedDate={selectedDate} events={dayEvents} language={language} />
+                <DayAgenda selectedDate={selectedDate} events={dayEvents} language={language} onOpenClass={setOpenClass} />
               </div>
 
             </>
@@ -270,6 +272,9 @@ export default function ScheduleTab({ syncVersion, onOpenSchoolSync, language = 
             </>
           )}
         </>
+      )}
+      {openClass && (
+        <ClassDetailSheet record={openClass} classes={classes} language={language} onClose={() => setOpenClass(null)} />
       )}
     </div>
   );

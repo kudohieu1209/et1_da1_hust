@@ -28,7 +28,7 @@ function formatSessionInfo(record, start, end, language = 'vi') {
   return combined;
 }
 
-export default function EventCard({ event, language = 'vi' }) {
+export default function EventCard({ event, language = 'vi', onOpenClass }) {
   const t = (vi, en) => (language === 'en' ? en : vi);
   const { type, week, start, end, record } = event;
 
@@ -88,7 +88,15 @@ export default function EventCard({ event, language = 'vi' }) {
   const sessionText = formatSessionInfo(record, start, end, language);
 
   return (
-    <article className="schedule-card schedule-card--class">
+    <article className={`schedule-card schedule-card--class${onOpenClass ? ' schedule-card--clickable' : ''}`}>
+      {onOpenClass && (
+        <button
+          type="button"
+          className="schedule-card__open"
+          onClick={() => onOpenClass(record)}
+          aria-label={t(`Xem chi tiết lớp ${record.course_name || record.class_code}`, `View class details for ${record.course_name || record.class_code}`)}
+        />
+      )}
       <div className="schedule-card__time">
         {start ? (
           <>

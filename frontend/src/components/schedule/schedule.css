@@ -436,3 +436,28 @@
 
 
 
+
+/* Thẻ lớp bấm được: nút trong suốt phủ cả thẻ, mở trang chi tiết lớp. */
+.schedule-card--clickable {
+  position: relative;
+  cursor: pointer;
+}
+
+.schedule-card__open {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.schedule-card__open:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: -2px;
+}
+
+.schedule-card--clickable:active {
+  transform: scale(0.99);
+}

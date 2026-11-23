@@ -240,6 +240,12 @@ const MERGE_FILL_FIELDS = [
   'weeks',
   'start_period',
   'end_period',
+  'class_type',
+  'group',
+  'note',
+  'teaching_mode',
+  'online_link',
+  'teams_code',
 ];
 
 function isEmptyField(val) {
