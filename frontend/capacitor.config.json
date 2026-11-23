@@ -3,6 +3,7 @@
   "appName": "AHUST",
   "webDir": "dist",
   "server": {
+    "url": "https://hust-course-advisor.onrender.com",
     "androidScheme": "https"
   }
 }

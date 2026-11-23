@@ -85,7 +85,7 @@ Do ứng dụng sử dụng cơ chế bảo mật HttpOnly cookie (`hust_session
 
 File cấu hình tại `frontend/capacitor.config.json`:
 
-Mặc định repo chỉ đặt `server.androidScheme: "https"`, không đặt `server.url` và không bật `cleartext`; Capacitor dùng frontend đóng gói. Để triển khai Remote Web App, thêm URL HTTPS như mẫu dưới trước khi build release. Cấu hình HTTP `http://localhost:8000` chỉ nằm trong `app/src/usbDebug/assets/capacitor.config.json`; manifest overlay và `res/xml/network_security_config.xml` của `usbDebug` chỉ cho HTTP tới `localhost` và `127.0.0.1`, không cho subdomain hay địa chỉ LAN.
+Repo đặt `server.url` là bản Render `https://hust-course-advisor.onrender.com` (Remote Web App, cùng origin với API) và không bật `cleartext`. Nếu đổi domain, sửa URL HTTPS này như mẫu dưới trước khi build. Cấu hình HTTP `http://localhost:8000` chỉ nằm trong `app/src/usbDebug/assets/capacitor.config.json`; manifest overlay và `res/xml/network_security_config.xml` của `usbDebug` chỉ cho HTTP tới `localhost` và `127.0.0.1`, không cho subdomain hay địa chỉ LAN.
 
 ```json
 {
