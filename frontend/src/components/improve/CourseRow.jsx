@@ -1,9 +1,11 @@
 import GradeSlider from './GradeSlider';
 import { TARGET_GRADES, courseGain } from './planner';
 
-export default function CourseRow({ course, categoryLabel, target, onTargetChange, base, t }) {
+export default function CourseRow({ course, target, onTargetChange, base, t }) {
   const gain = target ? courseGain(course, target, base) : 0;
   const maxGain = course.projections?.A ? courseGain(course, 'A', base) : (course.max_delta_cpa || 0);
+  const availableGrades = TARGET_GRADES.filter(grade => course.projections[grade]);
+  const onlyGrade = availableGrades.length === 1 ? availableGrades[0] : null;
 
   return (
     <li className={`improve-course improve-course--${course.category}${target ? ' is-selected' : ''}`}>
@@ -17,7 +19,7 @@ export default function CourseRow({ course, categoryLabel, target, onTargetChang
             <strong>{course.code}</strong> · {course.name}
           </div>
           <div className="improve-course-meta">
-            <span>{course.credits} {t('tín chỉ', 'credits')} · {categoryLabel}</span>
+            <span>{course.credits} {t('tín chỉ', 'credits')}</span>
             {course.in_current_term && (
               <span className="improve-tag improve-tag--term">
                 {t('Đang học lại kỳ này', 'Retaking this term')}
@@ -27,13 +29,27 @@ export default function CourseRow({ course, categoryLabel, target, onTargetChang
         </div>
       </div>
       <div className="improve-course-targets">
-        <GradeSlider
-          grades={TARGET_GRADES.filter(grade => course.projections[grade])}
-          value={target}
-          onChange={grade => onTargetChange(course.code, grade)}
-          label={t(`Điểm mục tiêu cho ${course.code}`, `Target grade for ${course.code}`)}
-          t={t}
-        />
+        {onlyGrade ? (
+          <button
+            type="button"
+            className="improve-button improve-single-target"
+            aria-pressed={target === onlyGrade}
+            aria-label={t(`Điểm mục tiêu cho ${course.code}`, `Target grade for ${course.code}`)}
+            onClick={() => onTargetChange(course.code, target === onlyGrade ? null : onlyGrade)}
+          >
+            {target === onlyGrade
+              ? t(`Đã chọn ${onlyGrade}`, `Selected ${onlyGrade}`)
+              : t(`Thử lên ${onlyGrade}`, `Simulate ${onlyGrade}`)}
+          </button>
+        ) : (
+          <GradeSlider
+            grades={availableGrades}
+            value={target}
+            onChange={grade => onTargetChange(course.code, grade)}
+            label={t(`Điểm mục tiêu cho ${course.code}`, `Target grade for ${course.code}`)}
+            t={t}
+          />
+        )}
       </div>
       <div className="improve-course-impact">
         <span className={target ? 'improve-gain' : 'improve-course-max'}>

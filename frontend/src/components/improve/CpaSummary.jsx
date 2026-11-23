@@ -19,44 +19,67 @@ export default function CpaSummary({ baseCpa, simulation, ladder, rankLabel, onR
 
   useEffect(() => {
     const sentinel = sentinelRef.current;
-    if (!sentinel || typeof IntersectionObserver === 'undefined') return undefined;
+    const summary = summaryRef.current;
+    if (!sentinel || !summary) return undefined;
 
     const scrollParent = getScrollParent(sentinel);
-    const stickyOffset = summaryRef.current
-      ? (parseFloat(window.getComputedStyle(summaryRef.current).top) || 0)
-      : 0;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setIsStuck(false);
-          return;
-        }
-        const rootTop = entry.rootBounds ? entry.rootBounds.top : stickyOffset;
-        const scrolledPastTop = entry.boundingClientRect.top < rootTop + 2;
-        const hasScrollRoom = !scrollParent
-          || scrollParent.scrollHeight - scrollParent.clientHeight > 180;
-        if (scrolledPastTop && hasScrollRoom) {
-          setIsStuck(true);
-        }
-      },
-      {
-        root: scrollParent,
-        rootMargin: `-${Math.round(stickyOffset)}px 0px 0px 0px`,
-        threshold: 0,
-      },
-    );
+    const scrollTarget = scrollParent || window;
+    let rafId = 0;
 
-    observer.observe(sentinel);
-    return () => observer.disconnect();
+    const update = () => {
+      rafId = 0;
+      const sentinelTop = sentinel.getBoundingClientRect().top;
+      const parentTop = scrollParent ? scrollParent.getBoundingClientRect().top : 0;
+      const padTop = scrollParent
+        ? (parseFloat(window.getComputedStyle(scrollParent).paddingTop) || 0)
+        : 0;
+      const stickyTop = parseFloat(window.getComputedStyle(summary).top) || 0;
+      const threshold = parentTop + padTop + stickyTop;
+
+      setIsStuck(prev => {
+        const minRoom = prev ? 96 : 260;
+        const hasScrollRoom = !scrollParent
+          || scrollParent.scrollHeight - scrollParent.clientHeight > minRoom;
+        if (sentinelTop < threshold - 2) return hasScrollRoom ? true : prev;
+        if (sentinelTop > threshold + 16) return false;
+        return prev;
+      });
+    };
+
+    const schedule = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(update);
+    };
+
+    update();
+    scrollTarget.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule, { passive: true });
+    let ro;
+    if (scrollParent && typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(schedule);
+      ro.observe(scrollParent);
+    }
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      scrollTarget.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      ro?.disconnect();
+    };
   }, []);
 
   const current = rankFor(baseCpa, ladder);
   const simulated = rankFor(simulation.cpa, ladder);
   const next = nextRank(simulation.cpa, ladder);
 
-  const deltaText = simulation.delta >= 0
+  const deltaClass = simulation.delta > 0
+    ? 'improve-gain'
+    : simulation.delta < 0
+      ? 'improve-loss'
+      : 'improve-neutral';
+  const deltaText = simulation.delta > 0
     ? `+${simulation.delta.toFixed(2)}`
-    : simulation.delta.toFixed(2);
+    : simulation.delta < 0
+      ? simulation.delta.toFixed(2)
+      : '0.00';
 
   const scores = [
     { label: t('CPA hiện tại', 'Current CPA'), value: baseCpa, rank: current, id: 'current-cpa', variant: 'current' },
@@ -78,10 +101,8 @@ export default function CpaSummary({ baseCpa, simulation, ladder, rankLabel, onR
                 <span className="improve-score-label">{label}</span>
                 <div className="improve-score-value">
                   <strong data-testid={id}>{value.toFixed(2)}</strong>
-                  {index === 1 && (
-                    <span className={simulation.delta >= 0 ? 'improve-gain' : 'improve-loss'}>
-                      {deltaText}
-                    </span>
+                  {index === 1 && simulation.count > 0 && (
+                    <span className={deltaClass}>{deltaText}</span>
                   )}
                 </div>
                 {rank && (
@@ -106,6 +127,12 @@ export default function CpaSummary({ baseCpa, simulation, ladder, rankLabel, onR
                   `${(next.min_cpa - simulation.cpa).toFixed(2)} to reach ${rankLabel(next)}`,
                 )}
               </span>
+              <span className="improve-progress-compact" aria-hidden="true">
+                {t(
+                  `Thiếu ${(next.min_cpa - simulation.cpa).toFixed(2)} → ${rankLabel(next)}`,
+                  `+${(next.min_cpa - simulation.cpa).toFixed(2)} → ${rankLabel(next)}`,
+                )}
+              </span>
               <progress
                 aria-labelledby="improve-progress-label"
                 value={simulation.cpa - simulated.min_cpa}
@@ -118,10 +145,18 @@ export default function CpaSummary({ baseCpa, simulation, ladder, rankLabel, onR
               `Đã chọn ${simulation.count} môn · ${simulation.credits} tín chỉ`,
               `${simulation.count} selected · ${simulation.credits} credits`,
             )}</span>
-            <button type="button" className="improve-button improve-reset" onClick={onReset} disabled={!simulation.count}>
-              <RotateCcw size={14} aria-hidden="true" />
-              {t('Bỏ chọn tất cả', 'Clear selection')}
-            </button>
+            {simulation.count > 0 && (
+              <button
+                type="button"
+                className="improve-button improve-reset"
+                onClick={onReset}
+                aria-label={t('Bỏ chọn tất cả', 'Clear selection')}
+              >
+                <RotateCcw size={14} aria-hidden="true" />
+                <span className="improve-reset-full">{t('Bỏ chọn tất cả', 'Clear selection')}</span>
+                <span className="improve-reset-short" aria-hidden="true">{t('Đặt lại', 'Reset')}</span>
+              </button>
+            )}
           </div>
           {simulation.count > 0 && (
             <span className="improve-score-breakdown">

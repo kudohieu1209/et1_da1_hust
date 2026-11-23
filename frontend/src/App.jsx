@@ -9,7 +9,8 @@ import {
   Pin,
   Share,
   Archive,
-  Trash2
+  Trash2,
+  TrendingUp
 } from 'lucide-react';
 import Sidebar from './components/Sidebar';
 import ChatTab from './components/ChatTab';
@@ -26,6 +27,15 @@ import { App as CapApp } from '@capacitor/app';
 import { UNAUTHORIZED_EVENT, apiFetch, apiUrl } from './api';
 import { conversationIdFromUrl, urlWithConversationId } from './conversationUrl';
 import useAppViewport from './useAppViewport';
+
+const DEFAULT_IMPROVE_STATE = {
+  targets: {},
+  upcomingGrades: {},
+  customCredits: {},
+  activeTab: 'retake',
+  filter: 'all',
+  goal: { cpa: '', grade: 'B+', scope: undefined, newGrade: 'B' },
+};
 
 function updateConversationUrl(conversationId) {
   window.history.replaceState(window.history.state, '', urlWithConversationId(window.location.href, conversationId));
@@ -52,6 +62,7 @@ export default function App() {
   const [isSidebarToggleHovered, setIsSidebarToggleHovered] = useState(false);
   const [studentProfile, setStudentProfile] = useState(null);
   const [auditData, setAuditData] = useState(null);
+  const [improveState, setImproveState] = useState(DEFAULT_IMPROVE_STATE);
   const [conversations, setConversations] = useState([]);
   const [activeConversationId, setActiveConversationId] = useState(null);
 
@@ -172,6 +183,11 @@ export default function App() {
           }
           return;
         }
+        const dismissible = document.querySelector('[data-back-dismiss="true"]');
+        if (dismissible instanceof HTMLElement) {
+          dismissible.click();
+          return;
+        }
         if (current.activeTab !== 'chat') {
           setActiveTab('chat');
           return;
@@ -269,6 +285,7 @@ export default function App() {
     setAuthNotice(notice);
     setStudentProfile(null);
     setAuditData(null);
+    setImproveState(DEFAULT_IMPROVE_STATE);
     setConversations([]);
     setActiveConversationId(null);
     setIsChatPinned(false);
@@ -334,6 +351,7 @@ export default function App() {
     // Đổi hồ sơ thì không được hiển thị nhầm lịch sử của sinh viên trước.
     setActiveConversationId(null);
     setIsChatPinned(false);
+    setImproveState(DEFAULT_IMPROVE_STATE);
     setConversations([]);
     setChatKey(prev => prev + 1);
     refreshConversations(studentId);
@@ -575,7 +593,7 @@ export default function App() {
         position: 'relative'
       }}>
         {/* Workspace header */}
-        <header className={`app-header${activeTab !== 'chat' ? ' app-header--fade' : ''}`}>
+        <header className={`app-header${activeTab !== 'chat' ? ' app-header--fade' : ''}${activeTab === 'improve' ? ' app-header--improve' : ''}`}>
           <div className="app-header__backdrop" aria-hidden="true">
             <div className="app-header__blur app-header__blur--1" />
             <div className="app-header__blur app-header__blur--2" />
@@ -599,7 +617,12 @@ export default function App() {
                 {isSidebarToggleHovered ? <PanelLeftOpen size={18} /> : <PanelLeft size={18} />}
               </button>
             )}
-
+            {activeTab === 'improve' && (
+              <span className="app-header__title">
+                <TrendingUp size={18} aria-hidden="true" />
+                <span>{language === 'vi' ? 'Cải thiện điểm CPA' : 'Improve your CPA'}</span>
+              </span>
+            )}
           </div>
 
           {/* Conversation actions */}
@@ -820,7 +843,7 @@ export default function App() {
             )}
 
             {activeTab !== 'chat' && (
-              <div className="app-tab-scroll">
+              <div className={`app-tab-scroll${activeTab === 'improve' ? ' app-tab-scroll--improve' : ''}`}>
                 <div className="app-tab-scroll__inner">
                   {activeTab === 'audit' && (
                     <AuditTab 
@@ -837,6 +860,9 @@ export default function App() {
                       syncVersion={studentProfile?.school_sync?.synced_at}
                       transcript={studentProfile?.transcript}
                       onOpenSchoolSync={handleOpenSchoolSync}
+                      savedState={improveState}
+                      onStateChange={setImproveState}
+                      onShowToast={showToast}
                     />
                   )}
                   {activeTab === 'schedule' && (

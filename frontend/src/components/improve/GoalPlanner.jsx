@@ -26,7 +26,7 @@ export default function GoalPlanner({
   onApply,
   t,
 }) {
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => typeof window !== 'undefined' && window.innerWidth <= 640);
   const hasTerm = upcomingCourses.some(c => c.source === 'current_term');
   const scope = goal.scope ?? (hasTerm ? 'term' : 'none');
   const newGrade = goal.newGrade ?? 'B';
@@ -107,11 +107,17 @@ export default function GoalPlanner({
   }
 
   const ranked = [...ladder].sort((a, b) => a.min_cpa - b.min_cpa);
-  const milestones = ranked.filter(rank => rank.min_cpa >= 2).map(rank => ({ value: rank.min_cpa, label: rankLabel(rank) }));
-  const rankNameFor = cpa => {
+  const milestones = ranked.filter(rank => rank.min_cpa >= 2).map(rank => ({
+    value: rank.min_cpa,
+    label: rankLabel(rank),
+    color: rank.color,
+  }));
+  const rankInfoFor = cpa => {
     const reached = ranked.filter(rank => rank.min_cpa <= cpa + 1e-9).pop();
-    return reached ? rankLabel(reached) : '';
+    return reached ? { label: rankLabel(reached), color: reached.color } : null;
   };
+  const activeRank = validCpa ? rankInfoFor(targetCpa) : null;
+  const hasRequiredRetakes = candidates.some(c => c.category === 'retake');
   const names = new Map(candidates.map(c => [c.code, c.name]));
 
   function handleApply() {
@@ -131,9 +137,19 @@ export default function GoalPlanner({
   return (
     <section className="improve-panel improve-goal" aria-labelledby="improve-goal-title">
       <div className="improve-goal-header">
-        <h3 id="improve-goal-title">
-          <Target size={18} aria-hidden="true" /> {t('Đặt CPA mục tiêu', 'Set a CPA goal')}
-        </h3>
+        <div className="improve-goal-title-group">
+          <h3 id="improve-goal-title">
+            <Target size={18} aria-hidden="true" /> {t('Đặt CPA mục tiêu', 'Set a CPA goal')}
+          </h3>
+          {collapsed && validCpa && (
+            <span
+              className="improve-goal-pill"
+              style={activeRank?.color ? { '--improve-rank-color': activeRank.color } : undefined}
+            >
+              {targetCpa.toFixed(2)}{activeRank ? ` · ${activeRank.label}` : ''}
+            </span>
+          )}
+        </div>
         <button
           type="button"
           className="improve-button improve-goal-toggle"
@@ -151,27 +167,16 @@ export default function GoalPlanner({
             baseCpa={baseCpa}
             value={goal.cpa ?? ''}
             milestones={milestones}
-            rankOf={rankNameFor}
+            rankOf={rankInfoFor}
             onChange={cpa => onGoalChange({ ...goal, cpa })}
             t={t}
           />
 
+      {baseCpa < 4 && (
+      <>
       <div className="improve-goal-fields">
 
-        <div className="improve-goal-field">
-          <label htmlFor="improve-expected-grade">{t('Điểm dự kiến khi học lại', 'Expected retake grade')}</label>
-          <select
-            id="improve-expected-grade"
-            value={retakeGrade}
-            onChange={event => onGoalChange({ ...goal, grade: event.target.value })}
-          >
-            {['B', 'B+', 'A'].map(grade => (
-              <option key={grade} value={grade}>{grade}</option>
-            ))}
-          </select>
-        </div>
-
-        <div className="improve-goal-field">
+        <div className="improve-goal-field improve-goal-field--full">
           <label htmlFor="improve-new-scope">{t('Phạm vi môn mới', 'Upcoming course scope')}</label>
           <select
             id="improve-new-scope"
@@ -187,6 +192,19 @@ export default function GoalPlanner({
         </div>
 
         <div className="improve-goal-field">
+          <label htmlFor="improve-expected-grade">{t('Điểm dự kiến khi học lại', 'Expected retake grade')}</label>
+          <select
+            id="improve-expected-grade"
+            value={retakeGrade}
+            onChange={event => onGoalChange({ ...goal, grade: event.target.value })}
+          >
+            {['B', 'B+', 'A'].map(grade => (
+              <option key={grade} value={grade}>{grade}</option>
+            ))}
+          </select>
+        </div>
+
+        <div className={`improve-goal-field${scope === 'none' ? ' is-disabled' : ''}`}>
           <label htmlFor="improve-new-grade">{t('Điểm dự kiến môn mới', 'Expected new course grade')}</label>
           <select
             id="improve-new-grade"
@@ -228,6 +246,25 @@ export default function GoalPlanner({
                   {t(
                     'Không đạt được chỉ với môn mới (cần GPA > 4.00). Cần học lại hoặc cải thiện thêm các môn đã có điểm.',
                     'Cannot achieve goal with new courses alone (requires GPA > 4.00). Retakes are necessary.',
+                  )}
+                </span>
+              ) : gpaNeededForNew <= 0 ? (
+                <span>
+                  {hasRequiredRetakes
+                    ? t(
+                        `Chỉ cần học lại các môn điểm F đạt ${retakeGrade} là đã vượt mục tiêu, không phụ thuộc điểm môn mới.`,
+                        `Retaking required F courses at ${retakeGrade} alone already exceeds this goal.`,
+                      )
+                    : t(
+                        'CPA hiện tại đã đạt mục tiêu này.',
+                        'Your current CPA already meets this goal.',
+                      )}
+                </span>
+              ) : scope === 'term' && hasRequiredRetakes ? (
+                <span>
+                  {t(
+                    `Sau khi học lại môn F (${retakeGrade}), các môn kỳ này cần trung bình ${gpaNeededForNew.toFixed(2)} để đạt mục tiêu.`,
+                    `After retaking F courses (${retakeGrade}), this term's courses need an average of ${gpaNeededForNew.toFixed(2)}.`,
                   )}
                 </span>
               ) : (
@@ -298,6 +335,8 @@ export default function GoalPlanner({
             </>
           )}
         </div>
+      )}
+      </>
       )}
         </div>
       )}

@@ -231,6 +231,9 @@ def verify_ui(page, cpa):
     page.locator(".improve-tab-chip").filter(has_text="Học lại & cải thiện").click()
 
     # 3. Ô mục tiêu với phạm vi "Học hết CTĐT" hiện dòng "cần trung bình"
+    expand_goal = page.get_by_role("button", name="Mở rộng", exact=True)
+    if expand_goal.is_visible():
+        expand_goal.click()
     page.get_by_role("button", name="2.50 · Khá", exact=True).click()
     goal_slider = page.get_by_role("slider", name="CPA mục tiêu", exact=True)
     expect(goal_slider).to_have_attribute("aria-valuetext", "2.50 · Khá")

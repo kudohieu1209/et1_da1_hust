@@ -12,7 +12,11 @@ function categoryLabel(course, t) {
 }
 
 function CourseImpact({ grade, effectiveCourse, base, t }) {
-  if (!effectiveCourse.credits) return <span className="improve-course-max">—</span>;
+  if (!effectiveCourse.credits) {
+    return grade
+      ? <span className="improve-course-max improve-course-need-credit">{t('Nhập số TC', 'Enter credits')}</span>
+      : <span className="improve-course-max">—</span>;
+  }
   if (grade) {
     const delta = upcomingCourseGain(effectiveCourse, grade, base);
     return (
@@ -31,22 +35,38 @@ function CourseImpact({ grade, effectiveCourse, base, t }) {
 }
 
 function CreditInput({ course, customCredit, onCreditChange, label, t }) {
+  const handleChange = e => {
+    const raw = e.target.value;
+    if (!raw) {
+      onCreditChange(course.code, '');
+      return;
+    }
+    const num = Number(raw);
+    if (Number.isFinite(num) && num >= 0 && num <= 15) {
+      onCreditChange(course.code, num);
+    }
+  };
   return (
     <span className="improve-custom-credit-wrap">
-      <label htmlFor={`credit-${course.code}`}>{t('Số TC:', 'Credits:')}</label>
-      <input
-        id={`credit-${course.code}`}
-        type="number"
-        min="1"
-        max="10"
-        step="1"
-        className="improve-credit-input"
-        placeholder="TC"
-        value={customCredit ?? ''}
-        onChange={e => onCreditChange(course.code, e.target.value ? Number(e.target.value) : '')}
-      />
-      <span>· {label}</span>
-      <em className="improve-unknown-note">{t('(Chưa có trong CTĐT)', '(Not in curriculum)')}</em>
+      <span className="improve-custom-credit-control">
+        <label htmlFor={`credit-${course.code}`}>{t('Số TC:', 'Credits:')}</label>
+        <input
+          id={`credit-${course.code}`}
+          type="number"
+          inputMode="numeric"
+          min="1"
+          max="15"
+          step="1"
+          className="improve-credit-input"
+          placeholder="TC"
+          value={customCredit ?? ''}
+          onChange={handleChange}
+        />
+      </span>
+      <span className="improve-custom-credit-info">
+        <span>· {label}</span>
+        <em className="improve-unknown-note">{t('(Chưa có trong CTĐT)', '(Not in curriculum)')}</em>
+      </span>
     </span>
   );
 }
@@ -70,11 +90,11 @@ function UpcomingRow({ course, base, grade, customCredit, onGradeChange, onCredi
     <li className={`improve-course improve-course--upcoming${toneClass}`}>
       <div className="improve-course-info">
         <span
-          className="improve-grade"
-          aria-hidden={!grade}
+          className={`improve-grade${grade ? '' : ' improve-grade--credit'}`}
+          aria-hidden={!grade && !effectiveCredits}
           aria-label={grade ? t(`Điểm dự kiến ${grade}`, `Expected grade ${grade}`) : undefined}
         >
-          {grade || '—'}
+          {grade || (effectiveCredits ? t(`${effectiveCredits} TC`, `${effectiveCredits} cr`) : '?')}
         </span>
         <div>
           <div className="improve-course-name">
@@ -138,7 +158,13 @@ function UpcomingSearch({ open, query, onOpen, onClose, onQueryChange, t }) {
         onChange={e => onQueryChange(e.target.value)}
         onKeyDown={e => { if (e.key === 'Escape') onClose(); }}
       />
-      <button type="button" className="improve-search-clear" aria-label={t('Đóng tìm kiếm', 'Close search')} onClick={onClose}>
+      <button
+        type="button"
+        className="improve-search-clear"
+        data-back-dismiss="true"
+        aria-label={t('Đóng tìm kiếm', 'Close search')}
+        onClick={onClose}
+      >
         <X size={16} aria-hidden="true" />
       </button>
     </div>
@@ -182,8 +208,9 @@ export default function UpcomingCourses({
 
   const sorted = sortUpcomingCourses(upcomingCourses);
   const activeFilter = FILTERS.find(item => item.id === filter) ?? FILTERS[0];
-  // Khi đang tìm, chip lọc bị ẩn nên tìm trên toàn bộ danh sách.
-  const visible = searchOpen
+  const hasQuery = Boolean(query.trim());
+  // Chỉ ghi đè chip lọc khi người dùng thực sự nhập từ khóa tìm kiếm.
+  const visible = (searchOpen && hasQuery)
     ? sorted.filter(course => matchesCourseQuery(course, query))
     : sorted.filter(activeFilter.test);
 

@@ -14,8 +14,8 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 38px;
-  min-height: 36px;
+  width: 40px;
+  min-height: 40px;
   padding: 0;
   border-radius: 999px;
 }
@@ -26,7 +26,7 @@
   gap: 8px;
   flex: 1 1 auto;
   min-width: 0;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 6px 0 12px;
   border: 1px solid color-mix(in srgb, var(--brand-accent) 45%, var(--border-subtle));
   border-radius: 999px;
@@ -66,8 +66,8 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 30px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
   border: 0;
   border-radius: 50%;
   background: transparent;

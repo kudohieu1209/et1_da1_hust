@@ -1,12 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, TrendingUp } from 'lucide-react';
 import { apiFetch, apiUrl } from '../api';
+import { TranscriptEmptyState } from './StudentState';
 import CourseRow from './improve/CourseRow';
 import CpaSummary from './improve/CpaSummary';
 import GoalPlanner from './improve/GoalPlanner';
 import UpcomingCourses from './improve/UpcomingCourses';
 import { simulate } from './improve/planner';
 import './improve/improve.css';
+
+const DEFAULT_STATE = {
+  targets: {},
+  upcomingGrades: {},
+  customCredits: {},
+  activeTab: 'retake',
+  filter: 'all',
+  goal: { cpa: '', grade: 'B+', scope: undefined, newGrade: 'B' },
+};
 
 const ENGLISH_RANKS = {
   'Xuất sắc': 'Outstanding',
@@ -17,16 +27,31 @@ const ENGLISH_RANKS = {
   'Kém': 'Poor',
 };
 
-export default function ImproveTab({ language = 'vi', syncVersion, transcript, onOpenSchoolSync }) {
+export default function ImproveTab({
+  language = 'vi',
+  syncVersion,
+  transcript,
+  onOpenSchoolSync,
+  savedState,
+  onStateChange,
+  onShowToast,
+}) {
   const [data, setData] = useState(null);
   const [status, setStatus] = useState('loading');
   const [retry, setRetry] = useState(0);
-  const [targets, setTargets] = useState({});
-  const [upcomingGrades, setUpcomingGrades] = useState({});
-  const [customCredits, setCustomCredits] = useState({});
-  const [activeTab, setActiveTab] = useState('retake');
-  const [filter, setFilter] = useState('all');
-  const [goal, setGoal] = useState({ cpa: '', grade: 'B+', scope: undefined, newGrade: 'B' });
+  const [localState, setLocalState] = useState(DEFAULT_STATE);
+  const state = savedState ?? localState;
+  const commitRef = useRef(onStateChange ?? setLocalState);
+  commitRef.current = onStateChange ?? setLocalState;
+  const { targets, upcomingGrades, customCredits, activeTab, filter, goal } = state;
+
+  const setField = (key, updater) => {
+    commitRef.current(previous => ({
+      ...previous,
+      [key]: typeof updater === 'function' ? updater(previous[key]) : updater,
+    }));
+  };
+
   const t = (vi, en) => (language === 'vi' ? vi : en);
   const rankLabel = rank => t(rank.rank, ENGLISH_RANKS[rank.rank] ?? rank.rank);
 
@@ -41,13 +66,14 @@ export default function ImproveTab({ language = 'vi', syncVersion, transcript, o
         if (cancelled) return;
 
         setData(result);
-        setTargets(previous =>
-          Object.fromEntries(
+        commitRef.current(previous => ({
+          ...previous,
+          targets: Object.fromEntries(
             result.improve_candidates
-              .filter(course => course.projections[previous[course.code]])
-              .map(course => [course.code, previous[course.code]]),
+              .filter(course => course.projections[previous.targets[course.code]])
+              .map(course => [course.code, previous.targets[course.code]]),
           ),
-        );
+        }));
         setStatus('ready');
       } catch {
         if (!cancelled) setStatus('error');
@@ -60,22 +86,38 @@ export default function ImproveTab({ language = 'vi', syncVersion, transcript, o
   }, [syncVersion, transcript, retry]);
 
   const title = t('Cải thiện điểm CPA', 'Improve your CPA');
+  if (status === 'loading') {
+    return (
+      <section className="improve-page" role="status" aria-busy="true">
+        <span className="improve-sr-only">
+          {t('Đang phân tích bảng điểm…', 'Analyzing transcript…')}
+        </span>
+        <header className="improve-heading">
+          <h2>
+            <TrendingUp size={22} aria-hidden="true" /> {title}
+          </h2>
+        </header>
+        <div className="improve-skeleton improve-skeleton--summary" aria-hidden="true" />
+        <div className="improve-skeleton improve-skeleton--goal" aria-hidden="true" />
+        <div className="improve-skeleton improve-skeleton--course" aria-hidden="true" />
+        <div className="improve-skeleton improve-skeleton--course" aria-hidden="true" />
+      </section>
+    );
+  }
   if (status !== 'ready') {
     return (
       <section className="improve-page">
-        <h2>{title}</h2>
-        {status === 'loading' ? (
-          <p className="improve-state" role="status">
-            {t('Đang phân tích bảng điểm…', 'Analyzing transcript…')}
-          </p>
-        ) : (
-          <div className="improve-state improve-panel">
-            <p role="alert">{t('Không tải được dữ liệu cải thiện điểm.', 'Could not load CPA improvement data.')}</p>
-            <button type="button" className="improve-button" onClick={() => setRetry(value => value + 1)}>
-              {t('Thử lại', 'Retry')}
-            </button>
-          </div>
-        )}
+        <header className="improve-heading">
+          <h2>
+            <TrendingUp size={22} aria-hidden="true" /> {title}
+          </h2>
+        </header>
+        <div className="improve-state improve-panel">
+          <p role="alert">{t('Không tải được dữ liệu cải thiện điểm.', 'Could not load CPA improvement data.')}</p>
+          <button type="button" className="improve-button" onClick={() => setRetry(value => value + 1)}>
+            {t('Thử lại', 'Retry')}
+          </button>
+        </div>
       </section>
     );
   }
@@ -114,7 +156,7 @@ export default function ImproveTab({ language = 'vi', syncVersion, transcript, o
   const visibleGroups = groups.filter(group => (filter === 'all' || filter === group.id) && group.courses.length);
 
   function updateTarget(code, grade) {
-    setTargets(previous => {
+    setField('targets', previous => {
       const next = { ...previous };
       if (grade) next[code] = grade;
       else delete next[code];
@@ -123,7 +165,7 @@ export default function ImproveTab({ language = 'vi', syncVersion, transcript, o
   }
 
   function updateUpcomingGrade(code, grade) {
-    setUpcomingGrades(previous => {
+    setField('upcomingGrades', previous => {
       const next = { ...previous };
       if (grade) next[code] = grade;
       else delete next[code];
@@ -132,7 +174,7 @@ export default function ImproveTab({ language = 'vi', syncVersion, transcript, o
   }
 
   function updateCustomCredit(code, credits) {
-    setCustomCredits(previous => {
+    setField('customCredits', previous => {
       const next = { ...previous };
       if (credits) next[code] = credits;
       else delete next[code];
@@ -141,8 +183,17 @@ export default function ImproveTab({ language = 'vi', syncVersion, transcript, o
   }
 
   function handleGoalApply(retakeMap, upcomingMap) {
-    setTargets(retakeMap);
-    setUpcomingGrades(prev => ({ ...prev, ...upcomingMap }));
+    commitRef.current(previous => ({
+      ...previous,
+      targets: retakeMap,
+      upcomingGrades: upcomingMap,
+    }));
+    const total = Object.keys(retakeMap).length + Object.keys(upcomingMap).length;
+    onShowToast?.(
+      total > 0
+        ? t(`Đã áp dụng phương án (${total} môn)`, `Applied plan (${total} courses)`)
+        : t('Đã áp dụng phương án', 'Plan applied'),
+    );
   }
 
   const upcomingCount = upcomingCourses.length;
@@ -162,24 +213,7 @@ export default function ImproveTab({ language = 'vi', syncVersion, transcript, o
         </p>
       </header>
       {!data.has_transcript ? (
-        <div className="improve-state improve-panel">
-          <p>
-            {t(
-              'Nhập bảng điểm để xem các học phần có thể học lại và mô phỏng CPA.',
-              'Import a transcript to see eligible courses and simulate your CPA.',
-            )}
-          </p>
-          <a
-            href="?settings=school"
-            className="improve-button improve-primary"
-            onClick={(e) => {
-              e.preventDefault();
-              onOpenSchoolSync?.();
-            }}
-          >
-            {t('Mở Kết nối CTT', 'Open CTT sync')}
-          </a>
-        </div>
+        <TranscriptEmptyState onOpenSchoolSync={onOpenSchoolSync} language={language} />
       ) : (
         <>
           <CpaSummary
@@ -188,8 +222,11 @@ export default function ImproveTab({ language = 'vi', syncVersion, transcript, o
             ladder={ladder}
             rankLabel={rankLabel}
             onReset={() => {
-              setTargets({});
-              setUpcomingGrades({});
+              commitRef.current(previous => ({
+                ...previous,
+                targets: {},
+                upcomingGrades: {},
+              }));
             }}
             t={t}
           />
@@ -227,7 +264,7 @@ export default function ImproveTab({ language = 'vi', syncVersion, transcript, o
             ladder={ladder}
             rankLabel={rankLabel}
             goal={goal}
-            onGoalChange={setGoal}
+            onGoalChange={nextGoal => setField('goal', nextGoal)}
             onApply={handleGoalApply}
             t={t}
           />
@@ -241,8 +278,7 @@ export default function ImproveTab({ language = 'vi', syncVersion, transcript, o
               id="subtab-retake"
               aria-selected={activeTab === 'retake'}
               aria-controls="subtab-panel-retake"
-              aria-pressed={activeTab === 'retake'}
-              onClick={() => setActiveTab('retake')}
+              onClick={() => setField('activeTab', 'retake')}
             >
               {t('Học lại & cải thiện', 'Retake & improve')}{' '}
               <span className="improve-count">{candidates.length}</span>
@@ -254,8 +290,7 @@ export default function ImproveTab({ language = 'vi', syncVersion, transcript, o
               id="subtab-upcoming"
               aria-selected={activeTab === 'upcoming'}
               aria-controls="subtab-panel-upcoming"
-              aria-pressed={activeTab === 'upcoming'}
-              onClick={() => setActiveTab('upcoming')}
+              onClick={() => setField('activeTab', 'upcoming')}
             >
               {t('Môn sắp học', 'Upcoming courses')}{' '}
               <span className="improve-count">{upcomingCount}</span>
@@ -273,7 +308,7 @@ export default function ImproveTab({ language = 'vi', syncVersion, transcript, o
                         key={item.id}
                         type="button"
                         aria-pressed={filter === item.id}
-                        onClick={() => setFilter(item.id)}
+                        onClick={() => setField('filter', item.id)}
                       >
                         {item.chip} <span className="improve-count">{item.courses.length}</span>
                       </button>

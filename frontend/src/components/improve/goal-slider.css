@@ -1,9 +1,9 @@
 .goal-slider {
-  --goal-thumb: 26px;
+  --goal-thumb: 28px;
   --goal-track: 8px;
   --goal-active: var(--brand-accent);
   display: grid;
-  gap: 6px;
+  gap: 8px;
   width: 100%;
 }
 
@@ -11,9 +11,15 @@
   --goal-active: var(--text-muted);
 }
 
+.goal-slider-maxed {
+  font-size: 0.86rem;
+  color: var(--success);
+  font-weight: 600;
+}
+
 .goal-slider-readout {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 10px;
   min-height: 40px;
 }
@@ -30,10 +36,11 @@
   align-self: center;
   padding: 3px 10px;
   border-radius: 999px;
-  background: var(--brand-soft);
-  color: var(--brand-accent);
-  font-size: 0.82rem;
+  color: color-mix(in srgb, var(--improve-rank-color, var(--brand-accent)) 45%, var(--text-primary));
+  background: color-mix(in srgb, var(--improve-rank-color, var(--brand-accent)) 15%, var(--bg-card));
+  font-size: 0.8rem;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .goal-slider-hint {
@@ -45,13 +52,16 @@
 .improve-page .goal-slider-clear {
   margin-left: auto;
   align-self: center;
-  padding: 4px 10px;
+  min-height: 36px;
+  min-width: 44px;
+  padding: 6px 12px;
   border: 0;
   border-radius: 999px;
   background: transparent;
   color: var(--text-secondary);
   font: inherit;
   font-size: 0.82rem;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -64,7 +74,7 @@
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: var(--goal-thumb);
+  height: 40px;
   margin: 0;
   background: transparent;
   cursor: pointer;
@@ -135,69 +145,81 @@
   box-shadow: 0 0 0 5px color-mix(in srgb, var(--goal-active) 28%, transparent);
 }
 
-/* Vạch mốc đặt theo tỉ lệ trên thanh; lề bằng nửa con trượt để khớp tâm. */
-.goal-slider-marks {
+/* Vạch chia tỉ lệ khớp tâm con trượt; các nút mốc xếp hàng flex riêng để không chồng chữ. */
+.goal-slider-axis {
+  display: grid;
+  gap: 2px;
+  margin-top: -6px;
+}
+
+.goal-slider-ticks {
   position: relative;
-  height: 40px;
+  height: 7px;
   margin-inline: calc(var(--goal-thumb) / 2);
-  font-size: 0.74rem;
+}
+
+.goal-slider-tick {
+  position: absolute;
+  top: 0;
+  left: var(--mark-at);
+  width: 2px;
+  height: 7px;
+  border-radius: 1px;
+  transform: translateX(-50%);
+  background: var(--border-subtle);
+}
+
+.goal-slider-tick.is-reached {
+  background: var(--brand-accent);
+}
+
+.goal-slider-bounds {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
   color: var(--text-muted);
 }
 
-.goal-slider-edge {
-  position: absolute;
-  top: 2px;
-  left: 0;
-  transform: translateX(-50%);
-  font-variant-numeric: tabular-nums;
-}
-
-.goal-slider-edge--end {
-  left: auto;
-  right: 0;
-  transform: translateX(50%);
+.goal-slider-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .improve-page .goal-slider-mark {
-  position: absolute;
-  top: -2px;
-  left: var(--mark-at);
-  transform: translateX(-50%);
-  display: grid;
-  justify-items: center;
-  gap: 1px;
-  padding: 2px 4px;
-  border: 0;
-  border-radius: 8px;
-  background: var(--bg-surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex: 1 1 auto;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: var(--bg-card);
   color: var(--text-secondary);
   font: inherit;
-  line-height: 1.15;
+  font-size: 0.78rem;
+  line-height: 1.2;
+  white-space: nowrap;
   cursor: pointer;
-  z-index: 1;
 }
 
-.improve-page .goal-slider-mark::before {
-  content: '';
-  width: 2px;
-  height: 6px;
-  margin-bottom: 2px;
-  border-radius: 1px;
-  background: currentColor;
-  opacity: 0.6;
+.improve-page .goal-slider-mark:hover {
+  background: var(--bg-card-hover);
+  color: var(--text-primary);
 }
 
-.improve-page .goal-slider-mark.is-start {
-  transform: translateX(-20%);
-}
-
-.improve-page .goal-slider-mark.is-end {
-  transform: translateX(-80%);
-}
-
-.improve-page .goal-slider-mark:hover,
 .improve-page .goal-slider-mark.is-reached {
-  color: var(--brand-accent);
+  border-color: color-mix(in srgb, var(--mark-color, var(--brand-accent)) 35%, var(--border-subtle));
+  color: var(--text-primary);
+}
+
+.improve-page .goal-slider-mark.is-active {
+  border-color: var(--mark-color, var(--brand-accent));
+  background: color-mix(in srgb, var(--mark-color, var(--brand-accent)) 16%, var(--bg-card));
+  color: color-mix(in srgb, var(--mark-color, var(--brand-accent)) 45%, var(--text-primary));
 }
 
 .goal-slider-mark-value {
@@ -206,5 +228,5 @@
 }
 
 .goal-slider-mark-label {
-  font-size: 0.7rem;
+  font-size: 0.74rem;
 }
