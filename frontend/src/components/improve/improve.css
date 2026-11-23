@@ -63,7 +63,7 @@
 
 .improve-summary {
   position: sticky;
-  top: 4px;
+  top: 4px; /* vùng cuộn đã có padding-top bằng header, sticky tự tính từ đó */
   z-index: 10;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
@@ -214,6 +214,11 @@
   padding: 5px 10px;
   font: inherit;
   font-size: 0.82rem;
+}
+
+.improve-goal input.improve-goal-custom {
+  width: 128px;
+  border-color: color-mix(in srgb, var(--brand-accent) 45%, var(--border-subtle));
 }
 
 .improve-page .improve-button {
@@ -433,10 +438,6 @@
   margin-top: 10px;
 }
 
-.improve-upcoming-group .improve-group-title {
-  margin-top: 0;
-}
-
 .improve-course-list {
   display: grid;
   gap: 8px;
@@ -565,76 +566,11 @@ body.light-theme .improve-tag--compulsory {
   white-space: nowrap;
 }
 
-.improve-page .improve-grade-button {
-  min-width: 34px;
-  padding-inline: 6px;
-}
-
 .improve-upcoming-section {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   min-width: 0;
-}
-
-.improve-upcoming-group,
-.improve-subgroup {
-  min-width: 0;
-}
-
-.improve-section-eyebrow {
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  margin-block: 4px 8px;
-}
-
-.improve-subgroup {
-  margin-bottom: 14px;
-}
-
-.improve-group-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 10px;
-  margin-bottom: 8px;
-  flex-wrap: wrap;
-}
-
-.improve-group-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.improve-batch-select-wrap {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.improve-batch-label {
-  font-size: 0.78rem;
-  color: var(--text-secondary);
-}
-
-.improve-select {
-  padding: 3px 6px;
-  font-size: 0.8rem;
-  border-radius: 6px;
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-surface);
-  color: var(--text-primary);
-}
-
-.improve-page .improve-button--sm {
-  min-height: 32px;
-  padding: 4px 9px;
-  font-size: 0.76rem;
 }
 
 .improve-custom-credit-wrap {
@@ -657,49 +593,6 @@ body.light-theme .improve-tag--compulsory {
   font-size: 0.74rem;
   color: var(--text-muted);
   font-style: normal;
-}
-
-.improve-electives-details {
-  border: 1px solid var(--border-subtle);
-  border-radius: 12px;
-  padding: 12px;
-  background: var(--bg-surface);
-}
-
-.improve-electives-summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  list-style: none;
-  cursor: pointer;
-  font-size: 0.92rem;
-  padding: 2px 0;
-  user-select: none;
-}
-
-.improve-electives-summary::-webkit-details-marker {
-  display: none;
-}
-
-.improve-electives-summary > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
-
-.improve-electives-details .improve-chevron {
-  color: var(--text-secondary);
-  transition: transform 0.2s ease;
-  flex: none;
-}
-
-.improve-electives-details[open] .improve-chevron {
-  transform: rotate(180deg);
-}
-
-.improve-electives-details[open] .improve-note {
-  margin-block: 8px;
 }
 
 .improve-state {
@@ -748,7 +641,7 @@ body.light-theme .improve-tag--compulsory {
   }
 
   .improve-summary {
-    top: 4px;
+    top: 4px; /* vùng cuộn đã có padding-top bằng header, sticky tự tính từ đó */
     grid-template-columns: minmax(0, 1fr);
     gap: 10px;
     padding: 12px 14px;
@@ -864,6 +757,16 @@ body.light-theme .improve-tag--compulsory {
     white-space: nowrap;
   }
 
+  /* Ô thứ 5 ("Khác…" hoặc ô nhập) chiếm trọn hàng cuối */
+  .improve-goal .improve-controls > .improve-goal-other {
+    grid-column: 1 / -1;
+  }
+
+  .improve-goal .improve-goal-custom {
+    min-height: 38px;
+    width: 100%;
+  }
+
   .improve-goal-fields {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -929,23 +832,6 @@ body.light-theme .improve-tag--compulsory {
     gap: 10px 8px;
   }
 
-  .improve-course-targets .improve-controls {
-    display: flex;
-    flex-wrap: nowrap;
-    gap: 5px;
-    width: 100%;
-  }
-
-  .improve-page .improve-grade-button {
-    flex: 0 1 44px;
-    width: 44px;
-    min-width: 0;
-    min-height: 36px;
-    padding-inline: 2px;
-    font-size: 0.8rem;
-    border-radius: 9px;
-  }
-
   .improve-course-impact {
     align-self: start;
     padding-top: 2px;
@@ -954,60 +840,11 @@ body.light-theme .improve-tag--compulsory {
   .improve-course-impact > span {
     font-size: 0.76rem;
   }
-
-  /* Upcoming batch toolbar */
-  .improve-group-header {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 8px;
-  }
-
-  .improve-group-actions {
-    width: 100%;
-    flex-wrap: nowrap;
-    gap: 6px;
-    padding: 6px 8px;
-    border-radius: 10px;
-    background: var(--bg-surface);
-    border: 1px solid var(--border-subtle);
-  }
-
-  .improve-batch-select-wrap {
-    min-width: 0;
-  }
-
-  .improve-batch-label {
-    font-size: 0.75rem;
-    white-space: nowrap;
-  }
-
-  .improve-select {
-    min-height: 32px;
-  }
-
-  .improve-page .improve-button--sm {
-    white-space: nowrap;
-  }
-
-  .improve-group-actions > .improve-button--sm {
-    margin-left: auto;
-  }
 }
 
 @media (max-width: 380px) {
   .improve-page .improve-tab-chip {
     font-size: 0.79rem;
     padding: 6px 6px;
-  }
-
-  .improve-course-targets .improve-controls {
-    gap: 4px;
-  }
-
-  .improve-page .improve-grade-button {
-    flex: 0 1 40px;
-    width: 40px;
-    font-size: 0.76rem;
-    padding-inline: 1px;
   }
 }

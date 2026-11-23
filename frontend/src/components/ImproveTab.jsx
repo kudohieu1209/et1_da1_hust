@@ -140,26 +140,6 @@ export default function ImproveTab({ language = 'vi', syncVersion, transcript, o
     });
   }
 
-  function handleBatchGrade(codes, grade) {
-    setUpcomingGrades(previous => {
-      const next = { ...previous };
-      for (const code of codes) {
-        next[code] = grade;
-      }
-      return next;
-    });
-  }
-
-  function handleClearBatch(codes) {
-    setUpcomingGrades(previous => {
-      const next = { ...previous };
-      for (const code of codes) {
-        delete next[code];
-      }
-      return next;
-    });
-  }
-
   function handleGoalApply(retakeMap, upcomingMap) {
     setTargets(retakeMap);
     setUpcomingGrades(prev => ({ ...prev, ...upcomingMap }));
@@ -344,8 +324,6 @@ export default function ImproveTab({ language = 'vi', syncVersion, transcript, o
                 base={baseData}
                 onGradeChange={updateUpcomingGrade}
                 onCustomCreditChange={updateCustomCredit}
-                onBatchGrade={handleBatchGrade}
-                onClearBatch={handleClearBatch}
                 onOpenSchoolSync={onOpenSchoolSync}
                 t={t}
               />

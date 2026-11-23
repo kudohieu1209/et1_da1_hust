@@ -541,13 +541,31 @@ button:active:not(:disabled),
   border-color: var(--border-subtle);
 }
 
-/* Tab công cụ cuộn trong vùng dưới hàng nút header, để nội dung không lọt dưới nút nổi. */
+/* Tab công cụ cuộn lên tận mép trên, dưới các nút nổi; nội dung mờ dần ở mép
+   (kiểu ChatGPT) thay vì bị một dải nền che. padding-top giữ vị trí ban đầu dưới nút. */
 .app-tab-scroll {
-  height: calc(100% - var(--app-header-height));
-  margin-top: var(--app-header-height);
+  --tab-fade-end: calc(var(--app-header-height) + 14px);
+  height: 100%;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  padding: 0;
+  padding: var(--app-header-height) 0 0;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgb(0 0 0 / 0.08) 0,
+    rgb(0 0 0 / 0.08) var(--safe-top),
+    #000 var(--tab-fade-end)
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgb(0 0 0 / 0.08) 0,
+    rgb(0 0 0 / 0.08) var(--safe-top),
+    #000 var(--tab-fade-end)
+  );
+}
+
+/* Tab công cụ đã tự mờ ở mép, bỏ lớp blur/veil của header để chữ chỉ nhạt chứ không nhòe. */
+.app-header--fade .app-header__backdrop {
+  display: none;
 }
 
 .app-tab-scroll__inner {

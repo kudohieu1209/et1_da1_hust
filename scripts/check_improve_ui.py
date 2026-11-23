@@ -24,7 +24,7 @@ ET2040 C
 ET2040 B
 MI1141 A
 PE9999 A"""
-TAB_NAME = "Cải thiện điểm CPA"
+TAB_NAME = "CPA"
 HONORS_WARNING = "Hạng tốt nghiệp có thể giảm một mức"
 
 
@@ -109,15 +109,13 @@ def import_demo_transcript(page):
         "class_name": "Điện tử - K67",
         "program_code": "ET1",
     }))
+    # Nhập bảng điểm qua API mà trang Cài đặt dùng (modal nhập cũ đã bị gỡ).
+    response_json(page.request.post("/api/student/import", data={
+        "raw_text": TRANSCRIPT,
+        "course_credit_overrides": {"PE9999": 2},
+    }))
     page.goto("/")
     select_tab(page, TAB_NAME)
-    page.locator(".improve-page").get_by_role("button", name="Nhập bảng điểm", exact=True).click()
-    page.get_by_role("button", name="Dán bảng điểm", exact=True).click()
-    page.get_by_label("Nội dung bảng điểm", exact=True).fill(TRANSCRIPT)
-    save = page.get_by_role("button", name="Phân tích & lưu", exact=True)
-    save.click()
-    page.get_by_role("spinbutton", name="PE9999 số tín chỉ", exact=True).fill("2")
-    save.click()
     page.get_by_test_id("current-cpa").wait_for()
 
     # Đồng bộ TKB giả
@@ -180,8 +178,8 @@ def verify_api(page):
 
 
 def verify_ui(page, cpa):
-    select_tab(page, "Tiến độ học tập & CPA")
-    audit_value = page.locator(".gemini-pill").filter(has_text="CPA:").get_by_text(f"{cpa:.2f}", exact=True)
+    select_tab(page, "Tiến độ")
+    audit_value = page.locator(".grade-donut-center__value").filter(has_text=f"{cpa:.2f}").first
     expect(audit_value).to_be_visible()
     displayed_cpa = audit_value.inner_text()
     select_tab(page, TAB_NAME)
@@ -194,34 +192,39 @@ def verify_ui(page, cpa):
     expect(retake_course.get_by_text("Đang học lại kỳ này")).to_be_visible()
 
     # Thử chọn điểm cho MI1111
-    target = page.get_by_role("group", name="Điểm mục tiêu cho MI1111", exact=True).get_by_role("button", name="A", exact=True)
-    target.click()
-    expect(target).to_have_attribute("aria-pressed", "true")
+    target = page.get_by_role("slider", name="Điểm mục tiêu cho MI1111", exact=True)
+    target.press("End")
+    expect(target).to_have_attribute("aria-valuetext", "A")
     expect(page.get_by_test_id("simulated-cpa")).not_to_have_text(f"{cpa:.2f}")
-    target.click()
+    target.press("Home")
     expect(page.get_by_test_id("simulated-cpa")).to_have_text(f"{cpa:.2f}")
 
     # 2. Mở tab con "Môn sắp học"
     upcoming_tab = page.locator(".improve-tab-chip").filter(has_text="Môn sắp học")
     upcoming_tab.click()
 
-    # Môn mới ET3290 xuất hiện trong nhóm "Kỳ này"
+    # Môn mới ET3290 xuất hiện trong danh sách; tìm kiếm không dấu vẫn ra
+    page.get_by_role("button", name="Tìm môn", exact=True).click()
+    page.get_by_role("searchbox", name="Tìm môn sắp học", exact=True).fill("et3290")
+    expect(page.locator("#subtab-panel-upcoming .improve-course")).to_have_count(1)
+    page.get_by_role("button", name="Đóng tìm kiếm", exact=True).click()
     expect(page.locator("#subtab-panel-upcoming").get_by_text("ET3290")).to_be_visible()
     # Môn F (MI1111) không xuất hiện bên tab "Môn sắp học"
     expect(page.locator("#subtab-panel-upcoming").get_by_text("MI1111")).to_be_hidden()
 
     # Chọn điểm A cho môn mới ET3290 -> CPA mô phỏng tăng
-    target_a = page.get_by_role("group", name="Điểm dự kiến cho ET3290", exact=True).get_by_role("button", name="A", exact=True)
-    target_a.click()
+    slider = page.get_by_role("slider", name="Điểm dự kiến cho ET3290", exact=True)
+    slider.press("End")
     cpa_with_a = float(page.get_by_test_id("simulated-cpa").inner_text())
     assert cpa_with_a > cpa, f"CPA with A ({cpa_with_a}) should be > base CPA ({cpa})"
 
     # Chọn điểm D cho môn mới ET3290 -> CPA mô phỏng giảm
-    target_d = page.get_by_role("group", name="Điểm dự kiến cho ET3290", exact=True).get_by_role("button", name="D", exact=True)
-    target_d.click()
+    slider.press("Home")
+    slider.press("ArrowRight")
+    expect(slider).to_have_attribute("aria-valuetext", "D")
     cpa_with_d = float(page.get_by_test_id("simulated-cpa").inner_text())
     assert cpa_with_d < cpa, f"CPA with D ({cpa_with_d}) should be < base CPA ({cpa})"
-    target_d.click() # deselect D
+    slider.press("Home")  # bỏ chọn
     expect(page.get_by_test_id("simulated-cpa")).to_have_text(f"{cpa:.2f}")
 
     # Chuyển về tab "Học lại & cải thiện"
@@ -246,14 +249,14 @@ def verify_ui(page, cpa):
     page.get_by_role("button", name="2.50 · Khá", exact=True).click()
     page.get_by_label("Điểm dự kiến khi học lại", exact=True).select_option("B+")
     apply.click()
-    expect(page.locator(".improve-course [aria-pressed='true']").first).to_be_visible()
+    expect(page.locator(".improve-course.is-selected").first).to_be_visible()
     assert float(page.get_by_test_id("simulated-cpa").inner_text()) >= 2.50
 
     # 4. Kiểm tra không bị tràn ngang ở mọi kích thước (đặc biệt 375px)
     page.locator(".improve-page").evaluate("(section) => { section.parentElement.scrollTop = 0; }")
     assert page.locator(".improve-page").evaluate(
         """section => [document.documentElement, section.parentElement, section,
-            ...section.querySelectorAll('.improve-course-targets')].every(
+            ...section.querySelectorAll('.improve-course-targets, .improve-upcoming-toolbar')].every(
                 node => node.scrollWidth <= node.clientWidth + 1)"""
     )
 

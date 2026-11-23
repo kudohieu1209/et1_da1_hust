@@ -575,7 +575,7 @@ export default function App() {
         position: 'relative'
       }}>
         {/* Workspace header */}
-        <header className="app-header">
+        <header className={`app-header${activeTab !== 'chat' ? ' app-header--fade' : ''}`}>
           <div className="app-header__backdrop" aria-hidden="true">
             <div className="app-header__blur app-header__blur--1" />
             <div className="app-header__blur app-header__blur--2" />

@@ -1,3 +1,4 @@
+import GradeSlider from './GradeSlider';
 import { TARGET_GRADES, courseGain } from './planner';
 
 export default function CourseRow({ course, categoryLabel, target, onTargetChange, base, t }) {
@@ -26,19 +27,13 @@ export default function CourseRow({ course, categoryLabel, target, onTargetChang
         </div>
       </div>
       <div className="improve-course-targets">
-        <div className="improve-controls" role="group" aria-label={t(
-          `Điểm mục tiêu cho ${course.code}`, `Target grade for ${course.code}`,
-        )}>
-          {TARGET_GRADES.filter(grade => course.projections[grade]).map(grade => (
-            <button
-              key={grade}
-              type="button"
-              className="improve-button improve-grade-button"
-              aria-pressed={target === grade}
-              onClick={() => onTargetChange(course.code, target === grade ? null : grade)}
-            >{grade}</button>
-          ))}
-        </div>
+        <GradeSlider
+          grades={TARGET_GRADES.filter(grade => course.projections[grade])}
+          value={target}
+          onChange={grade => onTargetChange(course.code, grade)}
+          label={t(`Điểm mục tiêu cho ${course.code}`, `Target grade for ${course.code}`)}
+          t={t}
+        />
       </div>
       <div className="improve-course-impact">
         <span className={target ? 'improve-gain' : 'improve-course-max'}>
