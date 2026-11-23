@@ -232,6 +232,11 @@ def verify_ui(page, cpa):
 
     # 3. Ô mục tiêu với phạm vi "Học hết CTĐT" hiện dòng "cần trung bình"
     page.get_by_role("button", name="2.50 · Khá", exact=True).click()
+    goal_slider = page.get_by_role("slider", name="CPA mục tiêu", exact=True)
+    expect(goal_slider).to_have_attribute("aria-valuetext", "2.50 · Khá")
+    goal_slider.press("ArrowRight")  # thanh kéo đi từng 0.01
+    expect(goal_slider).to_have_attribute("aria-valuetext", "2.51 · Khá")
+    page.get_by_role("button", name="2.50 · Khá", exact=True).click()
     page.get_by_label("Phạm vi môn mới", exact=True).select_option("program")
     expect(page.locator(".improve-goal-gpa-needed")).to_contain_text("cần trung bình")
 

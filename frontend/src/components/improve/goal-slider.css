@@ -1,0 +1,210 @@
+.goal-slider {
+  --goal-thumb: 26px;
+  --goal-track: 8px;
+  --goal-active: var(--brand-accent);
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+
+.goal-slider:not(.is-set) {
+  --goal-active: var(--text-muted);
+}
+
+.goal-slider-readout {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-height: 40px;
+}
+
+.goal-slider-value {
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.goal-slider-rank {
+  align-self: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand-accent);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.goal-slider-hint {
+  align-self: center;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.improve-page .goal-slider-clear {
+  margin-left: auto;
+  align-self: center;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.improve-page .goal-slider-clear:hover {
+  background: var(--bg-card-hover);
+  color: var(--text-primary);
+}
+
+.goal-slider-input {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: var(--goal-thumb);
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+/* Rule chung `.improve-goal input` dành cho ô nhập; thanh kéo không có khung. */
+.improve-goal input.goal-slider-input {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.improve-page .goal-slider .goal-slider-input:focus-visible {
+  outline: none;
+}
+
+.goal-slider-input::-webkit-slider-runnable-track {
+  height: var(--goal-track);
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--goal-active) 0 var(--goal-fill),
+    var(--border-subtle) var(--goal-fill) 100%
+  );
+}
+
+.goal-slider-input::-moz-range-track {
+  height: var(--goal-track);
+  border-radius: 999px;
+  background: var(--border-subtle);
+}
+
+.goal-slider-input::-moz-range-progress {
+  height: var(--goal-track);
+  border-radius: 999px;
+  background: var(--goal-active);
+}
+
+.goal-slider-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: var(--goal-thumb);
+  height: var(--goal-thumb);
+  margin-top: calc((var(--goal-track) - var(--goal-thumb)) / 2);
+  border-radius: 50%;
+  border: 3px solid var(--goal-active);
+  background: var(--bg-surface, #fff);
+  box-shadow: 0 1px 5px rgba(15, 23, 42, 0.28);
+  transition: transform 0.12s ease;
+}
+
+.goal-slider-input::-moz-range-thumb {
+  width: calc(var(--goal-thumb) - 6px);
+  height: calc(var(--goal-thumb) - 6px);
+  border-radius: 50%;
+  border: 3px solid var(--goal-active);
+  background: var(--bg-surface, #fff);
+}
+
+.goal-slider-input:active::-webkit-slider-thumb {
+  transform: scale(1.1);
+}
+
+.goal-slider-input:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--goal-active) 28%, transparent);
+}
+
+/* Vạch mốc đặt theo tỉ lệ trên thanh; lề bằng nửa con trượt để khớp tâm. */
+.goal-slider-marks {
+  position: relative;
+  height: 40px;
+  margin-inline: calc(var(--goal-thumb) / 2);
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.goal-slider-edge {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  transform: translateX(-50%);
+  font-variant-numeric: tabular-nums;
+}
+
+.goal-slider-edge--end {
+  left: auto;
+  right: 0;
+  transform: translateX(50%);
+}
+
+.improve-page .goal-slider-mark {
+  position: absolute;
+  top: -2px;
+  left: var(--mark-at);
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font: inherit;
+  line-height: 1.15;
+  cursor: pointer;
+  z-index: 1;
+}
+
+.improve-page .goal-slider-mark::before {
+  content: '';
+  width: 2px;
+  height: 6px;
+  margin-bottom: 2px;
+  border-radius: 1px;
+  background: currentColor;
+  opacity: 0.6;
+}
+
+.improve-page .goal-slider-mark.is-start {
+  transform: translateX(-20%);
+}
+
+.improve-page .goal-slider-mark.is-end {
+  transform: translateX(-80%);
+}
+
+.improve-page .goal-slider-mark:hover,
+.improve-page .goal-slider-mark.is-reached {
+  color: var(--brand-accent);
+}
+
+.goal-slider-mark-value {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.goal-slider-mark-label {
+  font-size: 0.7rem;
+}

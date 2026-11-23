@@ -131,14 +131,6 @@ export default function CpaSummary({ baseCpa, simulation, ladder, rankLabel, onR
               )}
             </span>
           )}
-          {simulation.newCredits > 0 && (
-            <p className="improve-upcoming-note">
-              {t(
-                'CPA mô phỏng là dự báo sau khi hoàn thành các môn học mới và học lại đã chọn.',
-                'Simulated CPA projects your score after completing all selected retakes and upcoming courses.',
-              )}
-            </p>
-          )}
         </div>
       </section>
     </>

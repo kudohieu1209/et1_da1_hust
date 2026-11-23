@@ -190,15 +190,10 @@
   color: var(--text-secondary);
 }
 
-.improve-upcoming-note,
 .improve-note {
   font-size: 0.78rem;
   color: var(--text-secondary);
   line-height: 1.45;
-}
-
-.improve-upcoming-note {
-  font-style: italic;
 }
 
 .improve-page .improve-button,
@@ -214,11 +209,6 @@
   padding: 5px 10px;
   font: inherit;
   font-size: 0.82rem;
-}
-
-.improve-goal input.improve-goal-custom {
-  width: 128px;
-  border-color: color-mix(in srgb, var(--brand-accent) 45%, var(--border-subtle));
 }
 
 .improve-page .improve-button {
@@ -692,7 +682,6 @@ body.light-theme .improve-tag--compulsory {
   .improve-summary.is-stuck .improve-score-label,
   .improve-summary.is-stuck .improve-score--current .improve-rank,
   .improve-summary.is-stuck .improve-score-breakdown,
-  .improve-summary.is-stuck .improve-upcoming-note,
   .improve-summary.is-stuck #improve-progress-label {
     position: absolute;
     width: 1px;
@@ -755,16 +744,6 @@ body.light-theme .improve-tag--compulsory {
     padding: 6px 8px;
     font-size: 0.8rem;
     white-space: nowrap;
-  }
-
-  /* Ô thứ 5 ("Khác…" hoặc ô nhập) chiếm trọn hàng cuối */
-  .improve-goal .improve-controls > .improve-goal-other {
-    grid-column: 1 / -1;
-  }
-
-  .improve-goal .improve-goal-custom {
-    min-height: 38px;
-    width: 100%;
   }
 
   .improve-goal-fields {

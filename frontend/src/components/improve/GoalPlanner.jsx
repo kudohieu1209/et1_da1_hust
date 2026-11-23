@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import CpaGoalSlider from './CpaGoalSlider';
 import { ChevronDown, Target } from 'lucide-react';
 import { planForTarget } from './planner';
 
@@ -26,7 +27,6 @@ export default function GoalPlanner({
   t,
 }) {
   const [collapsed, setCollapsed] = useState(false);
-  const [customOpen, setCustomOpen] = useState(false);
   const hasTerm = upcomingCourses.some(c => c.source === 'current_term');
   const scope = goal.scope ?? (hasTerm ? 'term' : 'none');
   const newGrade = goal.newGrade ?? 'B';
@@ -106,10 +106,12 @@ export default function GoalPlanner({
     }
   }
 
-  const presets = ladder.filter(rank => rank.min_cpa >= 2).sort((a, b) => a.min_cpa - b.min_cpa);
-  const isPresetValue = presets.some(rank => goal.cpa === rank.min_cpa.toFixed(2));
-  // Ô nhập tự do chỉ hiện khi chọn "Khác" hoặc mục tiêu đang là số lẻ ngoài các mốc.
-  const showCustom = customOpen || (Boolean(goal.cpa) && !isPresetValue);
+  const ranked = [...ladder].sort((a, b) => a.min_cpa - b.min_cpa);
+  const milestones = ranked.filter(rank => rank.min_cpa >= 2).map(rank => ({ value: rank.min_cpa, label: rankLabel(rank) }));
+  const rankNameFor = cpa => {
+    const reached = ranked.filter(rank => rank.min_cpa <= cpa + 1e-9).pop();
+    return reached ? rankLabel(reached) : '';
+  };
   const names = new Map(candidates.map(c => [c.code, c.name]));
 
   function handleApply() {
@@ -145,45 +147,14 @@ export default function GoalPlanner({
 
       {!collapsed && (
         <div className="improve-goal-body">
-          <div className="improve-controls" role="group" aria-label={t('Mốc CPA', 'CPA milestones')}>
-        {presets.map(rank => (
-          <button
-            key={rank.rank}
-            type="button"
-            className="improve-button"
-            disabled={rank.min_cpa < baseCpa}
-            aria-pressed={!showCustom && goal.cpa !== '' && targetCpa === rank.min_cpa}
-            onClick={() => { setCustomOpen(false); onGoalChange({ ...goal, cpa: rank.min_cpa.toFixed(2) }); }}
-          >
-            {rank.min_cpa.toFixed(2)} · {rankLabel(rank)}
-          </button>
-        ))}
-        {showCustom ? (
-          <input
-            id="improve-target-cpa"
-            className="improve-goal-custom improve-goal-other"
-            type="number"
-            inputMode="decimal"
-            autoFocus={customOpen}
-            min={baseCpa}
-            max={4}
-            step="0.01"
-            placeholder={t(`Từ ${baseCpa.toFixed(2)}`, `From ${baseCpa.toFixed(2)}`)}
-            aria-label={t('CPA mục tiêu', 'Target CPA')}
-            aria-invalid={goal.cpa !== '' && !validCpa}
+          <CpaGoalSlider
+            baseCpa={baseCpa}
             value={goal.cpa ?? ''}
-            onChange={event => onGoalChange({ ...goal, cpa: event.target.value })}
+            milestones={milestones}
+            rankOf={rankNameFor}
+            onChange={cpa => onGoalChange({ ...goal, cpa })}
+            t={t}
           />
-        ) : (
-          <button
-            type="button"
-            className="improve-button improve-goal-other"
-            onClick={() => { setCustomOpen(true); onGoalChange({ ...goal, cpa: '' }); }}
-          >
-            {t('Khác…', 'Other…')}
-          </button>
-        )}
-      </div>
 
       <div className="improve-goal-fields">
 
