@@ -201,6 +201,21 @@ class AuthApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200, response.text)
         self.assertIn("Sinh viên demo K68", response.json()["reply"])
 
+    def test_bulk_conversation_routes_require_session_and_scope_owner(self):
+        anonymous = self._client()
+        self.assertEqual(anonymous.post("/api/conversations/archive-all").status_code, 401)
+        self.assertEqual(anonymous.delete("/api/conversations").status_code, 401)
+        owner, other = self._client(K67), self._client(K68)
+        own_id = owner.post("/api/conversations", json={}).json()["id"]
+        other_id = other.post("/api/conversations", json={}).json()["id"]
+        self.assertEqual(owner.post("/api/conversations/archive-all", headers={"X-Student-ID": K68}).json(), {"archived": 1})
+        self.assertEqual(owner.get("/api/conversations").json()["conversations"], [])
+        self.assertEqual(owner.get("/api/conversations?include_archived=true").json()["conversations"][0]["id"], own_id)
+        self.assertEqual(other.get("/api/conversations").json()["conversations"][0]["id"], other_id)
+        self.assertEqual(owner.delete("/api/conversations", headers={"X-Student-ID": K68}).json(), {"deleted": 1})
+        self.assertEqual(owner.get(f"/api/conversations/{own_id}").status_code, 404)
+        self.assertEqual(other.get(f"/api/conversations/{other_id}").status_code, 200)
+
     def test_conversations_are_private_even_with_spoofed_header(self):
         owner = self._client(K67)
         conversation_id = owner.post("/api/chat", json={"message": "chào bạn"}).json()["conversation_id"]
@@ -309,6 +324,24 @@ class AuthApiTests(unittest.TestCase):
         self.assertEqual(other_device.get("/api/auth/me").status_code, 401)
         login = self._client().post("/api/auth/login", json={"student_id": K67, "password": "mat-khau-moi-2026"})
         self.assertEqual(login.status_code, 200)
+
+    def test_change_password_rate_limit_returns_429_with_retry_after(self):
+        client = self._client(K67)
+        for _ in range(5):
+            resp = client.post(
+                "/api/auth/password", json={"current_password": "sai-mat-khau", "new_password": "mat-khau-moi-2026"}
+            )
+            self.assertEqual(resp.status_code, 400)
+        blocked = client.post(
+            "/api/auth/password", json={"current_password": "sai-mat-khau", "new_password": "mat-khau-moi-2026"}
+        )
+        self.assertEqual(blocked.status_code, 429)
+        self.assertIn("Retry-After", blocked.headers)
+
+    def test_rag_query_rejects_oversized_or_unknown_fields(self):
+        client = self._client(K67)
+        self.assertEqual(client.post("/api/rag/query", json={"query": "x" * 4001}).status_code, 422)
+        self.assertEqual(client.post("/api/rag/query", json={"query": "học phí", "extra": 1}).status_code, 422)
 
 
 class RegisterApiTests(unittest.TestCase):

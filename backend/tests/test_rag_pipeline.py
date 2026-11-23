@@ -68,6 +68,38 @@ class RouterRegressionTests(unittest.TestCase):
         self.assertIn("ET3300", response["reply"])
         self.assertIn("ET3220", response["reply"])
 
+    def test_improvement_regulation_and_cpa_target_keep_correct_intent(self):
+        reg = chatbot_service.process_message("Học cải thiện điểm thì lấy điểm lần nào làm điểm chính thức?")
+        self.assertEqual(reg["intent"], "RAG_HUST_KNOWLEDGE")
+        self.assertIn("lần cao nhất", reg["reply"].lower())
+
+        audit = chatbot_service.process_message("Làm sao để kéo điểm CPA lên bằng Khá?")
+        self.assertEqual(audit["intent"], "DEGREE_AUDIT")
+
+    def test_non_et1_curriculum_prefers_own_courses_over_et1_aliases(self):
+        with data_loader.profile_scope("20231890"):
+            from app.services.curriculum_repository import curriculum_repository
+            me1 = curriculum_repository.get("ME1", "2025")
+            saved_state = data_loader._active
+            try:
+                from app.services.data_loader import _build_state
+                token = data_loader.enter_scope(_build_state(
+                    {"info": {"student_id": "20239998", "program_code": "ME1", "curriculum_version": "2025"},
+                     "transcript": [], "passed_courses": [], "failed_courses": []},
+                    me1,
+                    "20239998",
+                ))
+                try:
+                    codes = chatbot_service._detect_courses("Điều kiện học Thực tập kỹ thuật và Vi xử lý là gì?")
+                    self.assertIn("ME4258", codes)
+                    self.assertIn("ME4169", codes)
+                    self.assertNotIn("ET3270", codes)
+                    self.assertNotIn("ET3300", codes)
+                finally:
+                    data_loader.exit_scope(token)
+            finally:
+                _ = saved_state
+
 
 if __name__ == "__main__":
     unittest.main()

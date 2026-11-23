@@ -45,7 +45,14 @@ LABELS = {
     "lop sinh vien": "class_name", "lop quan ly": "class_name", "lop": "class_name",
     "lop hoc": "class_name",
     "email": "email", "email sinh vien": "email", "thu dien tu": "email",
+    "ngay sinh": "date_of_birth", "sinh ngay": "date_of_birth", "ngay thang nam sinh": "date_of_birth", "ngay sinh nhat": "date_of_birth",
+    "dien thoai": "phone", "so dien thoai": "phone", "dien thoai di dong": "phone", "dtdd": "phone", "sdt": "phone",
+    "email ca nhan": "personal_email", "thu dien tu ca nhan": "personal_email", "email khac": "personal_email", "email lien he": "personal_email",
+    "he dao tao": "education_level", "bac dao tao": "education_level",
+    "khoa/vien": "faculty", "khoa / vien": "faculty", "khoa vien": "faculty",
+    "truong": "faculty", "don vi": "faculty", "don vi dao tao": "faculty", "vien": "faculty",
 }
+_PROFILE_EMAIL_LABEL_KEY = "email"
 ID_SUFFIXES = {
     "lblmssv": "student_id", "lbmssv": "student_id", "lblstudentid": "student_id",
     "lblstudentcode": "student_id", "lblmasinhvien": "student_id", "lbmasinhvien": "student_id",
@@ -55,39 +62,295 @@ ID_SUFFIXES = {
 }
 
 
+_SUPPLEMENTARY_FIELDS = {"date_of_birth", "phone", "personal_email", "education_level", "faculty"}
+_STOP_LABELS = set(LABELS) | {
+    "gioi tinh", "khoa", "nganh", "khoa hoc", "diem", "stt", "so tin chi", "diem chu", "trang thai",
+}
+_EXTERNAL_SECTION_RE = re.compile(
+    r"\b(?:gia dinh|quan he gia dinh|thong tin ve cha|thong tin cha|thong tin me|ho ten cha|ho ten me|"
+    r"cha me|bo me|phu huynh|nguoi giam ho|nguoi bao tin|lien he khan cap|co van hoc tap)\b"
+)
+_STUDENT_SECTION_RE = re.compile(
+    r"\b(?:thong tin sinh vien|thong tin ca nhan|ho so sinh vien|ly lich sinh vien|thong tin chung|cap nhat ho so|so yeu ly lich)\b"
+)
+_EXTERNAL_LABEL_RE = re.compile(
+    r"\b(?:cha|me|bo|vo|chong|con|anh|chi|em|gia dinh|phu huynh|giam ho|bao tin|khan cap|co van|giang vien|gvcn)\b"
+)
+
+
+def _label_key(label: str) -> tuple[str | None, str]:
+    cleaned = re.sub(r"\([^)]*\)|\*+", " ", str(label or ""))
+    cleaned = re.sub(r"\s*,\s*", " ", cleaned)
+    folded = _fold(cleaned)
+    return LABELS.get(folded), folded
+
+
+def _prepare_ctt_soup(html: str) -> BeautifulSoup:
+    soup = BeautifulSoup(html, "html.parser")
+    for tag in soup(["script", "style", "noscript"]):
+        tag.decompose()
+    for table in soup.find_all(
+        "table",
+        id=re.compile(r"(?:gvResults|gvCourseMarks|gvStudentProgram|gvClassGrade|gvTimetable).*DXMainTable", re.I),
+    ):
+        table.decompose()
+    return soup
+
+
+def _control_value(el) -> str:
+    if el is None:
+        return ""
+    if el.name == "input":
+        kind = str(el.get("type") or "text").lower()
+        if kind in {"hidden", "password", "submit", "button", "checkbox", "radio"}:
+            return ""
+        return str(el.get("value") or "")
+    if el.name == "select":
+        selected_opt = el.select_one("option[selected]")
+        return selected_opt.get_text(" ", strip=True) if selected_opt else ""
+    if el.name == "textarea":
+        return el.get_text(" ", strip=True)
+    controls = el.select(
+        'input:not([type="hidden"]):not([type="password"]):not([type="submit"]):not([type="button"]):'
+        'not([type="checkbox"]):not([type="radio"]), select, textarea'
+    )
+    if controls:
+        vals = [v for v in (_control_value(c).strip() for c in controls) if v]
+        if len(vals) == 3 and all(re.fullmatch(r"\d{1,4}", v) for v in vals):
+            return "/".join(vals)
+        if vals:
+            return vals[0]
+    return el.get_text(" ", strip=True)
+
+
+def _normalize_field_value(key: str, raw_value: str) -> str | None:
+    value = unicodedata.normalize("NFC", " ".join(str(raw_value or "").split()).strip(" :"))
+    if not value or len(value) > 160 or _fold(value) in _STOP_LABELS:
+        return None
+    if key == "student_id" and not re.fullmatch(r"[0-9]{8}", value):
+        return None
+    if key == "student_name" and (sum(c.isalpha() for c in value) < 3 or re.search(r"[0-9:@<>]", value)):
+        return None
+    if key == "email" and not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", value):
+        return None
+    if key == "class_name" and not re.search(r"[0-9]", value):
+        return None
+    if key == "date_of_birth":
+        m_dmy = re.fullmatch(r"(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})(?:\s+.*)?", value)
+        m_prose = re.fullmatch(r"(?:ng[aà]y\s*)?(\d{1,2})\s*th[aá]ng\s*(\d{1,2})\s*n[aă]m\s*(\d{4})", value, flags=re.I)
+        m_ymd = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})(?:[T\s].*)?", value)
+        try:
+            if m_dmy:
+                parsed_dob = datetime(int(m_dmy[3]), int(m_dmy[2]), int(m_dmy[1])).date()
+            elif m_prose:
+                parsed_dob = datetime(int(m_prose[3]), int(m_prose[2]), int(m_prose[1])).date()
+            elif m_ymd:
+                parsed_dob = datetime(int(m_ymd[1]), int(m_ymd[2]), int(m_ymd[3])).date()
+            else:
+                return None
+        except ValueError:
+            return None
+        if parsed_dob > datetime.now(timezone.utc).date() or parsed_dob.year < 1900:
+            return None
+        return parsed_dob.isoformat()
+    if key == "phone" and not re.fullmatch(r"\+?[0-9][0-9 .-]{7,14}", value):
+        return None
+    if key == "personal_email" and (len(value) > 120 or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", value)):
+        return None
+    if key == "education_level":
+        folded_level = _fold(value)
+        level_map = (
+            ("cu nhan", "Cử nhân"),
+            ("ky su", "Kỹ sư"),
+            ("thac si", "Thạc sĩ"),
+            ("tien si", "Tiến sĩ"),
+        )
+        matched_level = next((canonical for token, canonical in level_map if token in folded_level), None)
+        return matched_level
+    if key == "faculty":
+        folded_faculty = _fold(value)
+        if (
+            sum(c.isalpha() for c in value) < 4
+            or re.search(r"[:@<>]", value)
+            or len(value.split()) < 2
+            or not re.search(r"\b(?:truong|vien|khoa|school|faculty)\b", folded_faculty)
+        ):
+            return None
+    return value
+
+
+_DOB_ID_RE = re.compile(r"(?:ngaysinh|sinhnhat|dob|birthdate|birthday)", re.I)
+_FAMILY_ID_RE = re.compile(r"father|mother|parent|giadinh|lienhe|covan", re.I)
+
+
+def _extract_script_dob(raw_html: str) -> str | None:
+    """Read ASP.NET / DevExpress date initializer scripts when static input value is omitted."""
+    soup = BeautifulSoup(raw_html, "html.parser")
+    for script in soup.find_all("script"):
+        text = script.string or script.get_text() or ""
+        if not text:
+            continue
+        for match in _DOB_ID_RE.finditer(text):
+            ctx_start = max(0, match.start() - 80)
+            ctx_end = min(len(text), match.end() + 450)
+            snippet = text[ctx_start:ctx_end]
+            if _FAMILY_ID_RE.search(text[max(0, match.start() - 60):match.end() + 40]):
+                continue
+            js_date = re.search(r"new\s+Date\(\s*(19\d{2}|20\d{2})\s*,\s*(\d{1,2})\s*,\s*(\d{1,2})", snippet)
+            if js_date:
+                try:
+                    year, month_idx, day = int(js_date[1]), int(js_date[2]), int(js_date[3])
+                    parsed = datetime(year, month_idx + 1, day).date()
+                    if 1900 <= parsed.year and parsed <= datetime.now(timezone.utc).date():
+                        return parsed.isoformat()
+                except ValueError:
+                    pass
+            str_date = re.search(r"""['"](\d{1,2}[/.-]\d{1,2}[/.-](?:19|20)\d{2}|(?:19|20)\d{2}-\d{2}-\d{2})['"]""", snippet)
+            if str_date:
+                normalized = _normalize_field_value("date_of_birth", str_date[1])
+                if normalized:
+                    return normalized
+    return None
+
+
+def parse_supplementary_profile(html: str) -> dict:
+    """Extract optional contact/degree metadata from profile pages without failing on family contacts."""
+    soup = _prepare_ctt_soup(html)
+    found: dict[str, str] = {}
+    in_external_section = False
+
+    def record(label: str, raw_value: str):
+        key, folded_label = _label_key(label)
+        if not folded_label or _EXTERNAL_LABEL_RE.search(folded_label):
+            return
+        if key == _PROFILE_EMAIL_LABEL_KEY:
+            candidate_email = _normalize_field_value("personal_email", raw_value)
+            if candidate_email and not candidate_email.lower().endswith(("@sis.hust.edu.vn", "@hust.edu.vn")):
+                found.setdefault("personal_email", candidate_email)
+            return
+        if key not in _SUPPLEMENTARY_FIELDS or key in found:
+            return
+        normalized = _normalize_field_value(key, raw_value)
+        if normalized is not None:
+            found[key] = normalized
+
+    for node in soup.find_all(["h1", "h2", "h3", "h4", "legend", "caption", "tr", "label", "dt"]):
+        if node.name == "tr":
+            cells = node.find_all(["td", "th"], recursive=False)
+            if not cells:
+                continue
+            if len(cells) == 1:
+                if not cells[0].find("table"):
+                    section_text = _fold(cells[0].get_text(" ", strip=True))
+                    if len(section_text) <= 80:
+                        if _EXTERNAL_SECTION_RE.search(section_text):
+                            in_external_section = True
+                        elif _STUDENT_SECTION_RE.search(section_text):
+                            in_external_section = False
+                continue
+            if in_external_section or all(c.name == "th" for c in cells):
+                continue
+            for index in range(len(cells) - 1):
+                if cells[index].find("tr") or cells[index + 1].name == "th":
+                    continue
+                next_val = _control_value(cells[index + 1])
+                if (
+                    _label_key(cells[index].get_text(" ", strip=True))[0] == "date_of_birth"
+                    and re.fullmatch(r"\d{1,2}", next_val.strip())
+                    and index + 3 < len(cells)
+                ):
+                    parts = [_control_value(cells[index + k]).strip() for k in (1, 2, 3)]
+                    if all(re.fullmatch(r"\d{1,4}", p) for p in parts):
+                        next_val = "/".join(parts)
+                record(cells[index].get_text(" ", strip=True), next_val)
+        elif node.name == "label":
+            if in_external_section:
+                continue
+            label_text = node.get_text(" ", strip=True)
+            if node.get("for"):
+                target_id = str(node["for"])
+                if not _FAMILY_ID_RE.search(target_id):
+                    target = soup.find(id=target_id)
+                    if target:
+                        record(label_text, _control_value(target))
+            if node.parent and _label_key(label_text)[0] in _SUPPLEMENTARY_FIELDS:
+                sibling = node.find_next_sibling(["div", "span", "input", "select", "p"])
+                if sibling:
+                    record(label_text, _control_value(sibling))
+        elif node.name == "dt":
+            if in_external_section:
+                continue
+            sibling_dd = node.find_next_sibling("dd")
+            if sibling_dd:
+                record(node.get_text(" ", strip=True), _control_value(sibling_dd))
+        else:
+            section_text = _fold(node.get_text(" ", strip=True))
+            if len(section_text) <= 80:
+                if _EXTERNAL_SECTION_RE.search(section_text):
+                    in_external_section = True
+                elif _STUDENT_SECTION_RE.search(section_text):
+                    in_external_section = False
+
+    if "date_of_birth" not in found:
+        for tag in soup.find_all(id=True):
+            tag_id = str(tag["id"])
+            if _DOB_ID_RE.search(tag_id) and not _FAMILY_ID_RE.search(tag_id):
+                normalized_dob = _normalize_field_value("date_of_birth", _control_value(tag))
+                if normalized_dob:
+                    found["date_of_birth"] = normalized_dob
+                    break
+
+    in_external_lines = False
+    lines = [line.strip() for line in soup.get_text("\n", strip=True).splitlines() if line.strip()]
+    for index, line in enumerate(lines):
+        folded_line = _fold(line)
+        if _EXTERNAL_SECTION_RE.search(folded_line):
+            in_external_lines = True
+            continue
+        if _STUDENT_SECTION_RE.search(folded_line):
+            in_external_lines = False
+            continue
+        if in_external_lines:
+            continue
+        if ":" in line:
+            label, value = line.split(":", 1)
+            record(label, value or (lines[index + 1] if index + 1 < len(lines) else ""))
+        elif folded_line in LABELS and index + 1 < len(lines):
+            record(line, lines[index + 1])
+
+    if "date_of_birth" not in found:
+        script_dob = _extract_script_dob(html)
+        if script_dob:
+            found["date_of_birth"] = script_dob
+
+    return found
+
+
 def parse_school_identity(html: str) -> dict:
     """Resolve profile labels without confusing grid headings with identity.
 
     IDs stay strict. Display fields compare Unicode-normalized, case-insensitive
     values; ambiguous optional fields do not invalidate an authenticated ID.
     """
-    soup = BeautifulSoup(html, "html.parser")
-    for tag in soup(["script", "style", "noscript"]):
-        tag.decompose()
-    for table in soup.find_all("table", id=re.compile(r"(?:gvResults|gvCourseMarks|gvStudentProgram|gvClassGrade|gvTimetable).*DXMainTable", re.I)):
-        table.decompose()
+    soup = _prepare_ctt_soup(html)
     candidates: dict[str, list[tuple[int, str]]] = {}
-    stop_labels = set(LABELS) | {"gioi tinh", "ngay sinh", "khoa", "nganh", "khoa hoc", "diem", "stt", "so tin chi", "diem chu", "trang thai"}
 
     def add(label: str, value: str, priority: int):
-        key = LABELS.get(_fold(label))
-        value = unicodedata.normalize("NFC", " ".join(value.split()).strip(" :"))
-        if not key or not value or len(value) > 160 or _fold(value) in stop_labels:
+        key, _ = _label_key(label)
+        if not key:
             return
-        if key == "student_id" and not re.fullmatch(r"[0-9]{8}", value):
-            return
-        if key == "student_name" and (sum(c.isalpha() for c in value) < 3 or re.search(r"[0-9:@<>]", value)):
-            return
-        if key == "email" and not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", value):
-            return
-        if key == "class_name" and not re.search(r"[0-9]", value):
-            return
-        candidates.setdefault(key, []).append((priority, value))
+        normalized = _normalize_field_value(key, value)
+        if normalized is not None:
+            candidates.setdefault(key, []).append((priority, normalized))
 
     for row in soup.find_all("tr"):
         cells = row.find_all(["td", "th"], recursive=False)
         for index in range(len(cells) - 1):
-            add(cells[index].get_text(" ", strip=True), cells[index + 1].get_text(" ", strip=True), 2)
+            add(cells[index].get_text(" ", strip=True), _control_value(cells[index + 1]), 2)
+    for label_tag in soup.find_all("label", attrs={"for": True}):
+        target = soup.find(id=label_tag["for"])
+        if target:
+            add(label_tag.get_text(" ", strip=True), _control_value(target), 2)
     for tag in soup.find_all(id=True):
         suffix = tag["id"].split("_")[-1].lower()
         key = ID_SUFFIXES.get(suffix)
@@ -315,6 +578,7 @@ def _collect_school_services(page, identity_pages, cancel):
 def _collect_snapshot_with_fetcher(fetch_fn: Callable[[str], dict], cancel: threading.Event | None = None) -> SchoolSnapshot:
     cancel = cancel or threading.Event()
     pages = []
+    supplementary_pages = []
     grade_html = None
     for url in (CTT_BASE_URL + "/", STUDENT_GRADE_URL, STUDENT_MARKS_URL):
         if cancel.is_set():
@@ -327,29 +591,46 @@ def _collect_snapshot_with_fetcher(fetch_fn: Callable[[str], dict], cancel: thre
             continue
         html = result["html"]
         pages.append((result["url"], html))
-        if url == CTT_BASE_URL + "/" and not {"student_id", "student_name"} <= parse_school_identity(html).keys():
+        if url == CTT_BASE_URL + "/":
+            home_has_identity = {"student_id", "student_name"} <= parse_school_identity(html).keys()
             home = BeautifulSoup(html, "html.parser")
+            profile_urls: list[str] = []
+            seen_urls = {result["url"]}
             for link in home.find_all("a", href=True):
                 destination = urljoin(result["url"], link["href"])
                 target = urlsplit(destination)
                 label = _fold(link.get_text(" ", strip=True))
+                path_lower = target.path.lower()
                 if (target.scheme != "https" or target.netloc.lower() != "ctt-sis.hust.edu.vn"
-                        or not target.path.lower().startswith("/students/") or not target.path.lower().endswith(".aspx")
-                        or label not in {"thong tin sinh vien", "thong tin ca nhan", "ho so sinh vien"}):
+                        or not path_lower.startswith("/students/") or not path_lower.endswith(".aspx")
+                        or target.query or destination in seen_urls):
                     continue
+                if (any(token in label for token in ("thong tin sinh vien", "thong tin ca nhan", "ho so sinh vien", "cap nhat ho so"))
+                        or path_lower.endswith("/students/updatestudentprofiles.aspx")):
+                    seen_urls.add(destination)
+                    profile_urls.append(destination)
+            for destination in profile_urls[:3]:
                 try:
                     details = fetch_fn(destination)
-                    pages.append((details["url"], details["html"]))
+                    if not home_has_identity:
+                        pages.append((details["url"], details["html"]))
+                        home_has_identity = True
+                    else:
+                        supplementary_pages.append((details["url"], details["html"]))
                 except SchoolPortalError:
                     pass
-                break
         if url != CTT_BASE_URL + "/" and any(c["letter_grade"] in GRADE_TO_SCALE4 for c in ctt_parser.parse_transcript_html(html)["transcript"]):
             grade_html = html
             break
     if grade_html is None:
         raise SchoolPortalError("Không lấy được bảng điểm từ CTT. Chưa lưu dữ liệu.")
     snapshot = build_school_snapshot(pages, grade_html)
-    snapshot.services = _collect_school_services_with_fetcher(fetch_fn, pages, cancel)
+    for _, page_html in supplementary_pages:
+        extracted = parse_supplementary_profile(page_html)
+        logger.info("CTT supplementary profile parsed: fields=%s", sorted(extracted))
+        for key, value in extracted.items():
+            snapshot.info.setdefault(key, value)
+    snapshot.services = _collect_school_services_with_fetcher(fetch_fn, pages + supplementary_pages, cancel)
     return snapshot
 
 

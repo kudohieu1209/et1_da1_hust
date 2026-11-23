@@ -1,15 +1,16 @@
-import os
-import json
 import hashlib
+import json
+import os
 import re
 import tempfile
+import threading
 from datetime import date
 from pathlib import Path
 from typing import List, Dict, Any, Optional
 
 from app.core.config import RAG_VECTOR_SEARCH, VECTOR_DB_DIR
 from app.rag.document_loader import document_loader
-from app.rag.lexical_search import bm25_scores, tokenize
+from app.rag.lexical_search import bm25_scores, prepare_bm25_index, tokenize
 
 # Strong enough that a topical document (e.g. a fee table) outranks another
 # document type that merely repeats the programme names in the question.
@@ -110,6 +111,9 @@ def heading_intent_boost(query: str, metadata: Dict[str, Any]) -> float:
 
 class VectorStoreManager:
     vector_search = RAG_VECTOR_SEARCH
+    _bm25_rows = None
+    _bm25_cache = None  # (chữ ký kho, chỉ mục): gán một lần để không bao giờ lệch nhau
+    _sync_lock = threading.RLock()
 
     @property
     def mode(self) -> str:
@@ -122,8 +126,18 @@ class VectorStoreManager:
         self.client = None
         self.collection = None
         self._bm25_rows = None
+        self._bm25_cache = None
+        self._sync_lock = threading.RLock()
         if self.vector_search == "on":
             self._init_client()
+
+    @staticmethod
+    def _rows_signature(rows: List[Dict[str, Any]]) -> int:
+        """Đủ mọi thứ lexical_text dùng, của mọi chunk, theo đúng thứ tự."""
+        return hash(tuple(
+            (row["id"], row["text"], row["metadata"].get("title", ""), row["metadata"].get("source", ""))
+            for row in rows
+        ))
 
     def _init_client(self):
         if self.vector_search == "off":
@@ -186,78 +200,83 @@ class VectorStoreManager:
         Đồng bộ tài liệu từ data/documents vào ChromaDB Vector Store.
         Tự động nạp các chunks mới hoặc cập nhật khi có thay đổi.
         """
-        if self.vector_search == "off":
-            # Keep normalized chunks only; reuse the existing BM25 scorer on
-            # demand without retaining another token cache in RAM.
-            self._bm25_rows = self._chunk_rows(document_loader.load_all_chunks())
-            print(f"RAG: chế độ chỉ BM25 ({len(self._bm25_rows)} chunks).")
-            return {"status": "success", "mode": self.mode,
-                    "synced_chunks": len(self._bm25_rows), "total_chunks": len(self._bm25_rows),
-                    "sources": sorted({row["metadata"]["source"] for row in self._bm25_rows})}
+        with self._sync_lock:
+            if self.vector_search == "off":
+                # Precompute BM25 bags/IDF once on sync so queries avoid re-tokenizing the corpus.
+                rows = self._chunk_rows(document_loader.load_all_chunks())
+                self._bm25_rows = rows
+                self._bm25_cache = (self._rows_signature(rows),
+                                    prepare_bm25_index([lexical_text(row) for row in rows]))
+                print(f"RAG: chế độ chỉ BM25 ({len(rows)} chunks).")
+                return {"status": "success", "mode": self.mode,
+                        "synced_chunks": len(rows), "total_chunks": len(rows),
+                        "sources": sorted({row["metadata"]["source"] for row in rows})}
 
-        if not self.collection:
-            self._init_client()
+            if not self.collection:
+                self._init_client()
 
-        chunks = document_loader.load_all_chunks()
-        if not chunks:
+            chunks = document_loader.load_all_chunks()
+            if not chunks:
+                self._manifest_path.unlink(missing_ok=True)
+                self._bm25_cache = None
+                if self.collection:
+                    existing_ids = self.collection.get(include=[]).get("ids", [])
+                    if existing_ids:
+                        self.collection.delete(ids=existing_ids)
+                return {"status": "empty", "message": "Không tìm thấy tài liệu nào trong data/documents/", "count": 0}
+
+            rows = self._chunk_rows(chunks)
+            ids = [row["id"] for row in rows]
+            documents = [row["text"] for row in rows]
+            metadatas = [row["metadata"] for row in rows]
+            manifest = self._corpus_manifest(ids, documents, metadatas)
+            current_count = self.collection.count() if self.collection else 0
+            if not force and current_count == len(ids) and self._read_manifest() == manifest:
+                print(f"[VectorStoreManager] Index khớp, bỏ qua đồng bộ: {current_count} chunks.")
+                return {"status": "skipped", "synced_chunks": 0, "total_chunks": current_count}
+
+            # Invalidate before mutations: a partially failed sync must never leave
+            # an old manifest that could incorrectly approve the index later.
             self._manifest_path.unlink(missing_ok=True)
-            if self.collection:
-                existing_ids = self.collection.get(include=[]).get("ids", [])
-                if existing_ids:
-                    self.collection.delete(ids=existing_ids)
-            return {"status": "empty", "message": "Không tìm thấy tài liệu nào trong data/documents/", "count": 0}
+            self._bm25_cache = None
+            if force and self.client:
+                self.client.delete_collection(self.collection_name)
+                self.collection = self.client.get_or_create_collection(
+                    name=self.collection_name,
+                    metadata={"description": "Kho tri thức quy chế đào tạo và sổ tay sinh viên HUST"},
+                )
+                print("[VectorStoreManager] Đã làm mới collection cho kho tri thức môn học.")
 
-        rows = self._chunk_rows(chunks)
-        ids = [row["id"] for row in rows]
-        documents = [row["text"] for row in rows]
-        metadatas = [row["metadata"] for row in rows]
-        manifest = self._corpus_manifest(ids, documents, metadatas)
-        current_count = self.collection.count() if self.collection else 0
-        if not force and current_count == len(ids) and self._read_manifest() == manifest:
-            print(f"[VectorStoreManager] Index khớp, bỏ qua đồng bộ: {current_count} chunks.")
-            return {"status": "skipped", "synced_chunks": 0, "total_chunks": current_count}
+            # Batch upsert vào ChromaDB (mỗi batch tối đa 200 chunks)
+            batch_size = 100
+            for i in range(0, len(ids), batch_size):
+                end = i + batch_size
+                self.collection.upsert(
+                    ids=ids[i:end],
+                    documents=documents[i:end],
+                    metadatas=metadatas[i:end]
+                )
 
-        # Invalidate before mutations: a partially failed sync must never leave
-        # an old manifest that could incorrectly approve the index later.
-        self._manifest_path.unlink(missing_ok=True)
-        if force and self.client:
-            self.client.delete_collection(self.collection_name)
-            self.collection = self.client.get_or_create_collection(
-                name=self.collection_name,
-                metadata={"description": "Kho tri thức quy chế đào tạo và sổ tay sinh viên HUST"},
-            )
-            print("[VectorStoreManager] Đã làm mới collection cho kho tri thức môn học.")
+            # Giữ collection là bản phản chiếu chính xác của thư mục documents:
+            # xóa chunk cũ khi file bị xóa hoặc số chunk giảm sau khi biên tập.
+            existing = self.collection.get(include=[])
+            stale_ids = sorted(set(existing.get("ids", [])) - set(ids))
+            if stale_ids:
+                self.collection.delete(ids=stale_ids)
+                print(f"[VectorStoreManager] Đã xóa {len(stale_ids)} chunks cũ không còn trong nguồn.")
 
-        # Batch upsert vào ChromaDB (mỗi batch tối đa 200 chunks)
-        batch_size = 100
-        for i in range(0, len(ids), batch_size):
-            end = i + batch_size
-            self.collection.upsert(
-                ids=ids[i:end],
-                documents=documents[i:end],
-                metadatas=metadatas[i:end]
-            )
+            new_total = self.collection.count()
+            if new_total != len(ids):
+                raise RuntimeError("Vector index count differs from approved corpus")
+            self._write_manifest(manifest)
+            print(f"[VectorStoreManager] Đồng bộ thành công {len(ids)} chunks vào ChromaDB. Tổng hiện có: {new_total}")
 
-        # Giữ collection là bản phản chiếu chính xác của thư mục documents:
-        # xóa chunk cũ khi file bị xóa hoặc số chunk giảm sau khi biên tập.
-        existing = self.collection.get(include=[])
-        stale_ids = sorted(set(existing.get("ids", [])) - set(ids))
-        if stale_ids:
-            self.collection.delete(ids=stale_ids)
-            print(f"[VectorStoreManager] Đã xóa {len(stale_ids)} chunks cũ không còn trong nguồn.")
-
-        new_total = self.collection.count()
-        if new_total != len(ids):
-            raise RuntimeError("Vector index count differs from approved corpus")
-        self._write_manifest(manifest)
-        print(f"[VectorStoreManager] Đồng bộ thành công {len(ids)} chunks vào ChromaDB. Tổng hiện có: {new_total}")
-
-        return {
-            "status": "success",
-            "synced_chunks": len(ids),
-            "total_chunks": new_total,
-            "sources": list(set([m["source"] for m in metadatas]))
-        }
+            return {
+                "status": "success",
+                "synced_chunks": len(ids),
+                "total_chunks": new_total,
+                "sources": list(set([m["source"] for m in metadatas]))
+            }
 
     @property
     def _manifest_path(self) -> Path:
@@ -331,7 +350,12 @@ class VectorStoreManager:
             search_query = re.sub(r"loại C\b", "loại khá", search_query, flags=re.I)
         if not rows:
             return []
-        lexical = bm25_scores(search_query, [lexical_text(row) for row in rows])
+        signature = self._rows_signature(rows)
+        cache = self._bm25_cache
+        if cache is None or cache[0] != signature:
+            cache = (signature, prepare_bm25_index([lexical_text(row) for row in rows]))
+            self._bm25_cache = cache
+        lexical = bm25_scores(search_query, [], index=cache[1])
         lexical_order = sorted(range(len(rows)), key=lambda index: lexical[index], reverse=True)
         lexical_ranks = {rows[index]["id"]: rank for rank, index in enumerate(lexical_order, 1) if lexical[index] > 0}
         semantic_ranks = {}

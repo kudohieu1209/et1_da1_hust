@@ -66,9 +66,11 @@ class RuleEngine:
                     total_credits_accumulated += c_item.get("credits", 0.0)
         else:
             for item in student_profile.get("passed_courses", []):
+                # Học cải thiện tạo thêm một lần đạt nhưng không thêm tín chỉ tích lũy.
+                if item["code"] not in passed_codes:
+                    total_credits_accumulated += float(item.get("credits", 0.0))
                 passed_codes.add(item["code"])
                 learned_codes.add(item["code"])
-                total_credits_accumulated += float(item.get("credits", 0.0))
 
             for item in student_profile.get("failed_courses", []):
                 learned_codes.add(item["code"])

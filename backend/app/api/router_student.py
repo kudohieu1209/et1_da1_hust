@@ -225,14 +225,14 @@ def get_school_services(student_id: str = Depends(current_student)):
 
 
 @scoped_router.get("/reviews")
-def get_course_reviews(course_code: str = Query(None, description="Mã môn học (VD: MI1111, ET3210)")):
+def get_course_reviews(course_code: str = Query(None, max_length=20, description="Mã môn học (VD: MI1111, ET3210)")):
     """Xem đánh giá và review học phần từ cộng đồng sinh viên HUST."""
     return extra_student_services.get_course_reviews(course_code)
 
 
 @scoped_router.post("/reviews")
 def add_course_review(
-    course_code: str = Query(..., description="Mã môn học"),
+    course_code: str = Query(..., min_length=2, max_length=20, description="Mã môn học"),
     payload: CourseReviewCreate = ...,
     student_id: str = Depends(current_student)
 ):

@@ -1,12 +1,15 @@
-.school-data-page { display: flex; flex-direction: column; gap: 20px; padding-bottom: 30px; }
-.school-data-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
-.school-data-header h2 { font-size: 1.4rem; color: var(--text-primary); margin: 0 0 6px; }
-.school-data-header p { font-size: .82rem; color: var(--text-muted); margin: 0; line-height: 1.65; }
+.school-data-page { display: flex; flex-direction: column; gap: 14px; padding-bottom: 30px; }
+.school-data-header { display: flex; justify-content: space-between; align-items: center; gap: 10px 12px; flex-wrap: nowrap; }
+.school-data-header > div { min-width: 0; }
+.school-data-header h2 { font-size: clamp(1.2rem, 3vw, 1.4rem); color: var(--text-primary); margin: 0 0 3px; line-height: 1.25; }
+.school-data-header p { font-size: .82rem; color: var(--text-muted); margin: 0; line-height: 1.5; }
 .school-data-tabs { display: flex; gap: 7px; flex-wrap: wrap; }
-.school-data-tabs button, .school-data-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 9px 15px; border-radius: var(--radius-full); border: 1px solid var(--border-subtle); background: var(--bg-surface); color: var(--text-secondary); font: inherit; font-size: .8rem; cursor: pointer; }
+.school-data-tabs button, .school-data-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 8px 14px; border-radius: var(--radius-full); border: 1px solid var(--border-subtle); background: var(--bg-surface); color: var(--text-secondary); font: inherit; font-size: .8rem; cursor: pointer; flex-shrink: 0; white-space: nowrap; }
 .school-data-tabs .is-active { color: var(--brand-accent); background: var(--brand-soft); border-color: var(--border-hust); }
 .school-data-secondary:disabled { opacity: .6; cursor: default; }
-.school-data-status { border: 1px solid var(--border-subtle); border-radius: 15px; padding: 16px 18px; background: var(--bg-surface); }
+.school-data-status { border: 1px solid var(--border-subtle); border-radius: 15px; padding: 14px 16px; background: var(--bg-surface); }
+.school-data-status--compact { padding: 9px 13px; border-radius: 11px; display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; border-left: 1px solid var(--border-subtle); }
+.school-data-status--compact .school-data-status__actions { margin-top: 0; }
 .school-data-status > div:first-child { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .school-data-status strong { font-size: .84rem; color: var(--text-primary); }
 .school-data-status span { font-size: .73rem; color: var(--text-muted); }
@@ -24,9 +27,6 @@
 .school-data-table th, .school-data-table td { padding: 11px 13px; border-bottom: 1px solid var(--border-subtle); vertical-align: top; }
 .school-data-table th { color: var(--text-muted); font-size: .7rem; font-weight: 600; white-space: nowrap; }
 .school-data-table td { color: var(--text-primary); min-width: 65px; line-height: 1.65; }
-.school-data-source { border: 1px solid var(--border-subtle); border-radius: 13px; padding: 14px; background: var(--bg-surface); min-width: 0; }
-.school-data-source summary { cursor: pointer; color: var(--text-secondary); font-size: .78rem; }
-.school-data-raw { margin-top: 12px; }
 .school-data-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 14px; }
 .school-data-metric { display: flex; flex-direction: column; gap: 10px; padding: 18px; border-radius: 14px; border: 1px solid var(--border-subtle); background: var(--bg-surface); }
 .school-data-metric > span { font-size: .75rem; color: var(--text-muted); }

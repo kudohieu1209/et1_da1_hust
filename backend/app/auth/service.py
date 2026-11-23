@@ -90,6 +90,10 @@ class SlidingWindowLimiter:
             del self._events[key]  # không giữ khóa rỗng mãi trong bộ nhớ
         return events
 
+    def _prune_stale_keys(self, now: datetime) -> None:
+        for stale_key in list(self._events):
+            self._prune(stale_key, now)
+
     def retry_after(self, key: str, now: datetime) -> Optional[int]:
         """Số giây phải chờ nếu đã chạm hạn mức, ngược lại None (không ghi nhận)."""
         with self._lock:
@@ -100,6 +104,8 @@ class SlidingWindowLimiter:
 
     def record(self, key: str, now: datetime) -> None:
         with self._lock:
+            if len(self._events) > 1024:
+                self._prune_stale_keys(now)
             self._events[key].append(now)
 
     def reset(self, key: str) -> None:
@@ -108,10 +114,14 @@ class SlidingWindowLimiter:
 
     def hit(self, key: str, now: datetime) -> Optional[int]:
         """Ghi nhận một lần thử; trả về số giây phải chờ nếu đã vượt hạn mức."""
-        wait = self.retry_after(key, now)
-        if wait is None:
-            self.record(key, now)
-        return wait
+        with self._lock:
+            if len(self._events) > 1024:
+                self._prune_stale_keys(now)
+            events = self._prune(key, now)
+            if len(events) >= self.max_events:
+                return int((events[0] + self.window - now).total_seconds()) + 1
+            self._events[key].append(now)
+            return None
 
 
 class AuthService:
@@ -228,6 +238,7 @@ class AuthService:
         student_id = str(student_id or "").strip()
         user = self.store.get_user(student_id) if STUDENT_ID_PATTERN.fullmatch(student_id) else None
         if user and user.get("auth_provider") == "ctt":
+            verify_password(password or "", DUMMY_HASH)  # cân bằng thời gian phản hồi
             raise InvalidCredentialsError("Tài khoản này dùng đăng nhập trường. Hãy chọn Tài khoản trường để tiếp tục.")
         if user is None:
             verify_password(password or "", DUMMY_HASH)  # cân bằng thời gian phản hồi

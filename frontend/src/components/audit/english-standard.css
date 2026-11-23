@@ -3,7 +3,10 @@
   gap: 10px;
   width: 100%;
   min-width: 0;
-  padding: 14px 16px;
+  padding: 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  background: var(--bg-surface);
   overflow-wrap: anywhere;
   text-align: left;
 }

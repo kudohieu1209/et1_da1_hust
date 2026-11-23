@@ -1,5 +1,5 @@
 export const TARGET_GRADES = ['C', 'C+', 'B', 'B+', 'A'];
-export const NEW_COURSE_GRADES = ['A', 'B+', 'B', 'C+', 'C', 'D+', 'D'];
+export const NEW_COURSE_GRADES = ['D', 'D+', 'C', 'C+', 'B', 'B+', 'A'];
 
 export const SCALE4 = {
   A: 4.0,
@@ -22,6 +22,18 @@ export function courseGain(course, grade, base) {
   const denominator = typeof base === 'number' ? base : (base?.credits || 0);
   if (denominator <= 0 || !SCALE4[grade]) return 0;
   return pointGain(course, grade) / denominator;
+}
+
+export function upcomingCourseGain(course, grade, base) {
+  const credits = course?.credits ?? course?.custom_credits;
+  const score = SCALE4[grade];
+  const baseCredits = Number(base?.credits || 0);
+  const basePoints = base?.points != null
+    ? Number(base.points)
+    : (base?.cpa != null ? Number(base.cpa) * baseCredits : 0);
+  if (!credits || credits <= 0 || score == null || baseCredits <= 0) return 0;
+  const currentCpa = basePoints / baseCredits;
+  return ((basePoints + score * credits) / (baseCredits + credits)) - currentCpa;
 }
 
 export function requiredAverage({ targetCpa, currentPoints, currentCredits, newCredits }) {

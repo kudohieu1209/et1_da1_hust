@@ -207,11 +207,11 @@ export default function SchoolConnect({ _programs = [], defaultProgram = 'ET1', 
         ))}
       </ol>
 
-      <p className="school-connect__privacy"><ShieldCheck size={14} />{t('HUST Advisor không nhận hoặc lưu mật khẩu trường.', 'HUST Advisor never receives or stores your school password.')}</p>
+      <p className="school-connect__privacy"><ShieldCheck size={14} />{t('AHUST không nhận hoặc lưu mật khẩu trường.', 'AHUST never receives or stores your school password.')}</p>
 
       {available === false && <div className="school-connect__notice">{t(
-        'Kết nối trực tiếp CTT cần máy chủ hỗ trợ phiên trình duyệt xác thực. Bạn có thể sử dụng tài khoản Advisor hoặc tự nhập bảng điểm.',
-        'Direct CTT connection requires server browser session support. You can use an Advisor account or import your transcript manually.',
+        'Kết nối trực tiếp CTT cần máy chủ hỗ trợ phiên trình duyệt xác thực. Bạn có thể sử dụng tài khoản AHUST hoặc tự nhập bảng điểm.',
+        'Direct CTT connection requires server browser session support. You can use an AHUST account or import your transcript manually.',
       )}</div>}
       {error && <div className="school-connect__error" role="alert">{error}</div>}
       {statusText && <div className="school-connect__status" role="status" aria-live="polite">

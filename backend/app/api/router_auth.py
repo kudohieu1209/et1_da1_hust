@@ -70,7 +70,8 @@ def _account_view(student_id: str) -> dict:
     user = runtime.auth_service.get_user(student_id) or {}
     profiles = runtime.auth_service.profiles
     key = profiles.find_key(student_id)
-    info = (profiles.get(key) or {}).get("info", {}) if key else {}
+    profile = (profiles.get(key) or {}) if key else {}
+    info = profile.get("info", {})
     return {
         "student_id": student_id,
         "student_name": info.get("student_name", ""),
@@ -80,7 +81,7 @@ def _account_view(student_id: str) -> dict:
         "is_admin": bool(user.get("is_admin")),
         "is_demo": bool(user.get("is_demo")),
         "auth_provider": user.get("auth_provider", "local"),
-        "school_sync": (profiles.get(key) or {}).get("school_sync") if key else None,
+        "school_sync": profile.get("school_sync") if key else None,
     }
 
 
@@ -149,6 +150,10 @@ async def change_password(payload: ChangePasswordRequest, response: Response, st
         )
     except InvalidCredentialsError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except TooManyAttemptsError as exc:
+        raise HTTPException(
+            status_code=429, detail=str(exc), headers={"Retry-After": str(exc.retry_after_seconds)}
+        ) from exc
     except PasswordPolicyError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     # Mọi phiên (kể cả phiên này) đã bị thu hồi: xóa cookie để giao diện về màn đăng nhập.

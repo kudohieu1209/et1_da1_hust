@@ -53,6 +53,110 @@ class SchoolHtmlTests(unittest.TestCase):
         self.assertEqual(info["student_name"], "Nguyễn Minh An")
         self.assertEqual(info["class_name"], "Điện tử 02 - K67")
 
+    def test_extended_profile_labels_are_parsed_and_normalized(self):
+        extended_html = IDENTITY + '''<table>
+        <tr><td>Ngày sinh:</td><td>15/08/2004</td></tr>
+        <tr><td>Số điện thoại:</td><td>0912 345 678</td></tr>
+        <tr><td>Email cá nhân:</td><td>an.personal@example.com</td></tr>
+        <tr><td>Hệ đào tạo:</td><td>Đại học chính quy (Cử nhân)</td></tr>
+        <tr><td>Trường:</td><td>Trường Điện - Điện tử</td></tr>
+        </table>'''
+        info = parse_school_identity(extended_html)
+        self.assertEqual(info["date_of_birth"], "2004-08-15")
+        self.assertEqual(info["phone"], "0912 345 678")
+        self.assertEqual(info["personal_email"], "an.personal@example.com")
+        self.assertEqual(info["education_level"], "Cử nhân")
+        self.assertEqual(info["faculty"], "Trường Điện - Điện tử")
+
+    def test_profile_input_values_and_home_profile_link_are_collected(self):
+        from app.services.school_portal import _collect_snapshot_with_fetcher
+
+        # Real CTT updateStudentProfiles.aspx contains student info at the top
+        # plus father/mother/family names and phones below — must never trigger ambiguity.
+        profile_form_html = LOGOUT + '''<table>
+        <tr><td colspan="2"><b>Thông tin cá nhân</b></td></tr>
+        <tr><td>Họ và tên</td><td>Nguyễn Minh An</td></tr>
+        <tr><td>Ngày sinh</td><td><input type="text" value="15/08/2004"></td></tr>
+        <tr><td><label for="txtPhone">Số điện thoại</label></td><td><input id="txtPhone" type="text" value="0912345678"></td></tr>
+        <tr><td>Email cá nhân</td><td><input type="email" value="hieu.personal@example.com"></td></tr>
+        <tr><td>Hệ đào tạo</td><td><select><option value="1" selected>Cử nhân</option></select></td></tr>
+        <tr><td>Trường</td><td>Trường Điện - Điện tử</td></tr>
+        <tr><td colspan="2"><b>Thông tin gia đình</b></td></tr>
+        <tr><td>Họ và tên</td><td>Nguyễn Văn Bố</td></tr>
+        <tr><td>Số điện thoại</td><td><input type="text" value="0988111222"></td></tr>
+        <tr><td>Email cá nhân</td><td><input type="email" value="bo@example.com"></td></tr>
+        <tr><td>Số điện thoại</td><td><input type="text" value="0977333444"></td></tr>
+        </table>'''
+        home_html = HTML + '<a href="/Students/updateStudentProfiles.aspx">Cập nhật hồ sơ</a>'
+        urls_called = []
+
+        def fake_fetch(url):
+            urls_called.append(url)
+            if url.endswith("/Students/updateStudentProfiles.aspx"):
+                return {"url": url, "html": profile_form_html, "status": 200}
+            return {"url": url, "html": home_html, "status": 200}
+
+        snap = _collect_snapshot_with_fetcher(fake_fetch)
+        self.assertIn(PORTAL + "Students/updateStudentProfiles.aspx", urls_called)
+        self.assertEqual(snap.info["student_name"], "Nguyễn Minh An")
+        self.assertEqual(snap.info["date_of_birth"], "2004-08-15")
+        self.assertEqual(snap.info["phone"], "0912345678")
+        self.assertEqual(snap.info["personal_email"], "hieu.personal@example.com")
+        self.assertEqual(snap.info["education_level"], "Cử nhân")
+        self.assertEqual(snap.info["faculty"], "Trường Điện - Điện tử")
+
+    def test_devexpress_wrapped_inputs_and_required_asterisk_labels_are_parsed(self):
+        from app.services.school_portal import parse_supplementary_profile
+
+        # Outer layout table wrapping both student and family sections, DevExpress
+        # inner tables with dropdown glyph text, and (*) required markers.
+        html = '''<table id="layout"><tr><td>
+        <table>
+          <tr><td colspan="2"><b>Thông tin cá nhân</b></td></tr>
+          <tr><td>Ngày sinh (*)</td><td><table><tr><td><input value="15/08/2004" /></td><td>v</td></tr></table></td></tr>
+          <tr><td>Số điện thoại *:</td><td><table><tr><td><input value="0912345678" /></td></tr></table></td></tr>
+          <tr><td>Email (*):</td><td><input value="hieu.dx@gmail.com" /></td></tr>
+          <tr><td>Email sinh viên:</td><td>hieu.md223967@sis.hust.edu.vn</td></tr>
+          <tr><td colspan="2"><b>Thông tin gia đình</b></td></tr>
+          <tr><td>Số điện thoại *:</td><td><input value="0988999000" /></td></tr>
+        </table>
+        </td></tr></table>'''
+        parsed = parse_supplementary_profile(html)
+        self.assertEqual(parsed["date_of_birth"], "2004-08-15")
+        self.assertEqual(parsed["phone"], "0912345678")
+        self.assertEqual(parsed["personal_email"], "hieu.dx@gmail.com")
+
+    def test_ignores_table_header_faculty_and_parses_split_or_timestamp_dob(self):
+        from app.services.school_portal import parse_supplementary_profile
+
+        split_dob_html = '''<table>
+        <tr><th>Trường</th><th>Thứ tự</th></tr>
+        <tr><td>Ngày sinh</td><td><select><option selected>12</option></select>/<select><option selected>09</option></select>/<select><option selected>2004</option></select></td></tr>
+        </table>'''
+        parsed_split = parse_supplementary_profile(split_dob_html)
+        self.assertNotIn("faculty", parsed_split)
+        self.assertEqual(parsed_split["date_of_birth"], "2004-09-12")
+
+        ts_html = '<table><tr><td>Sinh ngày</td><td><input value="12/09/2004 12:00:00 AM" /></td></tr></table>'
+        self.assertEqual(parse_supplementary_profile(ts_html)["date_of_birth"], "2004-09-12")
+
+    def test_bootstrap_and_devexpress_script_date_of_birth_formats(self):
+        from app.services.school_portal import parse_supplementary_profile
+
+        bootstrap_html = '''<div class="form-group">
+            <label>Ngày, tháng, năm sinh (dd/mm/yyyy):</label>
+            <div class="col-sm-8"><input type="text" value="12/09/2004" /></div>
+        </div>'''
+        self.assertEqual(parse_supplementary_profile(bootstrap_html)["date_of_birth"], "2004-09-12")
+
+        dx_script_html = '''
+        <span id="ctl00_MainContent_deNgaySinh"></span>
+        <script>
+        var dxo = new ASPxClientDateEdit('ctl00_MainContent_deNgaySinh');
+        dxo.date = new Date(2004, 8, 12);
+        </script>'''
+        self.assertEqual(parse_supplementary_profile(dx_script_html)["date_of_birth"], "2004-09-12")
+
     def test_unlabeled_number_or_login_input_is_not_identity(self):
         self.assertEqual(parse_school_identity('<p>20221234</p><input name="MSSV" value="20221234">'), {})
 
@@ -641,3 +745,24 @@ class MobileSchoolLoginTests(unittest.TestCase):
             })
             self.assertEqual(limited.status_code, 429)
             self.assertIn("Retry-After", limited.headers)
+
+    def test_school_login_fills_empty_contact_fields_without_overwriting_student_edits(self):
+        existing = self.profiles.get("20220001")
+        existing.setdefault("info", {})["phone"] = "0988777666"
+        self.profiles.save("20220001", existing)
+
+        snap = snapshot("20220001")
+        snap.info.update({
+            "phone": "0911222333",
+            "date_of_birth": "2004-08-15",
+            "personal_email": "personal@example.com",
+            "education_level": "Kỹ sư",
+            "faculty": "Trường Điện - Điện tử",
+        })
+        complete_school_login(self.auth, snap, "ET1", "20220001")
+        updated_info = self.profiles.get("20220001")["info"]
+        self.assertEqual(updated_info["phone"], "0988777666")
+        self.assertEqual(updated_info["date_of_birth"], "2004-08-15")
+        self.assertEqual(updated_info["personal_email"], "personal@example.com")
+        self.assertEqual(updated_info["education_level"], "Kỹ sư")
+        self.assertEqual(updated_info["faculty"], "Trường Điện - Điện tử")

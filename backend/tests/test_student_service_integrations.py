@@ -5,16 +5,20 @@
 4. Student Service & Chatbot Intent Routing
 """
 
+import copy
 import unittest
 from unittest.mock import patch
 
-from app.core.hust_rules import GRADE_TO_SCALE4
+from app.core.hust_rules import GRADE_TO_SCALE4, compute_grade_stats
 from app.engine.improve_engine import build_upcoming, course_improvement_engine
 from app.services.campus_service import campus_service
 from app.services.chatbot_service import chatbot_service
 from app.services.ctt_service import ctt_parser
 from app.services.data_loader import data_loader
+from app.services.profile_repository import MongoProfileRepository
+from app.services.school_portal import build_school_snapshot
 from app.services.student_service import student_service
+from testing_support import isolated_database
 
 
 MOCK_DEVEXPRESS_HTML = """
@@ -77,7 +81,7 @@ class TestStudentServiceIntegrations(unittest.TestCase):
         self.assertIsNotNone(et2030)
         self.assertEqual(et2030["credits"], 3.0)
         self.assertEqual(et2030["letter_grade"], "B")
-        self.assertEqual(et2030["semester"], "2023.1")
+        self.assertEqual(et2030["semester"], "20231")
         self.assertTrue(et2030["is_passed"])
 
         et2050 = next((c for c in transcript if c["code"] == "ET2050"), None)
@@ -317,6 +321,89 @@ class TestStudentServiceIntegrations(unittest.TestCase):
         self.assertIn("graduation_group_audit", audit)
         self.assertEqual(type(audit["unlearned_compulsory_courses"]), list)
         self.assertEqual(type(audit["unlearned_elective_courses"]), list)
+
+
+class TestTranscriptImportGradeStatsE2E(unittest.TestCase):
+    def setUp(self):
+        data_loader.load_student_profile("20220001")
+        self._orig_repo = data_loader._profiles
+        base = copy.deepcopy(data_loader.get_student_profile())
+        db = isolated_database()
+        repo = MongoProfileRepository(db)
+        repo.save("20220001", base)
+        data_loader._profiles = repo
+        data_loader.load_student_profile("20220001")
+
+    def tearDown(self):
+        data_loader._profiles = self._orig_repo
+        data_loader.load_student_profile("20220001")
+
+    def test_import_html_column_semester_overrides_group_row_and_populates_terms(self):
+        html = """
+        <table id="gvResults_DXMainTable" class="dxgvTable">
+          <tr class="dxgvHeader">
+            <th>Học kì</th><th>Mã HP</th><th>Tên HP</th><th>TC</th><th>QT</th><th>Thi</th><th>Điểm chữ</th>
+          </tr>
+          <tr class="dxgvGroupRow"><td colspan="7">Học kỳ: 2021.1 - GPA: 1.0</td></tr>
+          <tr><td>20221</td><td>MI1111</td><td>Giải tích I</td><td>4</td><td>9</td><td>9</td><td>A</td></tr>
+          <tr><td>2022.2</td><td>IT1110</td><td>Tin học đại cương</td><td>4</td><td>8</td><td>8</td><td>B+</td></tr>
+          <tr><td>2023-1</td><td>ET2030</td><td>Kỹ thuật lập trình</td><td>3</td><td>7</td><td>8</td><td>B</td></tr>
+        </table>
+        """
+        res = student_service.import_transcript({"raw_text": html}, "20220001")
+        self.assertEqual(res["status"], "success")
+        audit = res["audit"]
+        stats = audit["grade_stats"]
+        self.assertEqual(stats["unassigned_credits"], 0.0)
+        self.assertEqual([t["semester"] for t in stats["terms"]], ["20221", "20222", "20231"])
+        self.assertEqual(stats["terms"][-1]["cpa"], audit["cpa"])
+
+    def test_import_html_group_rows_end_to_end_populates_terms(self):
+        html = """
+        <table id="gvResults_DXMainTable" class="dxgvTable">
+          <tr class="dxgvGroupRow"><td colspan="7">Học kỳ: 2022.1 - GPA: 4.00 - CPA: 4.00</td></tr>
+          <tr><td>1</td><td>MI1111</td><td>Giải tích I</td><td>4</td><td>9</td><td>9</td><td>A</td></tr>
+          <tr class="dxgvGroupRow"><td colspan="7">Học kỳ: 2022.2 - GPA: 3.00 - CPA: 3.50</td></tr>
+          <tr><td>2</td><td>ET2030</td><td>Kỹ thuật lập trình</td><td>3</td><td>7</td><td>7.5</td><td>B</td></tr>
+        </table>
+        """
+        res = student_service.import_transcript({"raw_text": html}, "20220001")
+        self.assertEqual(res["status"], "success")
+        audit = res["audit"]
+        stats = audit["grade_stats"]
+        self.assertEqual(stats["unassigned_credits"], 0.0)
+        self.assertEqual([t["semester"] for t in stats["terms"]], ["20221", "20222"])
+        self.assertEqual(stats["terms"][-1]["cpa"], audit["cpa"])
+
+    def test_import_text_only_reads_semester_token_before_course_code(self):
+        raw_text = "\n".join([
+            "20221   MI1111   Giải tích I   4   A",
+            "1   2022.2   IT1110   Tin học đại cương   4   B+",
+            "2023-1   ET2030   Kỹ thuật lập trình   3   B",
+            "ET2040   Cấu kiện điện tử 20241   3   C",
+        ])
+        res = student_service.import_transcript({"raw_text": raw_text}, "20220001")
+        self.assertEqual(res["status"], "success")
+        audit = res["audit"]
+        stats = audit["grade_stats"]
+        self.assertEqual([t["semester"] for t in stats["terms"]], ["20221", "20222", "20231"])
+        self.assertEqual(stats["unassigned_credits"], 3.0)
+        self.assertTrue(all(t["cpa"] is None for t in stats["terms"]))
+
+    def test_build_school_snapshot_preserves_column_and_group_semesters(self):
+        logout = '<a href="/Account/Logout.aspx">Đăng xuất</a>'
+        identity = "<table><tr><td>MSSV:</td><td>20221234</td></tr><tr><td>Họ tên:</td><td>Nguyễn An</td></tr></table>"
+        col_html = logout + identity + """
+        <table id="gvResults_DXMainTable">
+          <tr><th>Kỳ học</th><th>Mã HP</th><th>Tên HP</th><th>TC</th><th>Điểm chữ</th></tr>
+          <tr><td>20221</td><td>MI1111</td><td>Giải tích I</td><td>4</td><td>A</td></tr>
+          <tr><td>2022.2</td><td>ET2030</td><td>Kỹ thuật lập trình</td><td>3</td><td>B</td></tr>
+        </table>
+        """
+        snap = build_school_snapshot([("https://ctt-sis.hust.edu.vn/", col_html)], col_html)
+        stats = compute_grade_stats(snap.transcript)
+        self.assertEqual(stats["unassigned_credits"], 0.0)
+        self.assertEqual([t["semester"] for t in stats["terms"]], ["20221", "20222"])
 
 
 if __name__ == "__main__":

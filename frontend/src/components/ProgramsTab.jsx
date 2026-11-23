@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiFetch, apiUrl, readError } from '../api';
 import { 
   Search, 
@@ -28,7 +28,8 @@ function sourceLink(url) {
   return /^https?:\/\//i.test(url || '') ? url : null;
 }
 
-export default function ProgramsTab() {
+export default function ProgramsTab({ language = 'vi' }) {
+  const t = useCallback((vi, en) => (language === 'en' ? en : vi), [language]);
   const [programs, setPrograms] = useState([]);
   const [query, setQuery] = useState('');
   const [selectedFilter, setSelectedFilter] = useState('all'); // 'all' | 'supported'
@@ -49,7 +50,7 @@ export default function ProgramsTab() {
     setError('');
     apiFetch(apiUrl('/api/programs'), { signal: controller.signal })
       .then(async res => {
-        if (!res.ok) throw new Error(await readError(res, 'Không tải được danh mục chương trình.'));
+        if (!res.ok) throw new Error(await readError(res, t('Không tải được danh mục chương trình.', 'Could not load program catalog.')));
         return res.json();
       })
       .then(result => {
@@ -59,7 +60,7 @@ export default function ProgramsTab() {
       })
       .catch(err => { if (err.name !== 'AbortError') { setError(err.message); setLoading(false); } });
     return () => controller.abort();
-  }, [retry]);
+  }, [retry, t]);
 
   // Load curriculum details for selected program
   useEffect(() => {
@@ -71,7 +72,7 @@ export default function ProgramsTab() {
     setCourseQuery('');
     apiFetch(apiUrl(`/api/programs/${encodeURIComponent(selected)}/curricula`), { signal: controller.signal })
       .then(async res => {
-        if (!res.ok) throw new Error(await readError(res, 'Không tải được dữ liệu chương trình.'));
+        if (!res.ok) throw new Error(await readError(res, t('Không tải được dữ liệu chương trình.', 'Could not load curriculum data.')));
         return res.json();
       })
       .then(result => {
@@ -81,7 +82,7 @@ export default function ProgramsTab() {
       .catch(err => { if (err.name !== 'AbortError') setError(err.message); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [selected, retry]);
+  }, [selected, retry, t]);
 
   // Filter program list
   const filtered = useMemo(() => {
@@ -100,14 +101,14 @@ export default function ProgramsTab() {
 
   const curriculum = data?.curricula?.find(c => c.id === version);
 
-  const matchesCourse = c => {
+  const matchesCourse = useCallback(c => {
     if (!courseQuery.trim()) return true;
     const q = courseQuery.trim().toLocaleLowerCase('vi');
     return (
       (c.code || '').toLocaleLowerCase('vi').includes(q) ||
       (c.name || '').toLocaleLowerCase('vi').includes(q)
     );
-  };
+  }, [courseQuery]);
 
   // Count total courses in current curriculum
   const totalCoursesInCurriculum = useMemo(() => {
@@ -121,7 +122,7 @@ export default function ProgramsTab() {
     return curriculum.groups.reduce((acc, g) => {
       return acc + (g.courses || []).filter(matchesCourse).length;
     }, 0);
-  }, [curriculum, courseQuery]);
+  }, [curriculum, matchesCourse]);
 
   return (
     <section className="program-browser">
@@ -130,21 +131,24 @@ export default function ProgramsTab() {
         <div className="program-browser__header-content">
           <div className="program-browser__title-badge">
             <GraduationCap size={18} color="var(--brand-accent)" />
-            <span>CTĐT Toàn Trường Bách Khoa</span>
+            <span>{t('CTĐT Toàn Trường Bách Khoa', 'HUST Degree Programs')}</span>
           </div>
-          <h2>Tra cứu chương trình đào tạo</h2>
+          <h2>{t('Tra cứu chương trình đào tạo', 'Browse degree programs')}</h2>
           <p>
-            Khung chương trình đào tạo chính quy, danh mục học phần chuẩn hóa, điều kiện tiên quyết và tài liệu trích xuất từ các Trường/Khoa.
+            {t(
+              'Khung chương trình đào tạo chính quy, danh mục học phần chuẩn hóa, điều kiện tiên quyết và tài liệu trích xuất từ các Trường/Khoa.',
+              'Standard curriculum frameworks, course catalogs, prerequisites, and source documents from HUST Schools & Faculties.',
+            )}
           </p>
         </div>
         <div className="program-browser__header-stats">
           <div className="program-stat-capsule gemini-pill">
             <BookOpen size={15} color="var(--brand-accent)" />
-            <span><strong>{programs.length || 68}</strong> Ngành đào tạo</span>
+            <span><strong>{programs.length || 68}</strong> {t('Ngành đào tạo', 'Programs')}</span>
           </div>
           <div className="program-stat-capsule gemini-pill">
             <School size={15} color="var(--brand-gold)" />
-            <span><strong>ĐH Bách Khoa</strong> Hà Nội</span>
+            <span><strong>{t('ĐH Bách Khoa', 'HUST')}</strong> {t('Hà Nội', 'Hanoi')}</span>
           </div>
         </div>
       </header>
@@ -157,7 +161,7 @@ export default function ProgramsTab() {
           onClick={() => setMobileTab('list')}
         >
           <BookOpen size={14} />
-          <span>Danh sách ({filtered.length})</span>
+          <span>{t('Danh sách', 'List')} ({filtered.length})</span>
         </button>
         <button
           type="button"
@@ -165,18 +169,18 @@ export default function ProgramsTab() {
           onClick={() => setMobileTab('detail')}
         >
           <GraduationCap size={14} />
-          <span>Chi tiết: {selected || 'CTĐT'}</span>
+          <span>{t('Chi tiết:', 'Detail:')} {selected || t('CTĐT', 'Program')}</span>
         </button>
       </div>
 
       {/* Main 2-Column Layout */}
       <div className="program-browser__layout">
         {/* Left Column: Programs List */}
-        <nav className={`program-browser__list glass-panel ${mobileTab === 'detail' ? 'mobile-hidden' : ''}`} aria-label="Danh sách chương trình">
+        <nav className={`program-browser__list glass-panel ${mobileTab === 'detail' ? 'mobile-hidden' : ''}`} aria-label={t('Danh sách chương trình', 'Program directory')}>
           <div className="program-browser__search-header">
             <label htmlFor="program-search" className="program-browser__search-label">
-              <span>Tìm kiếm ngành học</span>
-              <span className="program-count-badge gemini-pill">{filtered.length} ngành</span>
+              <span>{t('Tìm kiếm ngành học', 'Search programs')}</span>
+              <span className="program-count-badge gemini-pill">{filtered.length} {t('ngành', 'programs')}</span>
             </label>
             
             {/* Search Pill Input */}
@@ -186,14 +190,14 @@ export default function ProgramsTab() {
                 id="program-search" 
                 value={query} 
                 onChange={e => setQuery(e.target.value)} 
-                placeholder="Mã ngành (ET1, IT1...), tên ngành, khoa..." 
+                placeholder={t('Mã ngành (ET1, IT1...), tên ngành, khoa...', 'Code (ET1, IT1...), name, school...')} 
               />
               {query && (
                 <button 
                   type="button" 
                   onClick={() => setQuery('')} 
                   className="program-search-clear"
-                  title="Xóa tìm kiếm"
+                  title={t('Xóa tìm kiếm', 'Clear search')}
                 >
                   <X size={14} />
                 </button>
@@ -207,7 +211,7 @@ export default function ProgramsTab() {
                 className={`program-filter-tab gemini-pill ${selectedFilter === 'all' ? 'is-active' : ''}`}
                 onClick={() => setSelectedFilter('all')}
               >
-                Tất cả ({programs.length})
+                {t('Tất cả', 'All')} ({programs.length})
               </button>
               <button
                 type="button"
@@ -215,7 +219,7 @@ export default function ProgramsTab() {
                 onClick={() => setSelectedFilter('supported')}
               >
                 <Sparkles size={12} color={selectedFilter === 'supported' ? 'var(--brand-accent)' : 'currentColor'} />
-                Có rà soát tiến độ
+                {t('Có rà soát tiến độ', 'Audit supported')}
               </button>
             </div>
           </div>
@@ -242,9 +246,9 @@ export default function ProgramsTab() {
                       {p.admission_code}
                     </span>
                     {hasAudit && (
-                      <span className="program-audit-pill gemini-pill" title="Hỗ trợ rà soát tiến độ tốt nghiệp tự động">
+                      <span className="program-audit-pill gemini-pill" title={t('Hỗ trợ rà soát tiến độ tốt nghiệp tự động', 'Automatic graduation audit supported')}>
                         <Sparkles size={11} />
-                        <span>Rà soát K67-K69</span>
+                        <span>{t('Rà soát K67-K69', 'Audit K67–K69')}</span>
                       </span>
                     )}
                   </div>
@@ -255,7 +259,7 @@ export default function ProgramsTab() {
                   
                   <div className="program-card-item__faculty">
                     <Building size={12} className="faculty-icon" />
-                    <span>{p.faculty || 'Đại học Bách Khoa Hà Nội'}</span>
+                    <span>{p.faculty || t('Đại học Bách Khoa Hà Nội', 'Hanoi University of Science and Technology')}</span>
                   </div>
                 </button>
               );
@@ -264,13 +268,13 @@ export default function ProgramsTab() {
             {!filtered.length && (
               <div className="program-empty-state">
                 <Search size={28} color="var(--text-muted)" />
-                <p>Không tìm thấy ngành khớp từ khóa "{query}".</p>
+                <p>{t(`Không tìm thấy ngành khớp từ khóa "${query}".`, `No programs match "${query}".`)}</p>
                 <button 
                   type="button" 
                   className="btn-secondary gemini-pill"
                   onClick={() => { setQuery(''); setSelectedFilter('all'); }}
                 >
-                  Đặt lại bộ lọc
+                  {t('Đặt lại bộ lọc', 'Reset filters')}
                 </button>
               </div>
             )}
@@ -285,7 +289,7 @@ export default function ProgramsTab() {
               <p>{error}</p>
               <button type="button" className="btn-primary gemini-pill" onClick={() => setRetry(v => v + 1)}>
                 <RotateCcw size={15} />
-                <span>Thử lại</span>
+                <span>{t('Thử lại', 'Retry')}</span>
               </button>
             </div>
           ) : loading ? (
@@ -295,7 +299,7 @@ export default function ProgramsTab() {
                 <span className="apple-siri-dot" />
                 <span className="apple-siri-dot" />
               </div>
-              <p>Đang tải cấu trúc chương trình đào tạo...</p>
+              <p>{t('Đang tải cấu trúc chương trình đào tạo...', 'Loading curriculum structure...')}</p>
             </div>
           ) : data && (
             <div className="program-detail-view">
@@ -305,7 +309,7 @@ export default function ProgramsTab() {
                 className="program-mobile-back-btn gemini-pill"
                 onClick={() => setMobileTab('list')}
               >
-                ← Quay lại danh sách 68 ngành
+                {t(`← Quay lại danh sách ${programs.length || 68} ngành`, `← Back to ${programs.length || 68} programs`)}
               </button>
 
               {/* Program Hero Card */}
@@ -323,7 +327,7 @@ export default function ProgramsTab() {
                   {data.program.curriculum_supported && (
                     <span className="program-hero-badge badge-success gemini-pill">
                       <CircleCheck size={13} />
-                      <span>Chuẩn hóa rà soát tốt nghiệp</span>
+                      <span>{t('Chuẩn hóa rà soát tốt nghiệp', 'Normalized for degree audit')}</span>
                     </span>
                   )}
                 </div>
@@ -338,7 +342,7 @@ export default function ProgramsTab() {
                   {data.program.supported_cohorts?.length > 0 && (
                     <div className="program-hero-meta__item">
                       <Sparkles size={14} color="var(--brand-accent)" />
-                      <span>Khóa áp dụng rà soát: <strong>{data.program.supported_cohorts.join(', ')}</strong></span>
+                      <span>{t('Khóa áp dụng rà soát:', 'Supported cohorts:')} <strong>{data.program.supported_cohorts.join(', ')}</strong></span>
                     </div>
                   )}
                 </div>
@@ -349,7 +353,7 @@ export default function ProgramsTab() {
                 <div className="curriculum-version-select-box">
                   <FileText size={16} color="var(--brand-accent)" className="select-icon" />
                   <div className="select-content">
-                    <label htmlFor="curriculum-version" className="select-label">Phiên bản / Tài liệu CTĐT:</label>
+                    <label htmlFor="curriculum-version" className="select-label">{t('Phiên bản / Tài liệu CTĐT:', 'Curriculum version / document:')}</label>
                     <select 
                       id="curriculum-version" 
                       value={version} 
@@ -358,7 +362,7 @@ export default function ProgramsTab() {
                     >
                       {(data.curricula || []).map(c => (
                         <option key={c.id} value={c.id}>
-                          {c.id} · {c.course_count} học phần · {c.applies_to_cohorts?.join(', ') || 'Áp dụng chung'}
+                          {c.id} · {c.course_count} {t('học phần', 'courses')} · {c.applies_to_cohorts?.join(', ') || t('Áp dụng chung', 'General')}
                         </option>
                       ))}
                     </select>
@@ -373,10 +377,10 @@ export default function ProgramsTab() {
                       target="_blank" 
                       rel="noopener noreferrer"
                       className="btn-secondary gemini-pill"
-                      title="Xem tài liệu gốc từ cổng đào tạo"
+                      title={t('Xem tài liệu gốc từ cổng đào tạo', 'View original document on CTT')}
                     >
                       <ExternalLink size={14} />
-                      <span>Nguồn tài liệu CTT</span>
+                      <span>{t('Nguồn tài liệu CTT', 'CTT source document')}</span>
                     </a>
                   )}
                   {data.program.detail_url && (
@@ -385,10 +389,10 @@ export default function ProgramsTab() {
                       target="_blank" 
                       rel="noopener noreferrer"
                       className="btn-secondary gemini-pill"
-                      title="Xem thông tin tuyển sinh Bách Khoa"
+                      title={t('Xem thông tin tuyển sinh Bách Khoa', 'View HUST admissions info')}
                     >
                       <ArrowUpRight size={14} />
-                      <span>Đề án tuyển sinh</span>
+                      <span>{t('Đề án tuyển sinh', 'Admissions overview')}</span>
                     </a>
                   )}
                 </div>
@@ -403,9 +407,9 @@ export default function ProgramsTab() {
                         <Award size={20} color="var(--brand-accent)" />
                       </div>
                       <div className="curriculum-bento-info">
-                        <span className="bento-label">Tổng tín chỉ nguồn ghi</span>
+                        <span className="bento-label">{t('Tổng tín chỉ nguồn ghi', 'Total listed credits')}</span>
                         <strong className="bento-value">
-                          {curriculum.total_credits ? `${curriculum.total_credits} TC` : 'Theo nhóm nguồn'}
+                          {curriculum.total_credits ? `${curriculum.total_credits} ${t('TC', 'cr')}` : t('Theo nhóm nguồn', 'By block')}
                         </strong>
                       </div>
                     </div>
@@ -415,8 +419,8 @@ export default function ProgramsTab() {
                         <BookOpen size={20} color="var(--brand-gold)" />
                       </div>
                       <div className="curriculum-bento-info">
-                        <span className="bento-label">Học phần đã trích xuất</span>
-                        <strong className="bento-value">{totalCoursesInCurriculum} môn</strong>
+                        <span className="bento-label">{t('Học phần đã trích xuất', 'Extracted courses')}</span>
+                        <strong className="bento-value">{totalCoursesInCurriculum} {t('môn', 'courses')}</strong>
                       </div>
                     </div>
 
@@ -425,8 +429,8 @@ export default function ProgramsTab() {
                         <Layers size={20} color="var(--success)" />
                       </div>
                       <div className="curriculum-bento-info">
-                        <span className="bento-label">Khối kiến thức / Nhóm</span>
-                        <strong className="bento-value">{curriculum.groups?.length || 0} nhóm</strong>
+                        <span className="bento-label">{t('Khối kiến thức / Nhóm', 'Knowledge blocks')}</span>
+                        <strong className="bento-value">{curriculum.groups?.length || 0} {t('nhóm', 'blocks')}</strong>
                       </div>
                     </div>
                   </div>
@@ -441,9 +445,12 @@ export default function ProgramsTab() {
                       )}
                     </div>
                     <div className="scope-text">
-                      <strong>Lưu ý phạm vi đối chiếu:</strong>
+                      <strong>{t('Lưu ý phạm vi đối chiếu:', 'Verification scope:')}</strong>
                       <span>
-                        {curriculum.scope_note || 'Dữ liệu học phần dùng để tra cứu mã môn, khối lượng kiến thức và điều kiện tiên quyết.'}
+                        {curriculum.scope_note || t(
+                          'Dữ liệu học phần dùng để tra cứu mã môn, khối lượng kiến thức và điều kiện tiên quyết.',
+                          'Course data is provided for looking up course codes, credit blocks, and prerequisites.',
+                        )}
                       </span>
                     </div>
                   </div>
@@ -458,7 +465,7 @@ export default function ProgramsTab() {
                       >
                         <div className="trigger-left">
                           <FileCheck size={16} color="var(--brand-accent)" />
-                          <span>Quy tắc tốt nghiệp & Ghi chú đối chiếu nguồn ({curriculum.notes?.length || 1})</span>
+                          <span>{t('Quy tắc tốt nghiệp & Ghi chú đối chiếu nguồn', 'Graduation rules & source notes')} ({curriculum.notes?.length || 1})</span>
                         </div>
                         {isNotesOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                       </button>
@@ -467,7 +474,7 @@ export default function ProgramsTab() {
                         <div className="program-notes-content">
                           {curriculum.graduation_rule && (
                             <div className="graduation-rule-block">
-                              <strong>Quy tắc xét công nhận tốt nghiệp:</strong>
+                              <strong>{t('Quy tắc xét công nhận tốt nghiệp:', 'Graduation recognition rule:')}</strong>
                               <p>{curriculum.graduation_rule}</p>
                             </div>
                           )}
@@ -488,10 +495,12 @@ export default function ProgramsTab() {
                     <div className="course-search-header">
                       <div className="course-search-title">
                         <FileSpreadsheet size={18} color="var(--brand-accent)" />
-                        <h3>Khung chương trình chi tiết theo nhóm môn</h3>
+                        <h3>{t('Khung chương trình chi tiết theo nhóm môn', 'Detailed curriculum by block')}</h3>
                       </div>
                       <span className="course-search-badge gemini-pill">
-                        {courseQuery.trim() ? `Khớp ${matchingCoursesCount}/${totalCoursesInCurriculum} môn` : `Tổng cộng ${totalCoursesInCurriculum} học phần`}
+                        {courseQuery.trim()
+                          ? t(`Khớp ${matchingCoursesCount}/${totalCoursesInCurriculum} môn`, `Matched ${matchingCoursesCount}/${totalCoursesInCurriculum}`)
+                          : t(`Tổng cộng ${totalCoursesInCurriculum} học phần`, `${totalCoursesInCurriculum} courses total`)}
                       </span>
                     </div>
 
@@ -501,14 +510,14 @@ export default function ProgramsTab() {
                         id="course-search" 
                         value={courseQuery} 
                         onChange={e => setCourseQuery(e.target.value)} 
-                        placeholder="Lọc nhanh học phần theo mã (SSH1111, MI1110...) hoặc tên môn học..." 
+                        placeholder={t('Lọc nhanh học phần theo mã (SSH1111, MI1110...) hoặc tên môn học...', 'Filter by course code (SSH1111, MI1110...) or name...')} 
                       />
                       {courseQuery && (
                         <button 
                           type="button" 
                           onClick={() => setCourseQuery('')} 
                           className="course-search-clear"
-                          title="Xóa tìm kiếm"
+                          title={t('Xóa tìm kiếm', 'Clear search')}
                         >
                           <X size={14} />
                         </button>
@@ -532,15 +541,15 @@ export default function ProgramsTab() {
                             <div className="group-header-badges">
                               {group.required_credits != null ? (
                                 <span className="badge badge-indigo gemini-pill">
-                                  Yêu cầu: {group.required_credits} TC
+                                  {t('Yêu cầu:', 'Required:')} {group.required_credits} {t('TC', 'cr')}
                                 </span>
                               ) : (
                                 <span className="badge badge-purple gemini-pill">
-                                  Theo khung nhóm
+                                  {t('Theo khung nhóm', 'Per block')}
                                 </span>
                               )}
                               <span className="badge badge-hust gemini-pill">
-                                {courses.length} môn
+                                {courses.length} {t('môn', 'courses')}
                               </span>
                             </div>
                           </div>
@@ -550,10 +559,10 @@ export default function ProgramsTab() {
                               <table className="curriculum-table">
                                 <thead>
                                   <tr>
-                                    <th style={{ width: '130px' }}>Mã học phần</th>
-                                    <th>Tên học phần</th>
-                                    <th style={{ width: '80px', textAlign: 'center' }}>Số TC</th>
-                                    <th style={{ width: '100px', textAlign: 'center' }}>Kỳ gợi ý</th>
+                                    <th style={{ width: '130px' }}>{t('Mã học phần', 'Code')}</th>
+                                    <th>{t('Tên học phần', 'Course name')}</th>
+                                    <th style={{ width: '80px', textAlign: 'center' }}>{t('Số TC', 'Credits')}</th>
+                                    <th style={{ width: '100px', textAlign: 'center' }}>{t('Kỳ gợi ý', 'Term')}</th>
                                   </tr>
                                 </thead>
                                 <tbody>
@@ -566,17 +575,17 @@ export default function ProgramsTab() {
                                       </td>
                                       <td>
                                         <div className="course-name-cell">
-                                          <span className="course-name-main">{c.name || 'Chưa có tên học phần'}</span>
+                                          <span className="course-name-main">{c.name || t('Chưa có tên học phần', 'Untitled course')}</span>
                                         </div>
                                       </td>
                                       <td style={{ textAlign: 'center' }}>
                                         <span className="course-credits-pill gemini-pill">
-                                          {c.credits != null ? `${c.credits} TC` : '—'}
+                                          {c.credits != null ? `${c.credits} ${t('TC', 'cr')}` : '—'}
                                         </span>
                                       </td>
                                       <td style={{ textAlign: 'center' }}>
                                         <span className="course-semester-pill gemini-pill">
-                                          {c.suggested_semester ? `Kỳ ${c.suggested_semester}` : '—'}
+                                          {c.suggested_semester ? t(`Kỳ ${c.suggested_semester}`, `Term ${c.suggested_semester}`) : '—'}
                                         </span>
                                       </td>
                                     </tr>
@@ -585,7 +594,7 @@ export default function ProgramsTab() {
                               </table>
                             </div>
                           ) : (
-                            <p className="group-empty-text">Chưa có bảng học phần chi tiết trong phần nguồn này.</p>
+                            <p className="group-empty-text">{t('Chưa có bảng học phần chi tiết trong phần nguồn này.', 'No detailed course table in this source section.')}</p>
                           )}
                         </section>
                       );
@@ -594,13 +603,13 @@ export default function ProgramsTab() {
                     {courseQuery && !curriculum.groups.some(g => (g.courses || []).some(matchesCourse)) && (
                       <div className="course-search-empty">
                         <Search size={28} color="var(--text-muted)" />
-                        <p>Không tìm thấy học phần nào khớp với từ khóa "{courseQuery}".</p>
+                        <p>{t(`Không tìm thấy học phần nào khớp với từ khóa "${courseQuery}".`, `No courses match "${courseQuery}".`)}</p>
                         <button 
                           type="button" 
                           className="btn-secondary gemini-pill"
                           onClick={() => setCourseQuery('')}
                         >
-                          Xóa tìm kiếm
+                          {t('Xóa tìm kiếm', 'Clear search')}
                         </button>
                       </div>
                     )}
@@ -608,7 +617,7 @@ export default function ProgramsTab() {
                     {!curriculum.groups.length && (
                       <div className="curriculum-empty-groups">
                         <Info size={24} color="var(--text-muted)" />
-                        <p>Nguồn hiện chỉ có thông tin giới thiệu; chưa công bố bảng học phần để trích xuất.</p>
+                        <p>{t('Nguồn hiện chỉ có thông tin giới thiệu; chưa công bố bảng học phần để trích xuất.', 'The source only contains overview info; no course table has been published yet.')}</p>
                       </div>
                     )}
                   </div>
@@ -616,7 +625,7 @@ export default function ProgramsTab() {
               ) : (
                 <div className="curriculum-no-data">
                   <Info size={24} color="var(--text-muted)" />
-                  <p>Chưa có tài liệu trích xuất cho ngành này.</p>
+                  <p>{t('Chưa có tài liệu trích xuất cho ngành này.', 'No extracted curriculum document available for this program.')}</p>
                 </div>
               )}
             </div>

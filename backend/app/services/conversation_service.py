@@ -243,6 +243,23 @@ class MongoConversationService:
             )
         return self.get(conversation_id, student_id, include_messages=False)
 
+    def archive_all(self, student_id: str) -> int:
+        result = self._conversations.update_many(
+            {"student_id": _require_student_id(student_id), "is_archived": {"$ne": True}},
+            {"$set": {"is_archived": True, "updated_at": _now()}},
+        )
+        return result.modified_count
+
+    def delete_all(self, student_id: str) -> int:
+        owner = _require_student_id(student_id)
+        ids = [item["_id"] for item in self._conversations.find({"student_id": owner}, {"_id": 1})]
+        if not ids:
+            return 0
+        self._messages.delete_many({"conversation_id": {"$in": ids}})
+        # Delete exactly the snapshot whose messages were removed, including archived chats.
+        result = self._conversations.delete_many({"student_id": owner, "_id": {"$in": ids}})
+        return result.deleted_count
+
     def delete(self, conversation_id: str, student_id: str) -> None:
         self._owned(conversation_id, student_id)
         self._conversations.delete_one({"_id": str(conversation_id), "student_id": str(student_id)})

@@ -349,3 +349,172 @@ def normalize_saved_section(kind, section):
     if section.get('status') == 'stale' or 'chia dữ liệu' in section.get('message', ''):
         result.update(status=section['status'], message=section.get('message', ''))
     return result
+
+
+_TIMETABLE_FILL_FIELDS = (
+    "course_name",
+    "class_code",
+    "room",
+    "lecturer",
+    "time_str",
+    "weeks",
+    "start_period",
+    "end_period",
+)
+
+
+def _norm_token(value):
+    return re.sub(r"\s+", "", str(value or "").strip().upper())
+
+
+def _parse_clock_range(time_str):
+    if not time_str:
+        return None
+    cleaned = re.sub(
+        r"^(?:th[ứu]\s*[2-7]|ch[ủu]\s*nh[ậa]t|cn)\s*[,;:\s]+",
+        "",
+        str(time_str).strip(),
+        flags=re.I,
+    ).strip()
+    parts = re.split(r"\s*[-–—]\s*", cleaned)
+    if len(parts) != 2:
+        return None
+
+    def parse_part(part):
+        raw = part.strip()
+        for pattern, has_optional_min in (
+            (r"^(\d{1,2}):(\d{2})$", False),
+            (r"^(\d{1,2})h(\d{1,2})?$", True),
+            (r"^(\d{2})(\d{2})$", False),
+        ):
+            match = re.fullmatch(pattern, raw, flags=re.I)
+            if match:
+                hour = int(match.group(1))
+                minute = int(match.group(2)) if (not has_optional_min or match.group(2) is not None) else 0
+                if 0 <= hour <= 23 and 0 <= minute <= 59:
+                    return f"{hour:02d}:{minute:02d}"
+                return None
+        return None
+
+    start = parse_part(parts[0])
+    end = parse_part(parts[1])
+    return f"{start}-{end}" if start and end else None
+
+
+def _parse_weeks_set(weeks):
+    if weeks is None:
+        return None
+    cleaned = re.sub(r"^(?:tuần|tuan)\s*", "", str(weeks).strip(), flags=re.I).strip()
+    if not cleaned:
+        return None
+    parts = [p.strip() for p in re.split(r"[,;]+", cleaned) if p.strip()]
+    if not parts:
+        return None
+    result = set()
+    for part in parts:
+        if re.fullmatch(r"\d+", part):
+            num = int(part)
+            if num < 1 or num > 60:
+                return None
+            result.add(num)
+        else:
+            match = re.fullmatch(r"(\d+)\s*[-–—]\s*(\d+)", part)
+            if not match:
+                return None
+            start, end = int(match.group(1)), int(match.group(2))
+            if start < 1 or end > 60 or start >= end:
+                return None
+            result.update(range(start, end + 1))
+    return result or None
+
+
+def _canonical_time_slot(record):
+    clock = _parse_clock_range(record.get("time_str"))
+    if clock:
+        return clock
+    if record.get("start_period") is not None:
+        end_p = record.get("end_period") if record.get("end_period") is not None else record["start_period"]
+        return f"P{record['start_period']}-{end_p}"
+    return _norm_token(record.get("time_str"))
+
+
+def _canonical_weeks_key(weeks):
+    parsed = _parse_weeks_set(weeks)
+    if parsed is not None:
+        return ",".join(str(w) for w in sorted(parsed))
+    return _norm_token(weeks)
+
+
+def _is_weeks_subset(sub_weeks, sup_weeks):
+    sub = _parse_weeks_set(sub_weeks)
+    sup = _parse_weeks_set(sup_weeks)
+    if sub is not None and sup is not None:
+        return sub.issubset(sup)
+    if sub is None and sup is None:
+        return _canonical_weeks_key(sub_weeks) == _canonical_weeks_key(sup_weeks)
+    return False
+
+
+def _record_slot_identity(record):
+    course_id = _norm_token(record.get("course_code"))
+    class_id = _norm_token(record.get("class_code"))
+    day = str(record.get("day_of_week") or "")
+    slot = _canonical_time_slot(record)
+    if class_id:
+        return f"{course_id}|{class_id}|{day}|{slot}"
+    return f"{course_id}||{day}|{slot}|{_norm_token(record.get('room'))}"
+
+
+def _is_empty_field(value):
+    return value is None or (isinstance(value, str) and not value.strip())
+
+
+def _merge_record_fields(primary, secondary):
+    merged = {**primary}
+    for key in _TIMETABLE_FILL_FIELDS:
+        if _is_empty_field(merged.get(key)) and not _is_empty_field(secondary.get(key)):
+            merged[key] = secondary[key]
+    return merged
+
+
+def merge_timetable_records(main_records, temp_records):
+    """Deduplicate temporary timetable rows already covered by official timetable rows."""
+    combined = [{**r} for r in (main_records or [])] + [
+        {**r, "is_temp": r.get("is_temp") is not False} for r in (temp_records or [])
+    ]
+    entries = []
+    for rec in combined:
+        slot_key = _record_slot_identity(rec)
+        exact_key = f"{slot_key}|{_norm_token(rec.get('room'))}|{_canonical_weeks_key(rec.get('weeks'))}"
+        handled = False
+        for entry in entries:
+            existing = entry["record"]
+            if entry["exact_key"] == exact_key:
+                if existing.get("is_temp") and not rec.get("is_temp"):
+                    entry["record"] = _merge_record_fields(rec, existing)
+                else:
+                    entry["record"] = _merge_record_fields(existing, rec)
+                handled = True
+                break
+            if (
+                rec.get("is_temp")
+                and not existing.get("is_temp")
+                and entry["slot_key"] == slot_key
+                and _is_weeks_subset(rec.get("weeks"), existing.get("weeks"))
+            ):
+                entry["record"] = _merge_record_fields(existing, rec)
+                handled = True
+                break
+            if (
+                not rec.get("is_temp")
+                and existing.get("is_temp")
+                and entry["slot_key"] == slot_key
+                and _is_weeks_subset(existing.get("weeks"), rec.get("weeks"))
+            ):
+                entry["record"] = _merge_record_fields(rec, existing)
+                entry["exact_key"] = exact_key
+                handled = True
+                break
+        if not handled:
+            entries.append({"record": rec, "slot_key": slot_key, "exact_key": exact_key})
+    return [entry["record"] for entry in entries]

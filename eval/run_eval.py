@@ -42,17 +42,20 @@ METRIC_LABELS = {
 def _load_backend(use_llm: bool):
     # Use synthetic MongoDB fixtures; never read/write the user's Atlas data.
     os.environ["MONGODB_URI"] = ""
-    os.environ.setdefault("VECTOR_DB_DIR", str(EVAL_DIR.parent / "data" / "vector_db_test" / f"eval-{uuid4().hex}"))
+    import atexit
+    sys.path.insert(0, str(BACKEND_DIR))
+    from testing_support import cleanup_vector_db_dir, isolated_database
+    if not os.environ.get("VECTOR_DB_DIR"):
+        auto_vector_db_dir = EVAL_DIR.parent / "data" / "vector_db_test" / f"eval-{uuid4().hex}"
+        os.environ["VECTOR_DB_DIR"] = str(auto_vector_db_dir)
+        atexit.register(cleanup_vector_db_dir, auto_vector_db_dir)
     if not use_llm:
         # load_dotenv không ghi đè biến đã tồn tại, nên chuỗi rỗng ở đây
         # buộc GeminiService chạy chế độ trích dẫn cục bộ.
         os.environ["GEMINI_API_KEY"] = ""
         os.environ["GOOGLE_API_KEY"] = ""
         os.environ["OPENAI_API_KEY"] = ""
-    sys.path.insert(0, str(BACKEND_DIR))
-    import atexit
     from unittest import mock
-    from testing_support import isolated_database
     database_patch = mock.patch("app.services.mongo_client.get_mongo_database", return_value=isolated_database(seed=True))
     database_patch.start()
     atexit.register(database_patch.stop)

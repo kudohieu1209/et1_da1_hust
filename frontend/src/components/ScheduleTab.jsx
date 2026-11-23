@@ -1,16 +1,25 @@
-import { useSchoolServices, display } from '../schoolData';
+import { useSchoolServices } from '../schoolData';
 import React, { useRef, useState, useMemo } from 'react';
 import { apiFetch, apiUrl, readError } from '../api';
-import { SchoolDataHeader, SchoolSectionState, RawSchoolTables, DataTable } from './SchoolDataPanel';
+import {
+  SchoolDataHeader,
+  SchoolSectionState,
+  DataTable,
+} from './SchoolDataPanel';
 import MonthCalendar from './schedule/MonthCalendar';
 import DayAgenda from './schedule/DayAgenda';
-import { eventsByDay, buildMonthGrid, formatDateKey, weekOf } from './schedule/calendar';
+import {
+  eventsByDay,
+  buildMonthGrid,
+  formatDateKey,
+  weekOf,
+  mergeTimetableRecords,
+} from './schedule/calendar';
 import { AlertCircle } from 'lucide-react';
 import './schedule/schedule.css';
 
-const DAYS = { 2: 'Thứ Hai', 3: 'Thứ Ba', 4: 'Thứ Tư', 5: 'Thứ Năm', 6: 'Thứ Sáu', 7: 'Thứ Bảy', 8: 'Chủ Nhật' };
-
-export default function ScheduleTab({ syncVersion, onOpenImport, _language = 'vi' }) {
+export default function ScheduleTab({ syncVersion, onOpenSchoolSync, language = 'vi' }) {
+  const t = (vi, en) => (language === 'en' ? en : vi);
   const { sections, loading, error, reload } = useSchoolServices(syncVersion);
   const [tab, setTab] = useState('timetable');
   const [preview, setPreview] = useState([]);
@@ -28,7 +37,10 @@ export default function ScheduleTab({ syncVersion, onOpenImport, _language = 'vi
   const temporary = sections.temporary_timetable;
   const examSection = sections.exams;
   const examRecords = useMemo(() => examSection?.records || [], [examSection]);
-  const classes = useMemo(() => [...(main?.records || []), ...(temporary?.records || [])], [main, temporary]);
+  const classes = useMemo(
+    () => mergeTimetableRecords(main?.records || [], temporary?.records || []),
+    [main, temporary],
+  );
   const selected = sections[tab];
 
   // Compute 6-week boundary for displayed month grid
@@ -62,7 +74,7 @@ export default function ScheduleTab({ syncVersion, onOpenImport, _language = 'vi
       const form = new FormData();
       form.append('file', file);
       const response = await apiFetch(apiUrl('/api/student/exams/preview'), { method: 'POST', body: form });
-      if (!response.ok) throw new Error(await readError(response, 'Không đọc được PDF lịch thi.'));
+      if (!response.ok) throw new Error(await readError(response, t('Không đọc được PDF lịch thi.', 'Could not read the exam PDF.')));
       const data = await response.json();
       setPreview(data.records || []);
       setChecked(new Set());
@@ -79,7 +91,7 @@ export default function ScheduleTab({ syncVersion, onOpenImport, _language = 'vi
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ exams: preview.filter((_, i) => checked.has(i)) }),
       });
-      if (!response.ok) throw new Error(await readError(response, 'Không lưu được lịch thi.'));
+      if (!response.ok) throw new Error(await readError(response, t('Không lưu được lịch thi.', 'Could not save exams.')));
       setPreview([]);
       setChecked(new Set());
       reload();
@@ -87,21 +99,25 @@ export default function ScheduleTab({ syncVersion, onOpenImport, _language = 'vi
     finally { setUploading(false); }
   };
 
+  const isHealthySection = (sec) => !sec || ((sec.status === 'synced' || sec.status === 'empty') && !sec.message);
+  const mainHealthy = main?.status === 'synced' && isHealthySection(main);
+  const tempHealthy = isHealthySection(temporary);
+  const timetableHealthy = mainHealthy && tempHealthy;
+
   return (
     <div className="school-data-page">
       <SchoolDataHeader
-        title="Thời khóa biểu & Lịch thi"
-        subtitle="Dữ liệu CTT đã đồng bộ và lịch thi PDF do bạn xác nhận."
-        onSync={onOpenImport}
+        title={t('Thời khóa biểu & Lịch thi', 'Timetable & Exams')}
+        subtitle={t('Lịch học CTT và lịch thi cá nhân.', 'Your CTT class timetable and personal exam schedule.')}
       />
-      <nav className="school-data-tabs" aria-label="Lịch học và lịch thi">
+      <nav className="school-data-tabs" aria-label={t('Lịch học và lịch thi', 'Timetable and exams')}>
         <button
           type="button"
           className={tab === 'timetable' ? 'is-active' : ''}
           aria-pressed={tab === 'timetable'}
           onClick={() => setTab('timetable')}
         >
-          Thời khóa biểu
+          {t('Thời khóa biểu', 'Timetable')}
         </button>
         <button
           type="button"
@@ -109,33 +125,38 @@ export default function ScheduleTab({ syncVersion, onOpenImport, _language = 'vi
           aria-pressed={tab === 'exams'}
           onClick={() => setTab('exams')}
         >
-          Lịch thi
+          {t('Lịch thi', 'Exams')}
         </button>
       </nav>
       {error && <p className="school-data-error" role="alert">{error}</p>}
       {loading ? (
-        <p className="school-data-empty" role="status">Đang tải lịch đã đồng bộ…</p>
+        <p className="school-data-empty" role="status">{t('Đang tải lịch đã đồng bộ…', 'Loading synced schedule…')}</p>
       ) : (
         <>
-          <SchoolSectionState
-            section={selected}
-            onSync={onOpenImport}
-            title={tab === 'exams' ? 'Lịch thi' : 'Lịch chính thức'}
-          />
           {tab === 'timetable' ? (
             <>
-              <SchoolSectionState section={temporary} onSync={onOpenImport} title="Lịch tạm thời" />
+              {/* Đồng bộ đã gom vào Cài đặt › Kết nối CTT: ở đây chỉ báo khi thiếu dữ liệu. */}
+              {!timetableHealthy && (
+                <>
+                  {(!mainHealthy || !temporary || tempHealthy) && (
+                    <SchoolSectionState section={main} onOpenSchoolSync={onOpenSchoolSync} title={t('Lịch chính thức', 'Official timetable')} language={language} />
+                  )}
+                  {temporary && !tempHealthy && (
+                    <SchoolSectionState section={temporary} onOpenSchoolSync={onOpenSchoolSync} title={t('Lịch tạm thời', 'Temporary timetable')} language={language} />
+                  )}
+                </>
+              )}
 
               {unplacedClasses.length > 0 && (
                 <div className="schedule-warning-banner" role="alert">
                   <AlertCircle size={18} className="schedule-warning-banner__icon" />
                   <div>
-                    <strong>Chưa đọc được tuần học của {unplacedClasses.length} lớp — xem bảng gốc bên dưới:</strong>
+                    <strong>{t(`Chưa đọc được tuần học của ${unplacedClasses.length} lớp:`, `Could not parse study weeks for ${unplacedClasses.length} class(es):`)}</strong>
                     <ul>
                       {unplacedClasses.map((item, idx) => (
                         <li key={idx}>
-                          {item.course_code ? `${item.course_code} (${item.class_code}): ` : `Lớp ${item.class_code}: `}
-                          tuần &ldquo;{item.weeks || 'trống'}&rdquo;
+                          {item.course_code ? `${item.course_code} (${item.class_code}): ` : `${t('Lớp', 'Class')} ${item.class_code}: `}
+                          {t('tuần', 'weeks')} &ldquo;{item.weeks || t('trống', 'empty')}&rdquo;
                         </li>
                       ))}
                     </ul>
@@ -145,7 +166,10 @@ export default function ScheduleTab({ syncVersion, onOpenImport, _language = 'vi
 
               {isProvisional && (
                 <p className="schedule-provisional-note">
-                  Tuần học năm {selectedWeekInfo?.yearId || '2027-2028'} đang theo lịch dự kiến.
+                  {t(
+                    `Tuần học năm ${selectedWeekInfo?.yearId || '2027-2028'} đang theo lịch dự kiến.`,
+                    `Study weeks for ${selectedWeekInfo?.yearId || '2027-2028'} follow the provisional calendar.`,
+                  )}
                 </p>
               )}
 
@@ -157,84 +181,61 @@ export default function ScheduleTab({ syncVersion, onOpenImport, _language = 'vi
                   onSelectDate={setSelectedDate}
                   onChangeMonth={handleMonthChange}
                   eventsMap={eventsMap}
+                  language={language}
                 />
-                <DayAgenda selectedDate={selectedDate} events={dayEvents} />
+                <DayAgenda selectedDate={selectedDate} events={dayEvents} language={language} />
               </div>
 
-              <details className="schedule-old-details">
-                <summary>Xem theo thứ trong tuần</summary>
-                {!classes.length ? (
-                  <p className="school-data-empty">Chưa có lớp đã chuẩn hóa. Nếu CTT đã trả về bảng, bạn có thể xem bảng dữ liệu bên dưới.</p>
-                ) : (
-                  <div className="school-data-grid">
-                    {Object.entries(DAYS)
-                      .filter(([day]) => classes.some((row) => Number(row.day_of_week) === Number(day)))
-                      .map(([day, label]) => (
-                        <section className="school-data-card" key={day}>
-                          <h3>{label}</h3>
-                          {classes
-                            .filter((row) => Number(row.day_of_week) === Number(day))
-                            .sort((a, b) => a.start_period - b.start_period)
-                            .map((row, i) => (
-                              <article className="school-data-class" key={row.id || i}>
-                                <strong>{row.course_code} · {display(row.course_name)}</strong>
-                                <span>{row.time_str || 'Tiết ' + row.start_period + '–' + row.end_period} · {display(row.room)}</span>
-                                <span>Lớp {display(row.class_code)} · Tuần {display(row.weeks)}</span>
-                                {row.lecturer && <span>{row.lecturer}</span>}
-                                {row.is_temp && <span className="school-data-badge">Lớp tạm thời</span>}
-                              </article>
-                            ))}
-                        </section>
-                      ))}
-                  </div>
-                )}
-              </details>
-
-              <RawSchoolTables section={main} />
-              <RawSchoolTables section={temporary} />
             </>
           ) : (
             <>
+              {!isHealthySection(selected) && (
+                <SchoolSectionState section={selected} onOpenSchoolSync={onOpenSchoolSync} title={t('Lịch thi', 'Exams')} language={language} />
+              )}
               <DataTable
+                language={language}
                 rows={sections.exams?.records || []}
                 columns={[
-                  ['course_code', 'Mã HP'],
-                  ['course_name', 'Học phần'],
-                  ['class_code', 'Mã lớp'],
-                  ['exam_date', 'Ngày thi'],
-                  ['exam_time', 'Giờ / ca'],
-                  ['room', 'Phòng'],
-                  ['exam_type', 'Hình thức'],
-                  ['student_index', 'SBD'],
+                  ['course_code', t('Mã HP', 'Code')],
+                  ['course_name', t('Học phần', 'Course')],
+                  ['class_code', t('Mã lớp', 'Class ID')],
+                  ['exam_date', t('Ngày thi', 'Exam date')],
+                  ['exam_time', t('Giờ / ca', 'Time / slot')],
+                  ['room', t('Phòng', 'Room')],
+                  ['exam_type', t('Hình thức', 'Format')],
+                  ['student_index', t('SBD', 'Seat')],
                 ]}
               />
-              <RawSchoolTables section={sections.exams} />
               <section className="school-data-card school-data-file">
-                <h3>Nhập PDF lịch thi</h3>
-                <p>Nếu CTT không có trang lịch thi, chọn PDF có lớp văn bản do trường cung cấp. Bạn sẽ chọn đúng lớp và ca thi trước khi lưu. PDF ảnh quét cần được chuyển sang văn bản trước.</p>
+                <h3>{t('Nhập PDF lịch thi', 'Import exam PDF')}</h3>
+                <p>{t(
+                  'Nếu CTT không có trang lịch thi, chọn PDF có lớp văn bản do trường cung cấp. Bạn sẽ chọn đúng lớp và ca thi trước khi lưu. PDF ảnh quét cần được chuyển sang văn bản trước.',
+                  'If CTT has no exam page, choose a text-layer PDF from the university. You will confirm your classes and exam slots before saving. Scanned image PDFs require OCR first.',
+                )}</p>
                 <input
                   ref={fileInput}
                   type="file"
                   accept=".pdf,application/pdf"
-                  aria-label="Chọn PDF lịch thi"
+                  aria-label={t('Chọn PDF lịch thi', 'Choose exam PDF')}
                   onChange={readPdf}
                   disabled={uploading}
                 />
-                {uploading && <p role="status">Đang xử lý…</p>}
+                {uploading && <p role="status">{t('Đang xử lý…', 'Processing…')}</p>}
                 {fileError && <p className="school-data-error" role="alert">{fileError}</p>}
                 {!!preview.length && (
                   <>
-                    <p>Đọc được {preview.length} ca thi. Chọn các ca thuộc lịch của bạn:</p>
+                    <p>{t(`Đọc được ${preview.length} ca thi. Chọn các ca thuộc lịch của bạn:`, `Found ${preview.length} exam slots. Select the ones on your schedule:`)}</p>
                     <DataTable
+                      language={language}
                       rows={preview.map((row, i) => ({ ...row, selected: i }))}
                       columns={[
                         [
                           'selected',
-                          'Chọn',
+                          t('Chọn', 'Select'),
                           (i) => (
                             <input
                               type="checkbox"
-                              aria-label={'Chọn ca thi ' + (i + 1)}
+                              aria-label={t('Chọn ca thi ', 'Select exam ') + (i + 1)}
                               checked={checked.has(i)}
                               onChange={() =>
                                 setChecked((current) => {
@@ -247,12 +248,12 @@ export default function ScheduleTab({ syncVersion, onOpenImport, _language = 'vi
                             />
                           ),
                         ],
-                        ['course_code', 'Mã HP'],
-                        ['course_name', 'Học phần'],
-                        ['class_code', 'Mã lớp'],
-                        ['exam_date', 'Ngày'],
-                        ['exam_time', 'Giờ / ca'],
-                        ['room', 'Phòng'],
+                        ['course_code', t('Mã HP', 'Code')],
+                        ['course_name', t('Học phần', 'Course')],
+                        ['class_code', t('Mã lớp', 'Class ID')],
+                        ['exam_date', t('Ngày', 'Date')],
+                        ['exam_time', t('Giờ / ca', 'Time / slot')],
+                        ['room', t('Phòng', 'Room')],
                       ]}
                     />
                     <button
@@ -261,7 +262,7 @@ export default function ScheduleTab({ syncVersion, onOpenImport, _language = 'vi
                       disabled={uploading || !checked.size}
                       onClick={saveExams}
                     >
-                      Xác nhận và lưu {checked.size} ca thi đã chọn
+                      {t(`Xác nhận và lưu ${checked.size} ca thi đã chọn`, `Confirm and save ${checked.size} selected exam(s)`)}
                     </button>
                   </>
                 )}

@@ -1,4 +1,5 @@
-import { Target } from 'lucide-react';
+import { useState } from 'react';
+import { ChevronDown, Target } from 'lucide-react';
 import { planForTarget } from './planner';
 
 const NEW_SCOPE_OPTIONS = [
@@ -24,6 +25,7 @@ export default function GoalPlanner({
   onApply,
   t,
 }) {
+  const [collapsed, setCollapsed] = useState(false);
   const hasTerm = upcomingCourses.some(c => c.source === 'current_term');
   const scope = goal.scope ?? (hasTerm ? 'term' : 'none');
   const newGrade = goal.newGrade ?? 'B';
@@ -122,10 +124,24 @@ export default function GoalPlanner({
 
   return (
     <section className="improve-panel improve-goal" aria-labelledby="improve-goal-title">
-      <h3 id="improve-goal-title">
-        <Target size={18} aria-hidden="true" /> {t('Đặt CPA mục tiêu', 'Set a CPA goal')}
-      </h3>
-      <div className="improve-controls" role="group" aria-label={t('Mốc CPA', 'CPA milestones')}>
+      <div className="improve-goal-header">
+        <h3 id="improve-goal-title">
+          <Target size={18} aria-hidden="true" /> {t('Đặt CPA mục tiêu', 'Set a CPA goal')}
+        </h3>
+        <button
+          type="button"
+          className="improve-button improve-goal-toggle"
+          aria-expanded={!collapsed}
+          onClick={() => setCollapsed(value => !value)}
+        >
+          <span>{collapsed ? t('Mở rộng', 'Expand') : t('Thu gọn', 'Collapse')}</span>
+          <ChevronDown size={15} aria-hidden="true" />
+        </button>
+      </div>
+
+      {!collapsed && (
+        <div className="improve-goal-body">
+          <div className="improve-controls" role="group" aria-label={t('Mốc CPA', 'CPA milestones')}>
         {presets.map(rank => (
           <button
             key={rank.rank}
@@ -296,6 +312,8 @@ export default function GoalPlanner({
               </button>
             </>
           )}
+        </div>
+      )}
         </div>
       )}
     </section>

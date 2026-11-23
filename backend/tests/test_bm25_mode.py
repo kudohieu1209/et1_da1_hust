@@ -98,6 +98,18 @@ print("BM25 lifecycle OK; no chromadb/onnxruntime; no vector directory")
                 self.assertNotIn("error", direct.get_stats())
                 self.assertFalse((root / "absent").exists())
 
+    def test_cache_follows_content_changed_in_the_middle(self):
+        def rows(middle):
+            metadata = {"source": "Quy chế", "title": "", "document_type": "general", "education_level": "general"}
+            return [{"id": f"doc_chunk_{index}", "text": text, "metadata": {**metadata, "chunk_index": index}}
+                    for index, text in enumerate(("mở đầu", middle, "kết thúc"))]
+
+        store = VectorStoreManager(Path("unused"), vector_search="off")
+        store._bm25_rows = rows("nội dung cũ")
+        self.assertEqual(store.similarity_search("bảolưu"), [])
+        store._bm25_rows = rows("bảolưu kết quả")
+        self.assertEqual([row["id"] for row in store.similarity_search("bảolưu")], ["doc_chunk_1"])
+
     def test_vector_config_default_and_validation(self):
         for value, expected in ((None, "on"), (" OFF ", "off"), ("invalid", None)):
             with self.subTest(value=value):

@@ -5,7 +5,7 @@ export default function CourseRow({ course, categoryLabel, target, onTargetChang
   const maxGain = course.projections?.A ? courseGain(course, 'A', base) : (course.max_delta_cpa || 0);
 
   return (
-    <li className={`improve-course improve-course--${course.category}`}>
+    <li className={`improve-course improve-course--${course.category}${target ? ' is-selected' : ''}`}>
       <div className="improve-course-info">
         <span className="improve-grade" aria-label={t(
           `Điểm hiện tại ${course.current_letter_grade}`,
@@ -14,14 +14,14 @@ export default function CourseRow({ course, categoryLabel, target, onTargetChang
         <div>
           <div className="improve-course-name">
             <strong>{course.code}</strong> · {course.name}
+          </div>
+          <div className="improve-course-meta">
+            <span>{course.credits} {t('tín chỉ', 'credits')} · {categoryLabel}</span>
             {course.in_current_term && (
               <span className="improve-tag improve-tag--term">
                 {t('Đang học lại kỳ này', 'Retaking this term')}
               </span>
             )}
-          </div>
-          <div className="improve-course-meta">
-            {course.credits} {t('tín chỉ', 'credits')} · {categoryLabel}
           </div>
         </div>
       </div>
@@ -39,6 +39,8 @@ export default function CourseRow({ course, categoryLabel, target, onTargetChang
             >{grade}</button>
           ))}
         </div>
+      </div>
+      <div className="improve-course-impact">
         <span className={target ? 'improve-gain' : 'improve-course-max'}>
           {target
             ? t(`+${gain.toFixed(3)} CPA`, `+${gain.toFixed(3)} CPA`)

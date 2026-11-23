@@ -1,0 +1,337 @@
+.audit-charts-grid {
+  --grade-a-plus: var(--success);
+  --grade-a: color-mix(in srgb, var(--success) 60%, var(--bg-surface));
+  --grade-b-plus: var(--brand-gold);
+  --grade-b: color-mix(in srgb, var(--brand-gold) 60%, var(--bg-surface));
+  --grade-c-plus: var(--text-muted);
+  --grade-c: color-mix(in srgb, var(--text-muted) 60%, var(--bg-surface));
+  --grade-d-plus: var(--warning);
+  --grade-d: color-mix(in srgb, var(--warning) 60%, var(--bg-surface));
+  --grade-f: var(--danger);
+
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  align-items: stretch;
+  min-width: 0;
+}
+
+body.light-theme .audit-charts-grid {
+  --grade-b: color-mix(in srgb, var(--brand-gold) 60%, var(--text-primary));
+}
+
+.grade-chart-panel {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.grade-chart-panel .audit-panel__head {
+  margin-bottom: 0;
+  flex-wrap: wrap;
+}
+
+/* Donut Distribution */
+.grade-donut-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  align-items: center;
+  min-width: 0;
+}
+
+.grade-donut-wrap {
+  position: relative;
+  width: 176px;
+  height: 176px;
+  margin-inline: auto;
+  flex-shrink: 0;
+}
+
+.grade-donut-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.grade-donut-center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.grade-donut-center__label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  line-height: 1.2;
+}
+
+.grade-donut-center__value {
+  font-size: 1.35rem;
+  font-weight: 750;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.grade-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  row-gap: 6px;
+  column-gap: 14px;
+  min-width: 0;
+}
+
+.grade-legend__item {
+  display: grid;
+  grid-template-columns: 8px minmax(24px, auto) auto 1fr;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+}
+
+.grade-legend__swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+}
+
+.grade-legend__letter {
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.grade-legend__pct {
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.grade-legend__credits {
+  justify-self: end;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Term Trend Chart */
+.grade-trend-legend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.grade-trend-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.grade-trend-legend__item--cpa {
+  color: var(--brand-accent);
+}
+
+.grade-trend-legend__item--gpa {
+  color: var(--text-secondary);
+}
+
+.grade-trend-legend__line {
+  width: 16px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.grade-trend-legend__line--cpa {
+  height: 2.4px;
+  background: var(--brand-accent);
+  border-radius: var(--radius-full);
+}
+
+.grade-trend-legend__line--gpa {
+  height: 0;
+  border-top: 1.6px dashed var(--text-secondary);
+}
+
+.grade-trend-wrap {
+  margin-block: auto;
+  width: 100%;
+  min-width: 0;
+}
+
+.grade-trend-svg {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+
+.grade-trend-grid {
+  stroke: var(--border-subtle);
+  stroke-width: 1;
+}
+
+.grade-trend-axis-label {
+  fill: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.grade-trend-path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.grade-trend-path--cpa {
+  stroke: var(--brand-accent);
+  stroke-width: 2.4;
+}
+
+.grade-trend-path--gpa {
+  stroke: var(--text-secondary);
+  stroke-width: 1.6;
+  stroke-dasharray: 4 3;
+}
+
+.grade-trend-dot--cpa {
+  fill: var(--brand-accent);
+  stroke: var(--bg-surface);
+  stroke-width: 2;
+}
+
+.grade-trend-dot--gpa {
+  fill: var(--text-secondary);
+  stroke: var(--bg-surface);
+  stroke-width: 1.8;
+}
+
+.grade-trend-val {
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  paint-order: stroke;
+  stroke: var(--bg-surface);
+  stroke-width: 3.5px;
+  stroke-linejoin: round;
+}
+
+.grade-trend-val--cpa {
+  fill: var(--brand-accent);
+}
+
+.grade-trend-val--gpa {
+  fill: var(--text-secondary);
+}
+
+.grade-trend-note,
+.grade-trend-empty {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.grade-terms-details {
+  margin-top: 0;
+}
+
+.grade-terms-table-wrap {
+  margin-top: 8px;
+  overflow-x: auto;
+}
+
+.grade-terms-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.grade-terms-table th,
+.grade-terms-table td {
+  padding: 6px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--border-subtle);
+  white-space: nowrap;
+}
+
+.grade-terms-table th {
+  font-weight: 650;
+  color: var(--text-muted);
+}
+
+.grade-terms-table td {
+  color: var(--text-primary);
+}
+
+.grade-terms-table th:nth-child(n + 2),
+.grade-terms-table td:nth-child(n + 2) {
+  text-align: right;
+}
+
+.grade-terms-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+@container (min-width: 260px) and (max-width: 399px) {
+  .grade-legend {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 400px) {
+  .grade-donut-layout {
+    grid-template-columns: 176px minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+
+@container (min-width: 820px) {
+  .audit-charts-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  }
+}
+
+.grade-donut-center__credits {
+  margin-top: 2px;
+  font-size: 0.72rem;
+  font-weight: 650;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.grade-donut-caption {
+  margin: 0;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.audit-page .audit-charts-grid--single,
+.audit-page .grade-donut-layout--empty {
+  grid-template-columns: minmax(0, 1fr);
+}

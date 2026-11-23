@@ -9,10 +9,7 @@ import android.view.View;
 import android.view.Window;
 import android.view.WindowInsetsController;
 import android.webkit.JavascriptInterface;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
-import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 
@@ -30,18 +27,8 @@ public class MainActivity extends BridgeActivity {
         mCurrentDark = (nightMode == Configuration.UI_MODE_NIGHT_YES);
         applySystemBars(mCurrentDark);
 
-        View contentView = findViewById(android.R.id.content);
-        if (contentView != null) {
-            ViewCompat.setOnApplyWindowInsetsListener(contentView, (v, windowInsets) -> {
-                Insets bars = windowInsets.getInsets(
-                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
-                );
-                Insets ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
-                v.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, ime.bottom));
-                return WindowInsetsCompat.CONSUMED;
-            });
-            ViewCompat.requestApplyInsets(contentView);
-        }
+        // Capacitor SystemBars handles system bar and keyboard insets on the decor view.
+        // Padding this activity's content as well would reserve the same space twice.
 
         // Bridge nhận thông báo thay đổi theme trực tiếp từ React app
         try {

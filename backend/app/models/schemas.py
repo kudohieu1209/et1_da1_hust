@@ -1,3 +1,5 @@
+from datetime import date
+import re
 from typing import Annotated, List, Literal, Optional, Dict, Any
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -36,11 +38,41 @@ class ProfileDisplayUpdate(BaseModel):
     )
     avatar_emoji: Optional[str] = Field(None, max_length=8)
     avatar_gradient: Optional[str] = Field(None, pattern=AVATAR_GRADIENT_PATTERN)
+    phone: Optional[str] = Field(None, pattern=r"^(\+?[0-9][0-9 .-]{7,14})?$")
+    date_of_birth: Optional[str] = Field(None, max_length=10)
+    personal_email: Optional[str] = Field(None, max_length=120)
+    education_level: Optional[Literal["", "Cử nhân", "Kỹ sư", "Thạc sĩ", "Tiến sĩ"]] = None
 
     @field_validator("student_name")
     @classmethod
     def _collapse_inner_spaces(cls, value: Optional[str]) -> Optional[str]:
         return " ".join(value.split()) if value is not None else value
+
+    @field_validator("date_of_birth")
+    @classmethod
+    def _validate_date_of_birth(cls, value: Optional[str]) -> Optional[str]:
+        if value is None or value == "":
+            return value
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+            raise ValueError("Ngày sinh phải theo định dạng YYYY-MM-DD.")
+        try:
+            parsed = date.fromisoformat(value)
+        except ValueError as exc:
+            raise ValueError("Ngày sinh không hợp lệ.") from exc
+        if parsed > date.today():
+            raise ValueError("Ngày sinh không được ở tương lai.")
+        if parsed.year < 1900:
+            raise ValueError("Ngày sinh không hợp lệ.")
+        return value
+
+    @field_validator("personal_email")
+    @classmethod
+    def _validate_personal_email(cls, value: Optional[str]) -> Optional[str]:
+        if value is None or value == "":
+            return value
+        if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", value):
+            raise ValueError("Email cá nhân không đúng định dạng.")
+        return value
 
 class CourseConditionItem(BaseModel):
     code: str
@@ -105,6 +137,26 @@ class CheckEligibilityResponse(BaseModel):
     missing_alternative_branches: List[Dict[str, Any]] = []
     satisfied_branch: Optional[List[Dict[str, str]]] = None
 
+class GradeDistributionItem(BaseModel):
+    letter: str
+    credits: float
+    percent: int
+
+
+class TermGradeStatItem(BaseModel):
+    semester: str
+    gpa: float
+    cpa: Optional[float] = None
+    credits: float
+
+
+class GradeStats(BaseModel):
+    distribution: List[GradeDistributionItem] = Field(default_factory=list)
+    total_credits: float = 0.0
+    unassigned_credits: float = 0.0
+    terms: List[TermGradeStatItem] = Field(default_factory=list)
+
+
 class DegreeAuditResponse(BaseModel):
     student_info: Dict[str, Any]
     curriculum: Dict[str, Any]
@@ -126,6 +178,7 @@ class DegreeAuditResponse(BaseModel):
     non_credit_requirements: List[Dict[str, Any]] = []
     academic_classification: Optional[Dict[str, Any]] = None
     target_kha_advice: Optional[Dict[str, Any]] = None
+    grade_stats: GradeStats = Field(default_factory=GradeStats)
     graduation_ready: bool
     graduation_status: str = "unverified"
     pending_requirements: List[str]
@@ -191,12 +244,6 @@ class ConversationUpdateRequest(BaseModel):
     title: Optional[str] = None
     is_archived: Optional[bool] = None
     is_pinned: Optional[bool] = None
-
-
-class CttSyncRequest(BaseModel):
-    """Thông tin đăng nhập CTT-SIS để cào tự động (Auto-login CTT)."""
-    username: str = Field(..., min_length=1, max_length=50)
-    password: str = Field(..., min_length=1, max_length=100)
 
 
 class CttHtmlParseRequest(BaseModel):
@@ -366,8 +413,10 @@ class CourseReviewItem(BaseModel):
 
 
 class CourseReviewCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
     rating: int = Field(..., ge=1, le=5)
-    difficulty: str
-    attendance: str
+    difficulty: str = Field(..., min_length=1, max_length=40)
+    attendance: str = Field(..., min_length=1, max_length=60)
     comment: str = Field(..., min_length=3, max_length=2000)
-    author: Optional[str] = None
+    author: Optional[str] = Field(None, max_length=80)

@@ -45,7 +45,7 @@ function Requirements({ data, t }) {
   );
 }
 
-export default function EnglishStandardCard({ language = 'vi', onSync, refreshKey }) {
+export default function EnglishStandardCard({ language = 'vi', onOpenSchoolSync, refreshKey }) {
   const heading = useId();
   const [state, setState] = useState({ loading: true });
   const t = (vi, en) => language === 'en' ? en : vi;
@@ -102,7 +102,18 @@ export default function EnglishStandardCard({ language = 'vi', onSync, refreshKe
           ]} />
         </details>}
         {data.notes.map((note) => <p key={note} className="english-standard-source">{note}</p>)}
-        {!data.has_data && onSync && <button className="school-data-secondary" type="button" onClick={onSync}>{t('Đồng bộ CTT', 'Sync CTT')}</button>}
+        {!data.has_data && (
+          <a
+            href="?settings=school"
+            className="school-data-secondary"
+            onClick={(e) => {
+              e.preventDefault();
+              onOpenSchoolSync?.();
+            }}
+          >
+            {t('Mở Kết nối CTT', 'Open CTT sync')}
+          </a>
+        )}
       </>}
     </section>
   );

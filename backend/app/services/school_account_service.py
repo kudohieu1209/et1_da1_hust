@@ -34,7 +34,13 @@ def complete_school_login(auth_service, snapshot: SchoolSnapshot, program_code: 
             raise SchoolPortalError("MSSV của hồ sơ hiện có không khớp. Chưa thay đổi dữ liệu.")
         profile = copy.deepcopy(existing) if existing else {"info": {}, "non_credit_status": {}}
         info = profile.setdefault("info", {})
-        info.update({k: v for k, v in snapshot.info.items() if k in {"student_id", "student_name", "class_name", "email"}})
+        info.update({
+            k: v for k, v in snapshot.info.items()
+            if k in {"student_id", "student_name", "class_name", "email", "faculty", "education_level"}
+        })
+        for contact_key in ("phone", "date_of_birth", "personal_email"):
+            if snapshot.info.get(contact_key) and not info.get(contact_key):
+                info[contact_key] = snapshot.info[contact_key]
         # Entry year comes from the school's class or verified student ID, never a made-up class.
         if not info.get("curriculum_version") and not re.search(r"\bK\d{2}\b", info.get("class_name", ""), re.I):
             info["curriculum_version"] = student_id[:4]

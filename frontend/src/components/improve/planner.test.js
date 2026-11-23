@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  NEW_COURSE_GRADES,
+  SCALE4,
+  TARGET_GRADES,
   courseGain,
   nextRank,
   planForTarget,
   rankFor,
   requiredAverage,
   simulate,
+  upcomingCourseGain,
 } from './planner.js';
 
 const course = (code, credits, numericGrade, category = 'improve') => ({
@@ -201,4 +205,22 @@ test('gpaNeededForNew rounds up to 2 decimal places and matches degree audit for
   });
   assert.equal(plan.gpaNeededForNew, 2.55);
   assert.equal(plan.newCredits, 106);
+});
+
+test('TARGET_GRADES and NEW_COURSE_GRADES follow strictly ascending SCALE4 order ending at A', () => {
+  for (const list of [TARGET_GRADES, NEW_COURSE_GRADES]) {
+    assert.equal(list[list.length - 1], 'A');
+    for (let i = 1; i < list.length; i += 1) {
+      assert.ok(SCALE4[list[i]] > SCALE4[list[i - 1]]);
+    }
+  }
+});
+
+test('upcomingCourseGain computes positive, negative, zero, custom-credit, and missing-credit deltas', () => {
+  const base = { points: 50, credits: 20 }; // CPA = 2.50
+  assert.equal(upcomingCourseGain({ credits: 4 }, 'A', base), (50 + 16) / 24 - 2.5);
+  assert.equal(upcomingCourseGain({ credits: 4 }, 'D', base), (50 + 4) / 24 - 2.5);
+  assert.equal(upcomingCourseGain({ credits: 4 }, 'C+', base), 0);
+  assert.equal(upcomingCourseGain({ credits: null }, 'A', base), 0);
+  assert.equal(upcomingCourseGain({ custom_credits: 4 }, 'A', base), (50 + 16) / 24 - 2.5);
 });

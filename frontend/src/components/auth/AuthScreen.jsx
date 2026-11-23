@@ -93,7 +93,7 @@ export default function AuthScreen({ onAuthenticated, notice, language = 'vi' })
   if (mode === 'browse') return (
     <main className="program-public">
       <button type="button" className="auth-back" onClick={() => switchMode('local')}><ArrowLeft size={16} />{t('Quay lại đăng nhập', 'Back to sign in')}</button>
-      <ProgramsTab />
+      <ProgramsTab language={language} />
     </main>
   );
 
@@ -103,10 +103,10 @@ export default function AuthScreen({ onAuthenticated, notice, language = 'vi' })
   return (
     <main className="auth-screen">
       <div className="auth-layout">
-        <section className="auth-story" aria-label="HUST Advisor">
-          <a className="auth-brand" href="/" aria-label="HUST Advisor">
+        <section className="auth-story" aria-label="AHUST">
+          <a className="auth-brand" href="/" aria-label="AHUST">
             <BrandLogo size={42} decorative />
-            <span>HUST Advisor</span>
+            <span>AHUST</span>
           </a>
           <div className="auth-story__body">
             <span className="auth-eyebrow"><span />{t('HIỂU MÌNH. HIỂU LỘ TRÌNH.', 'YOUR PROGRESS. YOUR PATH.')}</span>

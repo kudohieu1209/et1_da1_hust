@@ -42,7 +42,7 @@ PROGRAM_SOURCES_FILE = PROJECT_DIR / "data" / "raw" / "hust_program_curriculum_s
 PROGRAM_CANDIDATES_FILE = PROJECT_DIR / "data" / "raw" / "hust_curriculum_candidates.json"
 CURRICULUM_REFERENCES_DIR = PROJECT_DIR / "data" / "raw" / "official_curricula"
 
-API_HOST = os.getenv("API_HOST", "0.0.0.0")
+API_HOST = os.getenv("API_HOST", "127.0.0.1")
 API_PORT = int(os.getenv("API_PORT", 8000))
 
 # Cấu hình Gemini LLM

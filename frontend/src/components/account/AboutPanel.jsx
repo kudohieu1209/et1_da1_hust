@@ -64,7 +64,7 @@ export default function AboutPanel({ language, isAdmin = false }) {
   return (
     <div>
       <section className="settings-section">
-        <h3>HUST Course Advisor</h3>
+        <h3>AHUST</h3>
         <p className="settings-hint">
           {t(
             'Trợ lý tư vấn học tập: kiểm tra điều kiện học phần và rà soát tiến độ bằng luật xác định theo CTĐT, tra cứu quy chế, học phí, học bổng bằng RAG có trích dẫn nguồn.',

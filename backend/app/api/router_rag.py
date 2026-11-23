@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from typing import Optional, List, Dict, Any
 from app.rag.rag_engine import rag_engine
 from app.rag.gemini_service import gemini_service
@@ -8,11 +8,13 @@ from app.auth.dependencies import current_admin, llm_rate_limit
 router = APIRouter(prefix="/api/rag", tags=["RAG & AI Engine"])
 
 class RAGQueryRequest(BaseModel):
-    query: str
+    model_config = ConfigDict(extra="forbid")
+    query: str = Field(..., min_length=1, max_length=4000)
     k: Optional[int] = Field(default=4, ge=1, le=10)
 
 class ConfigKeyRequest(BaseModel):
-    api_key: str
+    model_config = ConfigDict(extra="forbid")
+    api_key: str = Field(..., min_length=1, max_length=512)
 
 @router.get("/status")
 def get_rag_status():

@@ -240,6 +240,22 @@ def detect_small_talk(text: str, detected_codes: Optional[List[str]] = None) -> 
     return None
 
 
+IMPROVEMENT_PHRASES = [
+    "cải thiện cpa", "học lại môn nào", "môn cần cải thiện", "kéo cpa",
+    "nâng cpa", "học cải thiện môn nào", "cải thiện môn nào",
+]
+IMPROVEMENT_ACTION = re.compile(r"(?<!\w)(?:cải thiện|học lại|(?:kéo|nâng|gỡ) (?:điểm|cpa|gpa))(?!\w)")
+WHICH_COURSE = re.compile(
+    r"(?<!\w)(?:(?:môn|học phần) (?:nào|gì)|(?:danh sách|các|những) (?:môn|học phần) (?:cần|nên))(?!\w)"
+)
+IMPROVEMENT_POLICY_TERMS = [
+    "quy chế", "quy định", "lấy điểm lần nào", "điểm chính thức", "học phí", "thủ tục", "tối đa", "mấy lần",
+]
+IMPROVEMENT_PERMISSION = re.compile(
+    r"(?<!\w)(?:được|cho phép) (?:phép )?(?:đăng ký )?(?:học )?(?:cải thiện|học lại)(?!\w)"
+)
+
+
 class ChatbotService:
     @staticmethod
     def _is_repeat_request(message: str) -> bool:
@@ -309,26 +325,32 @@ class ChatbotService:
 
         msg_lower = message.lower()
 
-        # 2. Trường hợp đặc biệt: Đồ án 1 và 2 cùng lúc
-        if re.search(r'đồ án\s*(?:thiết kế\s*)?1\s*(?:và|&|,|\+)\s*(?:đồ án\s*)?2', msg_lower) or "đatk 1 và 2" in msg_lower or "đa 1 và 2" in msg_lower:
-            if "ET3290" not in detected:
-                detected.append("ET3290")
-            if "ET4010" not in detected:
-                detected.append("ET4010")
+        active_courses = data_loader.courses
+        program_code = data_loader.get_program().get("program_code", "")
 
-        # 3. Tra cứu theo Alias sinh viên
-        for alias, code in sorted(COURSE_ALIASES.items(), key=lambda x: len(x[0]), reverse=True):
-            if self._has_any(msg_lower, [alias]):
-                if code not in detected:
-                    detected.append(code)
+        # 2. Trường hợp đặc biệt: Đồ án 1 và 2 cùng lúc (ET1)
+        if program_code == "ET1" or ("ET3290" in active_courses and "ET4010" in active_courses):
+            if re.search(r'đồ án\s*(?:thiết kế\s*)?1\s*(?:và|&|,|\+)\s*(?:đồ án\s*)?2', msg_lower) or "đatk 1 và 2" in msg_lower or "đa 1 và 2" in msg_lower:
+                if "ET3290" not in detected:
+                    detected.append("ET3290")
+                if "ET4010" not in detected:
+                    detected.append("ET4010")
 
-        # 4. Tra cứu theo tên môn chuẩn trong hệ thống
+        # 3. Tra cứu theo tên môn chuẩn trong CTĐT đang hoạt động trước để tránh nhầm sang mã ET1
         all_courses = data_loader.get_all_courses()
         for c in sorted(all_courses, key=lambda x: len(x['name']), reverse=True):
             c_name = c['name'].strip().lower()
-            if len(c_name) >= 5 and c_name in msg_lower:
+            if len(c_name) >= 5 and self._has_any(msg_lower, [c_name]):
                 if c['code'] not in detected:
                     detected.append(c['code'])
+
+        # 4. Tra cứu theo Alias sinh viên: ET1 dùng mọi alias, ngành khác chỉ dùng mã có trong CTĐT
+        for alias, code in sorted(COURSE_ALIASES.items(), key=lambda x: len(x[0]), reverse=True):
+            if program_code != "ET1" and code not in active_courses:
+                continue
+            if self._has_any(msg_lower, [alias]):
+                if code not in detected:
+                    detected.append(code)
 
         return detected
 
@@ -343,6 +365,15 @@ class ChatbotService:
             re.search(rf"(?<!\w){re.escape(keyword)}(?!\w)", text)
             for keyword in keywords
         )
+
+    def _asks_for_improvement(self, text: str, detected_codes: List[str]) -> bool:
+        """Hỏi nên cải thiện môn nào, khác với hỏi quy chế học cải thiện."""
+        if self._has_any(text, IMPROVEMENT_POLICY_TERMS) or IMPROVEMENT_PERMISSION.search(text):
+            return False
+        # Không nêu môn cụ thể mà hỏi chọn môn thì kể cả nhắc bằng Giỏi vẫn cần danh sách môn.
+        if not detected_codes and IMPROVEMENT_ACTION.search(text) and WHICH_COURSE.search(text):
+            return True
+        return self._has_any(text, IMPROVEMENT_PHRASES) and not self._has_any(text, ["bằng khá", "bằng giỏi"])
 
     @staticmethod
     def _is_greeting_or_intro(text: str, detected_codes: Optional[List[str]] = None) -> bool:
@@ -471,11 +502,8 @@ class ChatbotService:
             if campus_res:
                 return campus_res
 
-        # 0c. Gợi ý môn học cải thiện CPA
-        if self._has_any(msg_lower, [
-            "cải thiện cpa", "học lại môn nào", "môn cần cải thiện", "kéo cpa", "kéo điểm",
-            "nâng cpa", "cải thiện điểm", "học cải thiện môn nào",
-        ]):
+        # 0c. Gợi ý danh sách môn học lại / học cải thiện CPA từ bảng điểm
+        if self._asks_for_improvement(msg_lower, detected_codes):
             return self._handle_course_improvement()
 
         # 1. Xử lý câu hỏi mô phỏng trượt môn (What-if simulation)
@@ -548,7 +576,7 @@ class ChatbotService:
             "quy chế", "quy định", "tối thiểu", "tối đa", "bao nhiêu tín chỉ", "giới hạn tín chỉ",
             "học bổng", "cảnh cáo", "cảnh báo học tập", "buộc thôi học", "rút học phần", "điểm w", "thủ tục", 
             "chuẩn ngoại ngữ", "chuẩn tiếng anh", "toeic", "ielts", "vstep", "học phí", 
-            "bảo lưu", "chính sách", "nhận đồ án", "làm đồ án tốt nghiệp", "xét tốt nghiệp", 
+            "bảo lưu", "chính sách", "hạ bằng", "hạ hạng", "nhận đồ án", "làm đồ án tốt nghiệp", "xét tốt nghiệp", 
             "điều kiện tốt nghiệp", "cải thiện điểm", "học lại", "thang điểm", "điều 1", "điều 2",
             "điều 3", "điều 4", "điều 5", "điều 6", "điều 7", "điều 8", "điều 9", "điều 10"
         ])

@@ -6,13 +6,16 @@ from app.core.hust_rules import (
     MIN_GRADUATION_CPA,
     assess_academic_warning,
     best_attempts,
+    compute_grade_stats,
     cpa_from_attempts,
     credit_limits_for_warning,
     get_academic_classification,
+    normalize_semester,
     parse_grade_from_line,
+    read_semester_heading,
 )
 from app.services.data_loader import data_loader
-from app.services.ctt_service import ctt_parser, ctt_scraper
+from app.services.ctt_service import ctt_parser
 from app.engine.improve_engine import course_improvement_engine
 
 
@@ -270,6 +273,7 @@ class StudentService:
             },
             "cpa": cpa,
             "academic_classification": classification,
+            "grade_stats": compute_grade_stats(transcript),
             "target_kha_advice": {
                 "status": target_status,
                 "gpa_needed_remaining": math.ceil(needed * 100 - 1e-9) / 100 if needed is not None else None,
@@ -285,8 +289,9 @@ class StudentService:
             "total_credits_accumulated": total_accumulated_credits,
             "total_credits_required": required_credits,
             "completion_percentage": completion_rate,
-            "passed_count": len(passed_courses),
-            "failed_count": len(failed_courses),
+            # Đếm môn, không đếm lượt học; F đã học lại đạt thì không còn nợ.
+            "passed_count": len(passed_codes),
+            "failed_count": len({course["code"] for course in failed_courses} - passed_codes),
             "unlearned_compulsory_courses": unlearned_compulsory,
             "unlearned_elective_courses": unlearned_elective,
             "graduation_group_audit": group_audit,
@@ -303,6 +308,7 @@ class StudentService:
         liệu client gửi lên, nên không thể ghi đè hồ sơ của người khác.
         """
         import re
+        import unicodedata
 
         key = data_loader.find_profile_key(student_id)
         existing = data_loader.profiles.get(key) if key else None
@@ -330,12 +336,20 @@ class StudentService:
                 source_items = parsed_res.get("transcript", [])
                 parsed_semesters = parsed_res.get("semesters", [])
             else:
-                for line in raw_text.splitlines():
+                heading_semester = None
+                for line in unicodedata.normalize("NFC", raw_text).splitlines():
                     code_match = re.search(r"\b([A-Z]{2,3}\d{4}[A-Z]?)\b", line.upper())
-                    if code_match:
+                    if not code_match:
+                        is_heading, semester = read_semester_heading(line)
+                        if is_heading:
+                            heading_semester = semester
+                    else:
+                        prefix = line[:code_match.start()]
+                        sem_matches = re.findall(r"(?<![A-Z0-9])(20\d{2}(?:[.\-]?[123]))(?![A-Z0-9.])", prefix.upper())
                         source_items.append({
                             "code": code_match.group(1),
                             "letter_grade": parse_grade_from_line(line[code_match.end():]),
+                            "semester": normalize_semester(sem_matches[-1]) if sem_matches else heading_semester,
                             "_line": line.strip(),
                         })
         else:
@@ -419,18 +433,6 @@ class StudentService:
             "audit": self.audit_degree(),
         }
 
-    def sync_from_ctt(self, username: str, password: str, student_id: str) -> Dict[str, Any]:
-        """Tự động đăng nhập vào CTT và đồng bộ bảng điểm."""
-        ok, msg, session = ctt_scraper.login(username, password)
-        if not ok or not session:
-            raise ValueError(msg)
-
-        ok_grade, html_content = ctt_scraper.fetch_student_grade_page(session)
-        if not ok_grade:
-            raise ValueError(html_content)
-
-        return self.import_transcript({"raw_text": html_content}, student_id)
-
     def get_course_improvements(self, student_id: Optional[str] = None) -> Dict[str, Any]:
         """Phân tích các môn cần cải thiện để nâng CPA theo quy chế HUST."""
         profile = self.get_profile()
@@ -440,9 +442,10 @@ class StudentService:
         current_term_names: Dict[str, str] = {}
         if sid:
             from app.services.extra_student_services import extra_student_services
+            scoped_profile = profile if profile.get("info", {}).get("student_id") == sid else None
             for section_name in ("timetable", "temporary_timetable"):
                 try:
-                    section = extra_student_services._section(sid, section_name)
+                    section = extra_student_services._section(sid, section_name, profile=scoped_profile)
                     for rec in section.get("records", []):
                         if code := rec.get("course_code"):
                             current_term_codes.append(code)

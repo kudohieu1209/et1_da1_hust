@@ -61,6 +61,34 @@ class ConversationContract:
         with self.assertRaises(ConversationNotFoundError):
             self.service.get(conversation["id"], "student-a")
 
+    def test_archive_all_is_owner_scoped_and_idempotent(self):
+        active = self.service.create("student-a")
+        archived = self.service.create("student-a")
+        self.service.update(archived["id"], "student-a", is_archived=True)
+        before = self.service.get(archived["id"], "student-a")
+        other = self.service.create("student-b")
+        self.service.append_message(active["id"], "student-a", "user", "Keep me")
+        self.assertEqual(self.service.archive_all("student-a"), 1)
+        self.assertEqual(self.service.archive_all("student-a"), 0)
+        self.assertEqual(self.service.list("student-a"), [])
+        self.assertEqual(len(self.service.list("student-a", include_archived=True)), 2)
+        self.assertEqual(self.service.get(archived["id"], "student-a")["updated_at"], before["updated_at"])
+        self.assertEqual(len(self.service.get(active["id"], "student-a")["messages"]), 1)
+        self.assertEqual(self.service.list("student-b")[0]["id"], other["id"])
+
+    def test_delete_all_removes_messages_and_preserves_other_student(self):
+        first = self.service.create("student-a")
+        archived = self.service.create("student-a")
+        other = self.service.create("student-b")
+        for chat, owner in [(first, "student-a"), (archived, "student-a"), (other, "student-b")]:
+            self.service.append_message(chat["id"], owner, "user", "Message")
+        self.service.update(archived["id"], "student-a", is_archived=True)
+        self.assertEqual(self.service.delete_all("student-a"), 2)
+        self.assertEqual(self.service.delete_all("student-a"), 0)
+        self.assertEqual(self.service.list("student-a", include_archived=True), [])
+        self.assertEqual(len(self.service.get(other["id"], "student-b")["messages"]), 1)
+        self.assertEqual(self.service._messages.count_documents({"conversation_id": {"$in": [first["id"], archived["id"]]}}), 0)
+
     def test_delete_by_other_student_is_rejected(self):
         conversation = self.service.create("student-a")
         with self.assertRaises(ConversationNotFoundError):

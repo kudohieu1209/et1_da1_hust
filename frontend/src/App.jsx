@@ -4,29 +4,31 @@ import {
   PanelLeftOpen, 
   Sparkles, 
   MoreHorizontal,
+  PenLine,
+  Pencil,
   Pin,
+  Share,
   Archive,
-  Trash2,
-  FileText
+  Trash2
 } from 'lucide-react';
 import Sidebar from './components/Sidebar';
-import BrandLogo from './components/BrandLogo';
 import ChatTab from './components/ChatTab';
 import AuditTab from './components/AuditTab';
 import ProgramsTab from './components/ProgramsTab';
 import ImproveTab from './components/ImproveTab';
 import ScheduleTab from './components/ScheduleTab';
 import StudentServicesTab from './components/StudentServicesTab';
-import SettingsModal from './components/SettingsModal';
-import TranscriptImportModal from './components/TranscriptImportModal';
+import SettingsPage from './components/settings/SettingsPage';
+import { settingsSectionFromUrl, urlWithSettings } from './settingsUrl';
 import AuthScreen from './components/auth/AuthScreen';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { UNAUTHORIZED_EVENT, apiFetch, apiUrl } from './api';
 import { conversationIdFromUrl, urlWithConversationId } from './conversationUrl';
+import useAppViewport from './useAppViewport';
 
 function updateConversationUrl(conversationId) {
-  window.history.replaceState({}, '', urlWithConversationId(window.location.href, conversationId));
+  window.history.replaceState(window.history.state, '', urlWithConversationId(window.location.href, conversationId));
 }
 
 function getEffectiveTheme(themeChoice) {
@@ -40,6 +42,7 @@ function getEffectiveTheme(themeChoice) {
 }
 
 export default function App() {
+  useAppViewport();
   // undefined: đang kiểm tra phiên; null: chưa đăng nhập; object: tài khoản từ /api/auth/me.
   const [account, setAccount] = useState(undefined);
   const [authNotice, setAuthNotice] = useState(null);
@@ -60,23 +63,37 @@ export default function App() {
     return explicit && (saved === 'light' || saved === 'dark' || saved === 'system') ? saved : 'system';
   });
   const [language, setLanguage] = useState(() => localStorage.getItem('hust_advisor_lang') || 'vi');
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [settingsTab, setSettingsTab] = useState('general');
-  const [isImportOpen, setIsImportOpen] = useState(false);
+  const [settingsSection, setSettingsSection] = useState(() => settingsSectionFromUrl(window.location.href));
+  const [settingsHistoryOwner] = useState(() => crypto.randomUUID());
+  const closingSettings = useRef(false);
+  const removedConversationIds = useRef(new Set());
 
   // Conversation menu, pinning and archive state
   const [isChatMenuOpen, setIsChatMenuOpen] = useState(false);
   const [isChatPinned, setIsChatPinned] = useState(false);
+  const [renameModal, setRenameModal] = useState(null);
   const [toastMessage, setToastMessage] = useState(null);
+  const toastTimerRef = useRef(null);
   const chatMenuRef = useRef(null);
   const pendingLinkedConversationId = useRef(
     conversationIdFromUrl(window.location.href)
   );
-
-  const showToast = (msg) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 2500);
+  const backStateRef = useRef({});
+  backStateRef.current = {
+    isMobile,
+    isSidebarOpen,
+    isChatMenuOpen,
+    renameModal,
+    activeTab,
   };
+
+  const showToast = useCallback((msg) => {
+    setToastMessage(msg);
+    clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToastMessage(null), 2500);
+  }, []);
+
+  useEffect(() => () => clearTimeout(toastTimerRef.current), []);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -97,9 +114,14 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    let wasMobile = window.innerWidth <= 768;
     const handleResize = () => {
       const mobile = window.innerWidth <= 768;
       setIsMobile(mobile);
+      if (mobile && !wasMobile) {
+        setIsSidebarOpen(false);
+      }
+      wasMobile = mobile;
     };
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
@@ -112,13 +134,48 @@ export default function App() {
     return () => window.removeEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
   }, []);
 
-  // Xử lý nút Back của Android: nếu WebView có lịch sử thì quay lại, không thì thoát app (chỉ chạy trên native)
+  // Xử lý nút Back của Android: đóng ngăn kéo/menu/modal/cài đặt hoặc quay về Chat trước khi thoát app
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
 
     let sub;
     const registerBackHandler = async () => {
       sub = await CapApp.addListener('backButton', ({ canGoBack }) => {
+        const current = backStateRef.current;
+        if (current.isMobile && current.isSidebarOpen) {
+          setIsSidebarOpen(false);
+          return;
+        }
+        if (current.isChatMenuOpen) {
+          setIsChatMenuOpen(false);
+          return;
+        }
+        if (current.renameModal) {
+          setRenameModal(null);
+          return;
+        }
+        const settingsOpen = settingsSectionFromUrl(window.location.href) !== null;
+        const modalCount = document.querySelectorAll('[aria-modal="true"]').length;
+        if (modalCount > (settingsOpen ? 1 : 0)) {
+          document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+          return;
+        }
+        if (settingsOpen) {
+          if (window.history.state?.settingsOwner !== settingsHistoryOwner) {
+            window.history.replaceState({}, '', urlWithSettings(window.location.href, null));
+            setSettingsSection(null);
+          } else if (canGoBack || window.history.length > 1) {
+            window.history.back();
+          } else {
+            window.history.replaceState({}, '', urlWithSettings(window.location.href, null));
+            setSettingsSection(null);
+          }
+          return;
+        }
+        if (current.activeTab !== 'chat') {
+          setActiveTab('chat');
+          return;
+        }
         if (canGoBack || window.history.length > 1) {
           window.history.back();
         } else {
@@ -133,7 +190,7 @@ export default function App() {
         sub.remove();
       }
     };
-  }, []);
+  }, [settingsHistoryOwner]);
 
   // Update body class when theme changes (supports 'system', 'light', 'dark')
   useEffect(() => {
@@ -216,8 +273,8 @@ export default function App() {
     setActiveConversationId(null);
     setIsChatPinned(false);
     setActiveTab('chat');
-    setIsSettingsOpen(false);
-    setIsImportOpen(false);
+    setSettingsSection(null);
+    window.history.replaceState({}, '', urlWithSettings(window.location.href, null));
     setChatKey(prev => prev + 1);
   };
 
@@ -225,9 +282,9 @@ export default function App() {
     setAccount(accountData);
     setAuthNotice(null);
     const profile = await fetchInitialData();
-    // Tài khoản mới chưa có bảng điểm: mở ngay hộp nhập bảng điểm.
+    // Tài khoản mới chưa có bảng điểm: mở mục Kết nối CTT trong Cài đặt.
     if (profile && !(profile.transcript || []).length) {
-      setIsImportOpen(true);
+      handleOpenSettings('school');
     }
   };
 
@@ -264,6 +321,7 @@ export default function App() {
           setChatKey(prev => prev + 1);
         }
         pendingLinkedConversationId.current = null;
+        return nextConversations;
       }
     } catch (err) {
       console.error('Lỗi tải lịch sử hội thoại:', err);
@@ -286,6 +344,7 @@ export default function App() {
     setActiveTab('chat');
     setActiveConversationId(null);
     setIsChatPinned(false);
+    setIsChatMenuOpen(false);
     setChatKey(prev => prev + 1);
   };
 
@@ -373,22 +432,65 @@ export default function App() {
     }
   };
 
-  const handleOpenImport = () => {
-    setIsSettingsOpen(false);
-    setIsImportOpen(true);
+  const handleOpenSettings = (tab = 'general') => {
+    if (isMobile) setIsSidebarOpen(false);
+    const section = isMobile && tab === 'general' ? '' : tab;
+    window.history.pushState({ ...window.history.state, settingsOwner: settingsHistoryOwner, settingsDepth: 1 }, '', urlWithSettings(window.location.href, section));
+    setSettingsSection(section);
   };
 
-  // Ổn định tham chiếu: SettingsModal gắn/gỡ listener Esc theo onClose.
-  const handleCloseSettings = useCallback(() => setIsSettingsOpen(false), []);
+  const handleOpenSchoolSync = () => handleOpenSettings('school');
+
+  const handleCloseSettings = useCallback(() => {
+    const state = window.history.state;
+    if (state?.settingsOwner === settingsHistoryOwner && state.settingsDepth > 0) {
+      closingSettings.current = true;
+      window.history.go(-state.settingsDepth);
+    } else {
+      window.history.replaceState({}, '', urlWithSettings(window.location.href, null));
+      setSettingsSection(null);
+    }
+  }, [settingsHistoryOwner]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      if (closingSettings.current) {
+        closingSettings.current = false;
+        window.history.replaceState({}, '', urlWithSettings(window.location.href, null));
+      }
+      if (removedConversationIds.current.has(conversationIdFromUrl(window.location.href))) updateConversationUrl(null);
+      setSettingsSection(settingsSectionFromUrl(window.location.href));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const handleSettingsSectionChange = (section) => {
+    const state = window.history.state;
+    if (isMobile && section === '' && state?.settingsOwner === settingsHistoryOwner && state.settingsDepth > 1) {
+      window.history.back();
+      return;
+    }
+    const push = isMobile && settingsSection === '' && section !== '';
+    const nextState = push ? {
+      ...state, settingsOwner: settingsHistoryOwner,
+      settingsDepth: (state?.settingsOwner === settingsHistoryOwner ? state.settingsDepth : 0) + 1,
+    } : state;
+    window.history[push ? 'pushState' : 'replaceState'](nextState, '', urlWithSettings(window.location.href, section));
+    setSettingsSection(section);
+  };
+
+  const handleConversationsChanged = async () => {
+    const next = await refreshConversations();
+    if (next && activeConversationId && !next.some(item => item.id === activeConversationId)) {
+      removedConversationIds.current.add(activeConversationId);
+      handleNewChat();
+    }
+  };
 
   const handleThemeChange = (newTheme) => {
     localStorage.setItem('hust_advisor_theme_explicit', 'true');
     setTheme(newTheme);
-  };
-
-  const handleOpenSettings = (tab = 'general') => {
-    setSettingsTab(tab);
-    setIsSettingsOpen(true);
   };
 
   const handleProfileUpdated = (data) => {
@@ -408,8 +510,42 @@ export default function App() {
     return <AuthScreen onAuthenticated={handleAuthenticated} notice={authNotice} language={language} />;
   }
 
+  const activeConversation = conversations.find(c => c.id === activeConversationId);
+  const showNewChatAction = activeTab === 'chat' && Boolean(activeConversationId);
+
+  const openHeaderRename = () => {
+    setIsChatMenuOpen(false);
+    if (!activeConversationId) return;
+    setRenameModal({
+      id: activeConversationId,
+      title: activeConversation?.title || '',
+    });
+  };
+
+  const handleRenameSubmit = async (e) => {
+    e.preventDefault();
+    if (!renameModal) return;
+    const trimmed = renameModal.title.trim();
+    if (!trimmed) return;
+    const targetId = renameModal.id;
+    setRenameModal(null);
+    await handleConversationAction('rename', targetId, { title: trimmed });
+  };
+
+  const handleHeaderDelete = () => {
+    setIsChatMenuOpen(false);
+    if (!activeConversationId) return;
+    const title = activeConversation?.title || (language === 'vi' ? 'đoạn chat này' : 'this chat');
+    const confirmMsg = language === 'vi'
+      ? `Bạn có chắc chắn muốn xóa "${title}" không?`
+      : `Are you sure you want to delete "${title}"?`;
+    if (window.confirm(confirmMsg)) {
+      handleConversationAction('delete');
+    }
+  };
+
   return (
-    <div style={{ height: '100dvh', minHeight: '100dvh', display: 'flex', overflow: 'hidden', background: 'var(--bg-dark)' }}>
+    <div className="app-shell">
       {/* Collapsible navigation sidebar */}
       <Sidebar 
         isOpen={isSidebarOpen}
@@ -425,126 +561,66 @@ export default function App() {
         onConversationAction={handleConversationAction}
         onOpenSettings={handleOpenSettings}
         onLogout={handleLogout}
-        onOpenImport={handleOpenImport}
         language={language}
       />
 
       {/* 2. Main Workspace */}
-      <div style={{
+      <div className={activeTab === 'chat' ? 'chat-workspace' : undefined} style={{
         flex: 1,
         display: 'flex',
         flexDirection: 'column',
-        height: '100dvh',
+        height: '100%',
+        minWidth: 0,
         overflow: 'hidden',
         position: 'relative'
       }}>
         {/* Workspace header */}
-        <header style={{
-          minHeight: '52px',
-          paddingTop: 'calc(8px + env(safe-area-inset-top, 0px))',
-          paddingBottom: '8px',
-          paddingLeft: 'max(16px, env(safe-area-inset-left, 0px))',
-          paddingRight: 'max(16px, env(safe-area-inset-right, 0px))',
-          borderBottom: 'none',
-          background: 'transparent',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          zIndex: 30,
-          flexShrink: 0
-        }}>
+        <header className="app-header">
+          <div className="app-header__backdrop" aria-hidden="true">
+            <div className="app-header__blur app-header__blur--1" />
+            <div className="app-header__blur app-header__blur--2" />
+            <div className="app-header__blur app-header__blur--3" />
+            <div className="app-header__veil" />
+          </div>
           {/* Left: Sidebar Toggle (when closed or on mobile) & Student Switcher Pill */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div className="app-header__group">
             {(!isSidebarOpen || isMobile) && (
               <button
+                type="button"
+                className="app-header__icon-btn"
                 onClick={() => {
                   setIsSidebarToggleHovered(false);
                   setIsSidebarOpen(prev => !prev);
                 }}
                 title={language === 'vi' ? 'Mở thanh bên' : 'Open Sidebar'}
-                style={{
-                  background: isSidebarToggleHovered ? 'var(--sidebar-hover)' : 'transparent',
-                  border: 'none',
-                  color: isSidebarToggleHovered ? 'var(--text-primary)' : 'var(--text-secondary)',
-                  cursor: 'pointer',
-                  width: '44px',
-                  height: '44px',
-                  borderRadius: '50%',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  transition: 'all 0.15s ease'
-                }}
                 onMouseEnter={() => setIsSidebarToggleHovered(true)}
                 onMouseLeave={() => setIsSidebarToggleHovered(false)}
               >
                 {isSidebarToggleHovered ? <PanelLeftOpen size={18} /> : <PanelLeft size={18} />}
               </button>
             )}
-            {(!isSidebarOpen || isMobile) && (
-              <button
-                type="button"
-                onClick={handleNewChat}
-                className="apple-press gemini-pill"
-                title={language === 'vi' ? 'Cuộc trò chuyện mới' : 'New chat'}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  padding: '6px 14px',
-                  borderRadius: 'var(--radius-full)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                  transition: 'background 0.15s ease'
-                }}
-                onMouseEnter={e => e.currentTarget.style.background = 'var(--sidebar-hover)'}
-                onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-              >
-                <BrandLogo size={24} />
-                <span style={{ 
-                  fontSize: '1rem', 
-                  fontWeight: '600', 
-                  color: 'var(--text-primary)', 
-                  letterSpacing: '-0.01em',
-                  lineHeight: 1
-                }}>
-                  HUST Advisor
-                </span>
-              </button>
-            )}
 
           </div>
 
-          {/* Conversation actions: pin, archive and delete */}
-          <div style={{ display: 'flex', alignItems: 'center', position: 'relative' }} ref={chatMenuRef}>
+          {/* Conversation actions */}
+          {showNewChatAction && (
+          <div className="app-header__group chat-header-actions" ref={chatMenuRef}>
             <button
+              type="button"
+              className="app-header__icon-btn"
+              onClick={handleNewChat}
+              aria-label={language === 'vi' ? 'Đoạn chat mới' : 'New chat'}
+              title={language === 'vi' ? 'Đoạn chat mới' : 'New chat'}
+            >
+              <PenLine size={19} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className={`app-header__icon-btn${isChatMenuOpen ? ' is-active' : ''}`}
               onClick={() => setIsChatMenuOpen(prev => !prev)}
+              aria-expanded={isChatMenuOpen}
+              aria-label={language === 'vi' ? 'Tùy chọn đoạn chat' : 'Chat options'}
               title={language === 'vi' ? 'Tùy chọn đoạn chat' : 'Chat options'}
-              style={{
-                width: '44px',
-                height: '44px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderRadius: '50%',
-                border: 'none',
-                background: isChatMenuOpen ? 'var(--sidebar-hover)' : 'transparent',
-                color: isChatMenuOpen ? 'var(--text-primary)' : 'var(--text-secondary)',
-                cursor: 'pointer',
-                transition: 'all 0.15s ease'
-              }}
-              onMouseEnter={e => {
-                e.currentTarget.style.color = 'var(--text-primary)';
-                e.currentTarget.style.background = 'var(--sidebar-hover)';
-              }}
-              onMouseLeave={e => {
-                if (!isChatMenuOpen) {
-                  e.currentTarget.style.color = 'var(--text-secondary)';
-                  e.currentTarget.style.background = 'transparent';
-                }
-              }}
             >
               <MoreHorizontal size={19} />
             </button>
@@ -567,12 +643,10 @@ export default function App() {
                 flexDirection: 'column',
                 gap: '2px'
               }}>
-                {/* 1. Xem các tệp trong đoạn chat */}
+                {/* Đặt lại tên */}
                 <button
-                  onClick={() => {
-                    setIsChatMenuOpen(false);
-                    handleOpenImport();
-                  }}
+                  type="button"
+                  onClick={openHeaderRename}
                   className="gemini-pill"
                   style={{
                     display: 'flex',
@@ -593,12 +667,13 @@ export default function App() {
                   onMouseEnter={e => e.currentTarget.style.background = 'var(--sidebar-hover)'}
                   onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                 >
-                  <FileText size={16} color="var(--text-muted)" />
-                  <span>{language === 'vi' ? 'Xem các tệp trong đoạn chat' : 'View files in chat'}</span>
+                  <Pencil size={16} color="var(--text-muted)" />
+                  <span>{language === 'vi' ? 'Đặt lại tên' : 'Rename'}</span>
                 </button>
 
-                {/* 2. Ghim đoạn chat */}
+                {/* Ghim đoạn chat */}
                 <button
+                  type="button"
                   onClick={() => {
                     setIsChatMenuOpen(false);
                     handleConversationAction('pin');
@@ -631,8 +706,40 @@ export default function App() {
                   </span>
                 </button>
 
-                {/* 3. Lưu trữ */}
+                {/* Sao chép liên kết */}
                 <button
+                  type="button"
+                  onClick={() => {
+                    setIsChatMenuOpen(false);
+                    handleConversationAction('share');
+                  }}
+                  className="gemini-pill"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    padding: '9px 14px',
+                    borderRadius: 'var(--radius-full)',
+                    border: 'none',
+                    background: 'transparent',
+                    color: 'var(--text-primary)',
+                    fontSize: '0.85rem',
+                    fontWeight: '500',
+                    cursor: 'pointer',
+                    width: '100%',
+                    textAlign: 'left',
+                    transition: 'background 0.15s ease'
+                  }}
+                  onMouseEnter={e => e.currentTarget.style.background = 'var(--sidebar-hover)'}
+                  onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                >
+                  <Share size={16} color="var(--text-muted)" />
+                  <span>{language === 'vi' ? 'Sao chép liên kết' : 'Copy link'}</span>
+                </button>
+
+                {/* Lưu trữ */}
+                <button
+                  type="button"
                   onClick={() => {
                     setIsChatMenuOpen(false);
                     handleConversationAction('archive');
@@ -661,12 +768,10 @@ export default function App() {
                   <span>{language === 'vi' ? 'Lưu trữ' : 'Archive'}</span>
                 </button>
 
-                {/* 4. Xóa */}
+                {/* Xóa */}
                 <button
-                  onClick={() => {
-                    setIsChatMenuOpen(false);
-                    handleConversationAction('delete');
-                  }}
+                  type="button"
+                  onClick={handleHeaderDelete}
                   className="gemini-pill"
                   style={{
                     display: 'flex',
@@ -693,77 +798,68 @@ export default function App() {
               </div>
             )}
           </div>
+          )}
         </header>
 
-        {/* Apple Dynamic Island Toast Notification */}
-        {toastMessage && (
-          <div className="apple-dynamic-island">
-            <Sparkles size={14} color="var(--success)" />
-            <span>{toastMessage}</span>
-          </div>
-        )}
-
         {/* Content Workspace with Apple View Transition */}
-        <main style={{ flex: 1, overflow: 'hidden', position: 'relative' }}>
+        <main style={{ flex: 1, height: '100%', overflow: 'hidden', position: 'relative' }}>
           <div key={activeTab} className="apple-view-transition" style={{ height: '100%' }}>
             {activeTab === 'chat' && (
               <ChatTab 
                 key={chatKey}
+                onOpenImport={handleOpenSchoolSync}
+                onShowToast={showToast}
                 onNavigateTab={setActiveTab}
                 studentProfile={studentProfile}
                 studentId={studentProfile?.info?.student_id}
                 conversationId={activeConversationId}
                 onConversationCreated={handleConversationCreated}
                 onConversationUpdated={() => refreshConversations()}
-                onOpenImport={handleOpenImport}
                 language={language}
               />
             )}
 
             {activeTab !== 'chat' && (
-              <div style={{ 
-                height: '100%', 
-                overflowY: 'auto', 
-                WebkitOverflowScrolling: 'touch',
-                padding: isMobile ? '12px 12px 32px' : '24px 28px',
-                maxWidth: '1280px',
-                margin: '0 auto'
-              }}>
-                {activeTab === 'audit' && (
-                  <AuditTab 
-                    auditData={auditData} 
-                    onNavigateTab={setActiveTab}
-                    onOpenImport={handleOpenImport}
-                    hasTranscript={studentProfile ? (studentProfile.transcript || []).length > 0 : undefined}
-                    language={language}
-                  />
-                )}
-                {activeTab === 'improve' && (
-                  <ImproveTab
-                    language={language}
-                    syncVersion={studentProfile?.school_sync?.synced_at}
-                    transcript={studentProfile?.transcript}
-                    onOpenImport={handleOpenImport}
-                  />
-                )}
-                {activeTab === 'schedule' && (
-                  <ScheduleTab language={language} syncVersion={studentProfile?.school_sync?.synced_at} onOpenImport={handleOpenImport} />
-                )}
-                {activeTab === 'services' && (
-                  <StudentServicesTab language={language} syncVersion={studentProfile?.school_sync?.synced_at} onOpenImport={handleOpenImport} />
-                )}
-                {activeTab === 'programs' && <ProgramsTab />}
+              <div className="app-tab-scroll">
+                <div className="app-tab-scroll__inner">
+                  {activeTab === 'audit' && (
+                    <AuditTab 
+                      auditData={auditData} 
+                      onNavigateTab={setActiveTab}
+                      onOpenSchoolSync={handleOpenSchoolSync}
+                      hasTranscript={studentProfile ? (studentProfile.transcript || []).length > 0 : undefined}
+                      language={language}
+                    />
+                  )}
+                  {activeTab === 'improve' && (
+                    <ImproveTab
+                      language={language}
+                      syncVersion={studentProfile?.school_sync?.synced_at}
+                      transcript={studentProfile?.transcript}
+                      onOpenSchoolSync={handleOpenSchoolSync}
+                    />
+                  )}
+                  {activeTab === 'schedule' && (
+                    <ScheduleTab language={language} syncVersion={studentProfile?.school_sync?.synced_at} onOpenSchoolSync={handleOpenSchoolSync} />
+                  )}
+                  {activeTab === 'services' && (
+                    <StudentServicesTab language={language} syncVersion={studentProfile?.school_sync?.synced_at} onOpenSchoolSync={handleOpenSchoolSync} />
+                  )}
+                  {activeTab === 'programs' && <ProgramsTab language={language} />}
+                </div>
               </div>
             )}
           </div>
         </main>
       </div>
 
-      {/* 3. Settings Dialog Modal */}
-      <SettingsModal 
-        isOpen={isSettingsOpen}
+      {/* 3. Full-screen settings */}
+      <SettingsPage
+        isOpen={settingsSection !== null}
         onClose={handleCloseSettings}
-        initialTab={settingsTab}
+        section={settingsSection}
+        onSectionChange={handleSettingsSectionChange}
+        onConversationsChanged={handleConversationsChanged}
         theme={theme}
         setTheme={handleThemeChange}
         language={language}
@@ -771,22 +867,75 @@ export default function App() {
         studentProfile={studentProfile}
         auditData={auditData}
         onProfileUpdated={handleProfileUpdated}
-        onImportTranscript={handleOpenImport}
         account={account}
         onPasswordChanged={handlePasswordChanged}
         onLogout={handleLogout}
         onShowToast={showToast}
       />
 
-      {/* 4. Nhập bảng điểm CTT cho tài khoản đang đăng nhập */}
-      <TranscriptImportModal
-        isOpen={isImportOpen}
-        onClose={() => setIsImportOpen(false)}
-        onImported={handleProfileUpdated}
-        hasTranscript={Boolean(studentProfile?.transcript?.length)}
-        auditData={auditData}
-        language={language}
-      />
+      {renameModal && (
+        <div
+          className="settings-confirm-backdrop"
+          onClick={() => setRenameModal(null)}
+        >
+          <form
+            className="settings-confirm"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="rename-chat-title"
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={handleRenameSubmit}
+          >
+            <h2 id="rename-chat-title">
+              {language === 'vi' ? 'Đặt lại tên đoạn chat' : 'Rename chat'}
+            </h2>
+            <div className="settings-field" style={{ marginBottom: 8 }}>
+              <label htmlFor="rename-chat-input">
+                {language === 'vi' ? 'Tên đoạn chat' : 'Chat title'}
+              </label>
+              <input
+                id="rename-chat-input"
+                type="text"
+                autoFocus
+                maxLength={120}
+                className="settings-input"
+                value={renameModal.title}
+                onChange={(e) => setRenameModal({ ...renameModal, title: e.target.value })}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    e.stopPropagation();
+                    setRenameModal(null);
+                  }
+                }}
+              />
+            </div>
+            <div className="settings-actions">
+              <button
+                type="button"
+                className="settings-button"
+                onClick={() => setRenameModal(null)}
+              >
+                {language === 'vi' ? 'Hủy' : 'Cancel'}
+              </button>
+              <button
+                type="submit"
+                className="settings-button settings-button--primary"
+                disabled={!renameModal.title.trim()}
+              >
+                {language === 'vi' ? 'Lưu' : 'Save'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Apple Dynamic Island Toast Notification */}
+      {toastMessage && (
+        <div className="apple-dynamic-island" role="status" aria-live="polite">
+          <Sparkles size={14} color="var(--success)" />
+          <span>{toastMessage}</span>
+        </div>
+      )}
     </div>
   );
 }

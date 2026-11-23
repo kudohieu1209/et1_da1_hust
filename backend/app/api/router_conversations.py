@@ -33,6 +33,16 @@ def create_conversation(
     return conversation_service.create(student_id, req.title)
 
 
+@router.post("/archive-all")
+def archive_all_conversations(student_id: str = Depends(current_student)):
+    return {"archived": conversation_service.archive_all(student_id)}
+
+
+@router.delete("")
+def delete_all_conversations(student_id: str = Depends(current_student)):
+    return {"deleted": conversation_service.delete_all(student_id)}
+
+
 @router.get("/{conversation_id}")
 def get_conversation(conversation_id: str, student_id: str = Depends(current_student)):
     try:

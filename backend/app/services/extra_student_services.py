@@ -7,6 +7,7 @@
 """
 import json
 import logging
+import threading
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -93,32 +94,36 @@ INITIAL_REVIEWS = [
 
 class ExtraStudentServices:
     def __init__(self):
+        self._reviews_lock = threading.RLock()
         self._ensure_reviews_storage()
 
     def _ensure_reviews_storage(self):
-        if not REVIEWS_FILE.exists():
-            try:
-                REVIEWS_FILE.parent.mkdir(parents=True, exist_ok=True)
-                with open(REVIEWS_FILE, "w", encoding="utf-8") as f:
-                    json.dump(INITIAL_REVIEWS, f, ensure_ascii=False, indent=2)
-            except Exception as e:
-                logger.warning(f"Could not initialize reviews file: {e}")
+        with self._reviews_lock:
+            if not REVIEWS_FILE.exists():
+                try:
+                    REVIEWS_FILE.parent.mkdir(parents=True, exist_ok=True)
+                    with open(REVIEWS_FILE, "w", encoding="utf-8") as f:
+                        json.dump(INITIAL_REVIEWS, f, ensure_ascii=False, indent=2)
+                except Exception as e:
+                    logger.warning(f"Could not initialize reviews file: {e}")
 
     def _load_reviews(self) -> List[Dict[str, Any]]:
-        if not REVIEWS_FILE.exists():
-            return INITIAL_REVIEWS
-        try:
-            with open(REVIEWS_FILE, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception:
-            return INITIAL_REVIEWS
+        with self._reviews_lock:
+            if not REVIEWS_FILE.exists():
+                return INITIAL_REVIEWS
+            try:
+                with open(REVIEWS_FILE, "r", encoding="utf-8") as f:
+                    return json.load(f)
+            except Exception:
+                return INITIAL_REVIEWS
 
     def _save_reviews(self, reviews: List[Dict[str, Any]]):
-        try:
-            with open(REVIEWS_FILE, "w", encoding="utf-8") as f:
-                json.dump(reviews, f, ensure_ascii=False, indent=2)
-        except Exception as e:
-            logger.error(f"Error saving reviews: {e}")
+        with self._reviews_lock:
+            try:
+                with open(REVIEWS_FILE, "w", encoding="utf-8") as f:
+                    json.dump(reviews, f, ensure_ascii=False, indent=2)
+            except Exception as e:
+                logger.error(f"Error saving reviews: {e}")
 
     def _student_profile(self, student_id: str) -> dict:
         from app.services.data_loader import data_loader
@@ -145,13 +150,18 @@ class ExtraStudentServices:
         }
 
     def get_sync_summary(self, student_id: str) -> dict:
+        profile = self._student_profile(student_id)
         keys = ("english", "timetable", "temporary_timetable", "exams", "classmates", "tuition", "warning", "certificates")
-        return {"sections": {key: self._section(student_id, key) for key in keys}}
+        return {"sections": {key: self._section(student_id, key, profile=profile) for key in keys}}
 
     def get_timetable(self, student_id: str, profile=None) -> TimetableResponse:
-        section = self._section(student_id, "timetable")
-        temporary = self._section(student_id, "temporary_timetable")
-        items = list(section.get("records", [])) + list(temporary.get("records", []))
+        from app.services.ctt_sections import merge_timetable_records
+
+        if profile is None:
+            profile = self._student_profile(student_id)
+        section = self._section(student_id, "timetable", profile=profile)
+        temporary = self._section(student_id, "temporary_timetable", profile=profile)
+        items = merge_timetable_records(section.get("records", []), temporary.get("records", []))
         return TimetableResponse(**{**section, "tables": section.get("tables", []) + temporary.get("tables", []),
             "items": items, "total_classes": len(items), "has_temp": any(x.get("is_temp") for x in items)})
 
@@ -206,20 +216,21 @@ class ExtraStudentServices:
 
     def add_course_review(self, course_code: str, data: CourseReviewCreate, author_name: str = "Sinh viên HUST") -> CourseReviewItem:
         """Thêm review mới cho môn học."""
-        raw = self._load_reviews()
-        item = {
-            "id": f"rev-{uuid.uuid4().hex[:8]}",
-            "course_code": course_code.strip().upper(),
-            "course_name": None,
-            "rating": data.rating,
-            "difficulty": data.difficulty,
-            "attendance": data.attendance,
-            "comment": data.comment,
-            "author": data.author or author_name,
-            "created_at": datetime.now(timezone.utc).isoformat()
-        }
-        raw.insert(0, item)
-        self._save_reviews(raw)
+        with self._reviews_lock:
+            raw = self._load_reviews()
+            item = {
+                "id": f"rev-{uuid.uuid4().hex[:8]}",
+                "course_code": course_code.strip().upper(),
+                "course_name": None,
+                "rating": data.rating,
+                "difficulty": data.difficulty,
+                "attendance": data.attendance,
+                "comment": data.comment,
+                "author": author_name,
+                "created_at": datetime.now(timezone.utc).isoformat()
+            }
+            raw.insert(0, item)
+            self._save_reviews(raw)
         return CourseReviewItem(**item)
 
 

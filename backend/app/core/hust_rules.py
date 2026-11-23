@@ -3,6 +3,7 @@ Quy chế đào tạo và hằng số học tập Đại học Bách khoa Hà N�
 Dùng chung cho mọi CTĐT đại học; số tín chỉ riêng của từng CTĐT nằm trong dataset.
 """
 
+import math
 import re
 from typing import Any, Dict, Iterable, Optional, TypedDict
 
@@ -126,6 +127,142 @@ def best_attempts(transcript: Iterable[Dict[str, Any]]) -> Dict[str, GradeAttemp
                 "name": item.get("name") or code,
             }
     return best
+
+
+GRADE_ORDER = tuple(GRADE_TO_SCALE4.keys())
+
+_SEMESTER_PATTERN = re.compile(r"^\s*(20\d{2})[.\-_]?([123])\s*$")
+_SEMESTER_LABEL = r"(?:học\s*k[ỳì]|k[ỳì]\s*học|semester)\s*[:\-]?\s*"
+# "2022-2023" là năm học, không phải kỳ 20232.
+_SEMESTER_HEADING = re.compile(_SEMESTER_LABEL + r"(20\d{2}[.\-_]?[123])(?!\d|[.\-_]\d)", re.IGNORECASE)
+_NUMBERED_HEADING = re.compile(r"^\W*" + _SEMESTER_LABEL + r"\d", re.IGNORECASE)
+
+
+def normalize_semester(raw: Any) -> Optional[str]:
+    if raw is None:
+        return None
+    match = _SEMESTER_PATTERN.match(str(raw))
+    return f"{match.group(1)}{match.group(2)}" if match else None
+
+
+def read_semester_heading(text: str) -> tuple[bool, Optional[str]]:
+    """(có phải dòng học kỳ, kỳ YYYYS). Dòng học kỳ không đọc được thì trả (True, None)."""
+    match = _SEMESTER_HEADING.search(text)
+    if match:
+        return True, normalize_semester(match.group(1))
+    return bool(_NUMBERED_HEADING.match(text)), None
+
+
+def _attempt_scale4(item: Dict[str, Any]) -> float:
+    letter = str(item.get("letter_grade", "")).strip().upper()
+    numeric = item.get("numeric_grade")
+    if numeric is not None:
+        return float(numeric)
+    return float(GRADE_TO_SCALE4.get(letter, 0.0))
+
+
+def _build_grade_distribution(best: Dict[str, GradeAttempt]) -> tuple[list[Dict[str, Any]], float | int]:
+    credits_by_letter: Dict[str, float] = {letter: 0.0 for letter in GRADE_ORDER}
+    for attempt in best.values():
+        letter = str(attempt.get("letter", "")).strip().upper()
+        if letter in credits_by_letter:
+            credits_by_letter[letter] += float(attempt.get("credits", 0.0))
+
+    total_credits = sum(credits_by_letter.values())
+    if total_credits <= 0:
+        return [], 0
+
+    raw_percents = {
+        letter: (credits_by_letter[letter] / total_credits * 100.0) if credits_by_letter[letter] > 0 else 0.0
+        for letter in GRADE_ORDER
+    }
+    percents = {letter: int(math.floor(raw_percents[letter])) for letter in GRADE_ORDER}
+    remainder = 100 - sum(percents.values())
+    if remainder > 0:
+        positive_letters = [letter for letter in GRADE_ORDER if credits_by_letter[letter] > 0]
+        positive_letters.sort(
+            key=lambda letter: (-(raw_percents[letter] - percents[letter]), GRADE_ORDER.index(letter))
+        )
+        for letter in positive_letters[:remainder]:
+            percents[letter] += 1
+
+    distribution = [
+        {"letter": letter, "credits": round(credits_by_letter[letter], 2), "percent": percents[letter]}
+        for letter in GRADE_ORDER
+    ]
+    return distribution, round(total_credits, 2)
+
+
+def _unassigned_cpa_credits(items: list[Dict[str, Any]], best: Dict[str, GradeAttempt]) -> float:
+    """Tín chỉ của môn có bất kỳ lần học nào thiếu kỳ.
+
+    Lần F thua vẫn làm thay đổi CPA của các kỳ trước khi học lại.
+    """
+    unknown_codes = {
+        item["code"]
+        for item in items
+        if item["code"] in best
+        and float(item.get("credits", 0.0)) > 0
+        and normalize_semester(item.get("semester")) is None
+    }
+    return round(sum(float(best[code]["credits"]) for code in unknown_codes), 2)
+
+
+def _build_term_trends(items: list[Dict[str, Any]], has_unassigned: bool) -> list[Dict[str, Any]]:
+    semester_items: Dict[str, list[Dict[str, Any]]] = {}
+    for item in items:
+        sem = normalize_semester(item.get("semester"))
+        if sem is not None:
+            semester_items.setdefault(sem, []).append(item)
+
+    terms = []
+    cumulative_items: list[Dict[str, Any]] = []
+    for sem in sorted(semester_items):
+        term_list = semester_items[sem]
+        cumulative_items.extend(term_list)
+
+        term_points = 0.0
+        term_credits = 0.0
+        for item in term_list:
+            code = str(item.get("code", ""))
+            credits = float(item.get("credits", 0.0))
+            if code.startswith("PE") or credits <= 0:
+                continue
+            term_points += _attempt_scale4(item) * credits
+            term_credits += credits
+
+        if term_credits <= 0:
+            continue
+
+        term_cpa = None if has_unassigned else cpa_from_attempts(best_attempts(cumulative_items))[0]
+        terms.append({
+            "semester": sem,
+            "gpa": round(term_points / term_credits, 2),
+            "cpa": term_cpa,
+            "credits": round(term_credits, 2),
+        })
+    return terms
+
+
+def compute_grade_stats(transcript: Iterable[Dict[str, Any]]) -> Dict[str, Any]:
+    """Tính phân bố điểm chữ (best_attempts) và xu hướng GPA/CPA theo từng học kỳ."""
+    items = list(transcript or [])
+    if not items:
+        return {"distribution": [], "terms": [], "total_credits": 0, "unassigned_credits": 0}
+
+    best = best_attempts(items)
+    distribution, total_credits_out = _build_grade_distribution(best)
+    if total_credits_out <= 0:
+        return {"distribution": [], "terms": [], "total_credits": 0, "unassigned_credits": 0}
+
+    unassigned_credits = _unassigned_cpa_credits(items, best)
+    terms = _build_term_trends(items, has_unassigned=unassigned_credits > 0)
+    return {
+        "distribution": distribution,
+        "total_credits": total_credits_out,
+        "unassigned_credits": unassigned_credits,
+        "terms": terms,
+    }
 
 
 def cpa_from_attempts(best: Dict[str, GradeAttempt]) -> tuple[float, float, float]:

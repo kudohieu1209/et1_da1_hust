@@ -138,7 +138,7 @@ export function parseWeeks(text) {
 }
 
 /**
- * Parses clock range like "12:30 - 14:55", "12h30-14h55", "1230-1455".
+ * Parses clock range like "12:30 - 14:55", "12h30-14h55", "Thứ 2,15h5 - 17h30", "1230-1455".
  * Returns { start: '12:30', end: '14:55' } or null.
  */
 export function parseClock(timeStr) {
@@ -146,38 +146,28 @@ export function parseClock(timeStr) {
   const str = String(timeStr).trim();
   if (!str) return null;
 
-  const parts = str.split(/\s*[-–—]\s*/);
+  const cleaned = str
+    .replace(/^(?:th[ứu]\s*[2-7]|ch[ủu]\s*nh[ậa]t|cn)\s*[,;:\s]+/i, '')
+    .trim();
+
+  const parts = cleaned.split(/\s*[-–—]\s*/);
   if (parts.length !== 2) return null;
+
+  function formatHourMin(h, min) {
+    if (h >= 0 && h <= 23 && min >= 0 && min <= 59) {
+      return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+    }
+    return null;
+  }
 
   function parseTimePart(s) {
     const raw = s.trim();
     let m = raw.match(/^(\d{1,2}):(\d{2})$/);
-    if (m) {
-      const h = Number(m[1]);
-      const min = Number(m[2]);
-      if (h >= 0 && h <= 23 && min >= 0 && min <= 59) {
-        return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
-      }
-      return null;
-    }
-    m = raw.match(/^(\d{1,2})h(\d{2})$/i);
-    if (m) {
-      const h = Number(m[1]);
-      const min = Number(m[2]);
-      if (h >= 0 && h <= 23 && min >= 0 && min <= 59) {
-        return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
-      }
-      return null;
-    }
+    if (m) return formatHourMin(Number(m[1]), Number(m[2]));
+    m = raw.match(/^(\d{1,2})h(\d{1,2})?$/i);
+    if (m) return formatHourMin(Number(m[1]), m[2] != null ? Number(m[2]) : 0);
     m = raw.match(/^(\d{2})(\d{2})$/);
-    if (m) {
-      const h = Number(m[1]);
-      const min = Number(m[2]);
-      if (h >= 0 && h <= 23 && min >= 0 && min <= 59) {
-        return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
-      }
-      return null;
-    }
+    if (m) return formatHourMin(Number(m[1]), Number(m[2]));
     return null;
   }
 
@@ -186,6 +176,141 @@ export function parseClock(timeStr) {
   if (!start || !end) return null;
 
   return { start, end };
+}
+
+function normToken(val) {
+  return String(val ?? '').trim().toUpperCase().replace(/\s+/g, '');
+}
+
+function canonicalTimeSlot(record) {
+  const clock = parseClock(record?.time_str);
+  if (clock) return `${clock.start}-${clock.end}`;
+  if (record?.start_period != null) {
+    return `P${record.start_period}-${record.end_period ?? record.start_period}`;
+  }
+  return normToken(record?.time_str);
+}
+
+function canonicalWeeksKey(weeks) {
+  const parsed = parseWeeks(weeks);
+  if (parsed) return Array.from(parsed).sort((a, b) => a - b).join(',');
+  return normToken(weeks);
+}
+
+function isWeeksSubset(subWeeks, supWeeks) {
+  const sub = parseWeeks(subWeeks);
+  const sup = parseWeeks(supWeeks);
+  if (sub && sup) {
+    for (const w of sub) {
+      if (!sup.has(w)) return false;
+    }
+    return true;
+  }
+  if (!sub && !sup) {
+    return canonicalWeeksKey(subWeeks) === canonicalWeeksKey(supWeeks);
+  }
+  return false;
+}
+
+function recordSlotIdentity(record) {
+  const courseId = normToken(record?.course_code);
+  const classId = normToken(record?.class_code);
+  const day = Number(record?.day_of_week) || '';
+  const slot = canonicalTimeSlot(record);
+  return classId
+    ? `${courseId}|${classId}|${day}|${slot}`
+    : `${courseId}||${day}|${slot}|${normToken(record?.room)}`;
+}
+
+function classDaySlotKey(record, start, end) {
+  const courseId = normToken(record?.course_code);
+  const classId = normToken(record?.class_code);
+  const timeKey = start && end ? `${start}-${end}` : canonicalTimeSlot(record);
+  return classId
+    ? `${courseId}|${classId}|${timeKey}`
+    : `${courseId}||${timeKey}|${normToken(record?.room)}`;
+}
+
+const MERGE_FILL_FIELDS = [
+  'course_name',
+  'class_code',
+  'room',
+  'lecturer',
+  'time_str',
+  'weeks',
+  'start_period',
+  'end_period',
+];
+
+function isEmptyField(val) {
+  return val == null || (typeof val === 'string' && val.trim() === '');
+}
+
+function mergeRecordFields(primary, secondary) {
+  const merged = { ...primary };
+  for (const key of MERGE_FILL_FIELDS) {
+    if (isEmptyField(merged[key]) && !isEmptyField(secondary?.[key])) {
+      merged[key] = secondary[key];
+    }
+  }
+  return merged;
+}
+
+/**
+ * Merges official and temporary timetable records, removing temporary duplicates
+ * already represented in the official timetable while preserving official metadata.
+ */
+export function mergeTimetableRecords(mainRecords = [], tempRecords = []) {
+  const combined = [
+    ...(mainRecords || []).map((r) => ({ ...r })),
+    ...(tempRecords || []).map((r) => ({ ...r, is_temp: r?.is_temp !== false })),
+  ];
+  const entries = [];
+
+  for (const rec of combined) {
+    const slotKey = recordSlotIdentity(rec);
+    const exactKey = `${slotKey}|${normToken(rec.room)}|${canonicalWeeksKey(rec.weeks)}`;
+    let handled = false;
+
+    for (const entry of entries) {
+      if (entry.exactKey === exactKey) {
+        if (entry.record.is_temp && !rec.is_temp) {
+          entry.record = mergeRecordFields(rec, entry.record);
+        } else {
+          entry.record = mergeRecordFields(entry.record, rec);
+        }
+        handled = true;
+        break;
+      }
+      if (
+        rec.is_temp &&
+        !entry.record.is_temp &&
+        entry.slotKey === slotKey &&
+        isWeeksSubset(rec.weeks, entry.record.weeks)
+      ) {
+        entry.record = mergeRecordFields(entry.record, rec);
+        handled = true;
+        break;
+      }
+      if (
+        !rec.is_temp &&
+        entry.record.is_temp &&
+        entry.slotKey === slotKey &&
+        isWeeksSubset(entry.record.weeks, rec.weeks)
+      ) {
+        entry.record = mergeRecordFields(rec, entry.record);
+        entry.exactKey = exactKey;
+        handled = true;
+        break;
+      }
+    }
+
+    if (!handled) {
+      entries.push({ record: rec, slotKey, exactKey });
+    }
+  }
+
+  return entries.map((e) => e.record);
 }
 
 /**
@@ -279,6 +404,21 @@ export function eventsByDay(records, exams, rangeStart, rangeEnd) {
         list = [];
         map.set(key, list);
       }
+      if (ev.type === 'class') {
+        const daySlotKey = classDaySlotKey(ev.record, ev.start, ev.end);
+        const idx = list.findIndex(
+          (item) => item.type === 'class' && classDaySlotKey(item.record, item.start, item.end) === daySlotKey,
+        );
+        if (idx !== -1) {
+          const existing = list[idx];
+          if (existing.record?.is_temp && !ev.record?.is_temp) {
+            list[idx] = { ...ev, record: mergeRecordFields(ev.record, existing.record) };
+          } else {
+            list[idx] = { ...existing, record: mergeRecordFields(existing.record, ev.record) };
+          }
+          return;
+        }
+      }
       list.push(ev);
     }
   }
@@ -344,6 +484,9 @@ export function eventsByDay(records, exams, rangeStart, rangeEnd) {
     list.sort((a, b) => a.sortKey.localeCompare(b.sortKey));
   }
 
-  map.unplaced = unplaced;
+  map.unplaced = mergeTimetableRecords(
+    unplaced.filter((r) => !r.is_temp),
+    unplaced.filter((r) => r.is_temp),
+  );
   return map;
 }

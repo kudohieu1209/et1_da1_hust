@@ -17,7 +17,7 @@ const ENGLISH_RANKS = {
   'Kém': 'Poor',
 };
 
-export default function ImproveTab({ language = 'vi', syncVersion, transcript, onOpenImport }) {
+export default function ImproveTab({ language = 'vi', syncVersion, transcript, onOpenSchoolSync }) {
   const [data, setData] = useState(null);
   const [status, setStatus] = useState('loading');
   const [retry, setRetry] = useState(0);
@@ -91,8 +91,14 @@ export default function ImproveTab({ language = 'vi', syncVersion, transcript, o
     honors_rule: honors,
   } = data;
 
+  const resolvedUpcoming = upcomingCourses.map(course => (
+    course.credits_known && course.credits != null && course.credits > 0
+      ? course
+      : { ...course, credits: customCredits[course.code] ?? course.credits ?? null }
+  ));
+
   const baseData = { points: cpaPoints, credits: cpaCredits };
-  const simulation = simulate(baseData, candidates, targets, upcomingCourses, upcomingGrades);
+  const simulation = simulate(baseData, candidates, targets, resolvedUpcoming, upcomingGrades);
 
   const honorsRank = ladder.find(rank => rank.rank === 'Giỏi');
   const showHonorsWarning =
@@ -183,9 +189,16 @@ export default function ImproveTab({ language = 'vi', syncVersion, transcript, o
               'Import a transcript to see eligible courses and simulate your CPA.',
             )}
           </p>
-          <button className="improve-button improve-primary" type="button" onClick={onOpenImport}>
-            {t('Nhập bảng điểm', 'Import transcript')}
-          </button>
+          <a
+            href="?settings=school"
+            className="improve-button improve-primary"
+            onClick={(e) => {
+              e.preventDefault();
+              onOpenSchoolSync?.();
+            }}
+          >
+            {t('Mở Kết nối CTT', 'Open CTT sync')}
+          </a>
         </div>
       ) : (
         <>
@@ -264,7 +277,8 @@ export default function ImproveTab({ language = 'vi', syncVersion, transcript, o
               aria-pressed={activeTab === 'upcoming'}
               onClick={() => setActiveTab('upcoming')}
             >
-              {t(`Môn sắp học (${upcomingCount})`, `Upcoming courses (${upcomingCount})`)}
+              {t('Môn sắp học', 'Upcoming courses')}{' '}
+              <span className="improve-count">{upcomingCount}</span>
             </button>
           </div>
 
@@ -272,7 +286,7 @@ export default function ImproveTab({ language = 'vi', syncVersion, transcript, o
             <div id="subtab-panel-retake" role="tabpanel" aria-labelledby="subtab-retake">
               {candidates.length ? (
                 <>
-                  <div className="improve-controls" role="group" aria-label={t('Lọc học phần', 'Filter courses')}>
+                  <div className="improve-controls improve-filter-bar" role="group" aria-label={t('Lọc học phần', 'Filter courses')}>
                     {filters.map(item => (
                       <button
                         className="improve-button improve-filter"
@@ -327,11 +341,12 @@ export default function ImproveTab({ language = 'vi', syncVersion, transcript, o
                 upcomingCourses={upcomingCourses}
                 upcomingGrades={upcomingGrades}
                 customCredits={customCredits}
+                base={baseData}
                 onGradeChange={updateUpcomingGrade}
                 onCustomCreditChange={updateCustomCredit}
                 onBatchGrade={handleBatchGrade}
                 onClearBatch={handleClearBatch}
-                onOpenImport={onOpenImport}
+                onOpenSchoolSync={onOpenSchoolSync}
                 t={t}
               />
             </div>

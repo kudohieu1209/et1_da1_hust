@@ -35,7 +35,6 @@ export default function Sidebar({
   onConversationAction,
   onOpenSettings,
   onLogout,
-  onOpenImport,
   language = 'vi'
 }) {
 
@@ -249,7 +248,7 @@ export default function Sidebar({
           aria-label={language === 'vi' ? 'Đóng thanh bên' : 'Close sidebar'}
         />
       )}
-      <aside 
+      <aside className="sidebar-theme"
         style={isMobile ? {
           position: 'fixed',
           top: 0,
@@ -266,7 +265,7 @@ export default function Sidebar({
           zIndex: 1000,
           transform: isOpen ? 'translateX(0)' : 'translateX(-100%)',
           transition: 'transform 0.32s var(--ease-apple)',
-          boxShadow: isOpen ? '0 0 50px rgba(0, 0, 0, 0.7)' : 'none',
+          boxShadow: isOpen ? 'var(--sidebar-drawer-shadow)' : 'none',
           paddingTop: 'env(safe-area-inset-top, 0px)',
           paddingBottom: 'env(safe-area-inset-bottom, 0px)'
         } : {
@@ -316,7 +315,7 @@ export default function Sidebar({
               letterSpacing: '-0.01em',
               lineHeight: 1
             }}>
-              HUST Advisor
+              AHUST
             </span>
           </button>
 
@@ -443,7 +442,7 @@ export default function Sidebar({
                 padding: '9px 14px',
                 borderRadius: 'var(--radius-full)',
                 border: 'none',
-                background: isNewChatActive ? 'rgba(213, 19, 42, 0.15)' : 'transparent',
+                background: isNewChatActive ? 'var(--workspace-selected-bg)' : 'transparent',
                 color: isNewChatActive ? 'var(--text-primary)' : 'var(--text-secondary)',
                 fontWeight: isNewChatActive ? '700' : '500',
                 fontSize: '0.84rem',
@@ -495,7 +494,7 @@ export default function Sidebar({
             padding: '0 8px 6px',
             letterSpacing: '0.05em'
           }}>
-            Công cụ học tập
+            {language === 'vi' ? 'Công cụ học tập' : 'Study tools'}
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
             {toolItems.map(item => {
@@ -513,7 +512,7 @@ export default function Sidebar({
                     padding: '8px 14px',
                     borderRadius: 'var(--radius-full)',
                     border: 'none',
-                    background: isActive ? 'rgba(213, 19, 42, 0.15)' : 'transparent',
+                    background: isActive ? 'var(--workspace-selected-bg)' : 'transparent',
                     color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
                     fontWeight: isActive ? '700' : '500',
                     fontSize: '0.84rem',
@@ -543,7 +542,7 @@ export default function Sidebar({
                   {item.badge && (
                     <span style={{ 
                       fontSize: '0.65rem', 
-                      background: 'rgba(213, 19, 42, 0.15)',
+                      background: 'var(--workspace-selected-bg)',
                       color: 'var(--brand-accent)',
                       padding: '2px 8px', 
                       borderRadius: 'var(--radius-full)',
@@ -607,7 +606,7 @@ export default function Sidebar({
                       justifyContent: 'space-between',
                       padding: '7px 14px',
                       borderRadius: 'var(--radius-full)',
-                      background: (isActive || isHovered || isMenuOpen) ? 'var(--sidebar-hover)' : 'transparent',
+                      background: isActive ? 'var(--workspace-selected-bg)' : (isHovered || isMenuOpen) ? 'var(--sidebar-hover)' : 'transparent',
                       color: (isActive || isHovered || isMenuOpen) ? 'var(--text-primary)' : 'var(--text-secondary)',
                       fontSize: '0.84rem',
                       cursor: isEditing ? 'default' : 'pointer',
@@ -701,19 +700,20 @@ export default function Sidebar({
                             flexShrink: 0
                           }}
                         >
-                          {/* 3-dots button on hover or when menu is open */}
-                          {(isHovered || isMenuOpen) && (
+                          {/* 3-dots button on hover, when menu is open, or on touch/mobile */}
+                          {(isHovered || isMenuOpen || isMobile) && (
                             <button
                               type="button"
                               onClick={(e) => handleOpenMenu(e, conversation.id)}
                               title={language === 'vi' ? 'Tùy chọn' : 'Options'}
+                              aria-label={language === 'vi' ? `Tùy chọn cho ${conversation.title}` : `Options for ${conversation.title}`}
                               style={{
-                                background: isMenuOpen ? 'rgba(0, 0, 0, 0.08)' : 'transparent',
+                                background: isMenuOpen ? 'var(--sidebar-hover)' : 'transparent',
                                 border: 'none',
                                 color: isMenuOpen ? 'var(--text-primary)' : 'var(--text-muted)',
                                 cursor: 'pointer',
-                                width: '26px',
-                                height: '26px',
+                                width: isMobile ? '34px' : '26px',
+                                height: isMobile ? '34px' : '26px',
                                 borderRadius: '50%',
                                 display: 'flex',
                                 alignItems: 'center',
@@ -766,13 +766,9 @@ export default function Sidebar({
           if (isMobile) setIsOpen(false);
           onLogout?.();
         }}
-        onImportTranscript={() => {
+        onOpenSettings={(tab) => {
           if (isMobile) setIsOpen(false);
-          onOpenImport?.();
-        }}
-        onOpenSettings={() => {
-          if (isMobile) setIsOpen(false);
-          onOpenSettings?.();
+          onOpenSettings?.(tab);
         }}
         language={language}
       />

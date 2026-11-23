@@ -6,6 +6,20 @@ credits. English course completion does not establish an exit qualification.
 from app.core.hust_rules import GRADE_TO_SCALE4, PASSING_GRADES
 
 
+def _requirement_key(group):
+    raw = str(group.get('source_group_code', '')).strip()
+    if raw in {'220', '230'}:
+        return raw
+    name = str(group.get('name', '')).lower()
+    if 'tự chọn' in name:
+        return None
+    if 'thể chất' in name:
+        return '220'
+    if 'quốc phòng' in name:
+        return '230'
+    return None
+
+
 def assess_non_credit_coursework(profile, curriculum):
     non_credit_ids = set(curriculum.get('non_credit_group_ids', []))
     course_map = {course['code']: course for course in curriculum.get('courses', [])}
@@ -17,7 +31,7 @@ def assess_non_credit_coursework(profile, curriculum):
             attempts.setdefault(code, []).append(grade)
     results = {}
     for group in curriculum.get('groups', []):
-        key = str(group.get('source_group_code', ''))
+        key = _requirement_key(group)
         if key not in {'220', '230'} or group['id'] not in non_credit_ids:
             continue
         codes = list(dict.fromkeys(group.get('course_codes', [])))
@@ -32,7 +46,8 @@ def assess_non_credit_coursework(profile, curriculum):
                             'letter_grade': grade, 'is_passed': grade in PASSING_GRADES})
         passed = sum(row['is_passed'] for row in records)
         results[key] = {'status': 'completed' if passed == len(codes) else 'incomplete' if attempts else 'unverified',
-                        'group_id': group['id'], 'source_group_code': key, 'name': group['name'],
+                        'group_id': group['id'], 'source_group_code': str(group.get('source_group_code', '')) or key,
+                        'name': group['name'],
                         'required_count': len(codes), 'passed_count': passed, 'records': records,
                         'missing_course_codes': [row['course_code'] for row in records if not row['is_passed']],
                         'source': 'coursework', 'note': 'Đối chiếu điểm chữ với các học phần trong nhóm CTĐT; ghi nhận hoàn thành học phần.'}

@@ -2,8 +2,10 @@ import React, { useRef, useEffect } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { buildMonthGrid, formatDateKey } from './calendar';
 
-const DAY_HEADERS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-const DAY_FULL_NAMES = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+const DAY_HEADERS_VI = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+const DAY_HEADERS_EN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const DAY_FULL_NAMES_VI = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+const DAY_FULL_NAMES_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 export default function MonthCalendar({
   displayedYear,
@@ -12,7 +14,11 @@ export default function MonthCalendar({
   onSelectDate,
   onChangeMonth,
   eventsMap = new Map(),
+  language = 'vi',
 }) {
+  const t = (vi, en) => (language === 'en' ? en : vi);
+  const dayHeaders = language === 'en' ? DAY_HEADERS_EN : DAY_HEADERS_VI;
+  const dayFullNames = language === 'en' ? DAY_FULL_NAMES_EN : DAY_FULL_NAMES_VI;
   const gridRef = useRef(null);
   const selectedKey = formatDateKey(selectedDate);
   const gridCells = buildMonthGrid(displayedYear, displayedMonth);
@@ -119,32 +125,32 @@ export default function MonthCalendar({
   }
 
   return (
-    <div className="schedule-calendar" aria-label="Lịch tháng">
+    <div className="schedule-calendar" aria-label={t('Lịch tháng', 'Monthly calendar')}>
       <div className="schedule-calendar__controls">
         <div className="schedule-calendar__nav">
           <button
             type="button"
             className="schedule-btn-nav"
             onClick={prevMonth}
-            aria-label="Tháng trước"
+            aria-label={t('Tháng trước', 'Previous month')}
           >
             <ChevronLeft size={18} />
           </button>
           <div className="schedule-calendar__selectors">
             <select
-              aria-label="Chọn tháng"
+              aria-label={t('Chọn tháng', 'Select month')}
               className="schedule-select"
               value={displayedMonth}
               onChange={(e) => onChangeMonth(displayedYear, Number(e.target.value))}
             >
               {Array.from({ length: 12 }, (_, i) => (
                 <option key={i} value={i}>
-                  Tháng {i + 1}
+                  {t(`Tháng ${i + 1}`, `Month ${i + 1}`)}
                 </option>
               ))}
             </select>
             <select
-              aria-label="Chọn năm"
+              aria-label={t('Chọn năm', 'Select year')}
               className="schedule-select"
               value={displayedYear}
               onChange={(e) => onChangeMonth(Number(e.target.value), displayedMonth)}
@@ -160,7 +166,7 @@ export default function MonthCalendar({
             type="button"
             className="schedule-btn-nav"
             onClick={nextMonth}
-            aria-label="Tháng sau"
+            aria-label={t('Tháng sau', 'Next month')}
           >
             <ChevronRight size={18} />
           </button>
@@ -170,13 +176,13 @@ export default function MonthCalendar({
           className="schedule-btn-today"
           onClick={goToday}
         >
-          Hôm nay
+          {t('Hôm nay', 'Today')}
         </button>
       </div>
 
-      <div className="schedule-grid" role="grid" aria-label="Lưới lịch tháng" ref={gridRef}>
+      <div className="schedule-grid" role="grid" aria-label={t('Lưới lịch tháng', 'Month grid')} ref={gridRef}>
         <div className="schedule-grid__header-row" role="row">
-          {DAY_HEADERS.map((header, idx) => (
+          {dayHeaders.map((header, idx) => (
             <div key={idx} className="schedule-grid__col-header" role="columnheader">
               {header}
             </div>
@@ -194,11 +200,11 @@ export default function MonthCalendar({
                 const classCount = events.filter((e) => e.type === 'class').length;
                 const examCount = events.filter((e) => e.type === 'exam').length;
 
-                const dayName = DAY_FULL_NAMES[cell.date.getDay()];
+                const dayName = dayFullNames[cell.date.getDay()];
                 const dayStr = `${String(cell.date.getDate()).padStart(2, '0')}/${String(cell.date.getMonth() + 1).padStart(2, '0')}/${cell.date.getFullYear()}`;
                 const labelParts = [`${dayName} ${dayStr}`];
-                if (classCount > 0) labelParts.push(`${classCount} lịch học`);
-                if (examCount > 0) labelParts.push(`${examCount} lịch thi`);
+                if (classCount > 0) labelParts.push(t(`${classCount} lịch học`, `${classCount} class(es)`));
+                if (examCount > 0) labelParts.push(t(`${examCount} lịch thi`, `${examCount} exam(s)`));
                 const ariaLabel = labelParts.join(', ');
 
                 let cellClass = 'schedule-day';

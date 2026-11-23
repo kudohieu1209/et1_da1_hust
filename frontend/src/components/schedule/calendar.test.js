@@ -12,6 +12,7 @@ import {
   parseExamDate,
   buildMonthGrid,
   eventsByDay,
+  mergeTimetableRecords,
   formatDateKey,
   parseLocalDate,
 } from './calendar.js';
@@ -74,13 +75,19 @@ test('parseWeeks handles expected formats and rejects invalid strings', () => {
   assert.equal(parseWeeks('tuần abc'), null);
 });
 
-test('parseClock handles valid time ranges and rejects invalid hours/minutes', () => {
+test('parseClock handles valid time ranges including CTT day prefix and rejects invalid hours/minutes', () => {
   assert.deepEqual(parseClock('12:30 - 14:55'), { start: '12:30', end: '14:55' });
   assert.deepEqual(parseClock('12h30-14h55'), { start: '12:30', end: '14:55' });
   assert.deepEqual(parseClock('1230-1455'), { start: '12:30', end: '14:55' });
+  assert.deepEqual(parseClock('Thứ 2,15h5 - 17h30'), { start: '15:05', end: '17:30' });
+  assert.deepEqual(parseClock('Thứ 3,9h20 - 11h20'), { start: '09:20', end: '11:20' });
+  assert.deepEqual(parseClock('Thứ 6,12h30 - 14h55'), { start: '12:30', end: '14:55' });
+  assert.deepEqual(parseClock('CN, 7h - 9h15'), { start: '07:00', end: '09:15' });
 
   assert.equal(parseClock('25:00-26:00'), null);
   assert.equal(parseClock('12:65-14:00'), null);
+  assert.equal(parseClock('Thứ 2,25h00 - 26h00'), null);
+  assert.equal(parseClock('12h65-14h00'), null);
   assert.equal(parseClock('random-text'), null);
   assert.equal(parseClock(''), null);
   assert.equal(parseClock(null), null);
@@ -208,4 +215,172 @@ test('timezone consistency across local midnight calculations', () => {
   assert.equal(weekInfo.week, 12);
   const back = dateOf(weekInfo.yearId, weekInfo.week, 6);
   assert.equal(formatDateKey(back), '2026-11-20');
+});
+
+test('mergeTimetableRecords deduplicates official and temporary CTT overlapping classes', () => {
+  const official = [
+    {
+      id: 'ctt-timetable-6',
+      course_code: 'PH3330',
+      course_name: 'Vật lý điện tử',
+      class_code: '173759',
+      room: 'D9-502',
+      day_of_week: 6,
+      start_period: null,
+      end_period: null,
+      time_str: 'Thứ 6,12h30 - 14h55',
+      weeks: '2-9,11-18',
+      lecturer: 'Đỗ Thị Ngọc Trâm',
+      is_temp: false,
+    },
+    {
+      id: 'ctt-timetable-1',
+      course_code: 'ET4010',
+      course_name: 'Đồ án thiết kế II',
+      class_code: '772642',
+      room: 'D8-703',
+      day_of_week: 2,
+      time_str: 'Thứ 2,15h5 - 17h30',
+      weeks: '2,3,4,5,6,7,8,9,11,12',
+      lecturer: 'Vũ Hồng Vinh',
+      is_temp: false,
+    },
+    {
+      id: 'ctt-timetable-5',
+      course_code: 'ET4010',
+      course_name: 'Đồ án thiết kế II',
+      class_code: '772642',
+      room: 'D8-703',
+      day_of_week: 5,
+      time_str: 'Thứ 5,15h5 - 17h30',
+      weeks: '2,3,4,5,6,7,8,9,11,12',
+      lecturer: 'Vũ Hồng Vinh',
+      is_temp: false,
+    },
+  ];
+  const temporary = [
+    {
+      id: 'ctt-temporary_timetable-11',
+      course_code: 'PH3330',
+      course_name: 'Vật lý điện tử',
+      class_code: '173759',
+      room: 'D9-502',
+      day_of_week: 6,
+      time_str: '12:30-14:55',
+      weeks: '2-9,11-18',
+      lecturer: '',
+      is_temp: true,
+    },
+    {
+      id: 'ctt-temporary_timetable-6',
+      course_code: 'ET4010',
+      course_name: 'Đồ án thiết kế II',
+      class_code: '772642',
+      room: 'D8-999', // temporary room differs from official room
+      day_of_week: 2,
+      time_str: '15:05-17:30',
+      weeks: '2-9,11-12', // range notation equivalent to comma list
+      lecturer: '',
+      is_temp: true,
+    },
+    {
+      id: 'ctt-temporary_timetable-extra',
+      course_code: 'ET4070',
+      course_name: 'Cơ sở truyền số liệu',
+      class_code: '772343',
+      room: 'C7-E324',
+      day_of_week: 3,
+      time_str: '09:20-11:20',
+      weeks: '6,11,15',
+      lecturer: '',
+      is_temp: true,
+    },
+    {
+      id: 'ctt-temporary_timetable-afternoon',
+      course_code: 'PH3330',
+      course_name: 'Vật lý điện tử',
+      class_code: '173759',
+      room: 'D9-502',
+      day_of_week: 6,
+      time_str: '15:05-17:30', // distinct time slot on same day -> keep
+      weeks: '2-9,11-18',
+      lecturer: '',
+      is_temp: true,
+    },
+    {
+      id: 'ctt-temporary_timetable-diffclass',
+      course_code: 'PH3330',
+      course_name: 'Vật lý điện tử',
+      class_code: '173760', // distinct class_code at same time -> keep
+      room: 'D9-505',
+      day_of_week: 6,
+      time_str: '12:30-14:55',
+      weeks: '2-9,11-18',
+      lecturer: '',
+      is_temp: true,
+    },
+  ];
+
+  const merged = mergeTimetableRecords(official, temporary);
+  assert.equal(merged.length, 6);
+
+  const phMain = merged.find((r) => r.class_code === '173759' && r.time_str.includes('12h30'));
+  assert.ok(phMain);
+  assert.equal(phMain.is_temp, false);
+  assert.equal(phMain.lecturer, 'Đỗ Thị Ngọc Trâm');
+
+  const etMon = merged.find((r) => r.class_code === '772642' && r.day_of_week === 2);
+  const etThu = merged.find((r) => r.class_code === '772642' && r.day_of_week === 5);
+  assert.ok(etMon && etThu);
+  assert.equal(etMon.room, 'D8-703'); // official room kept
+  assert.equal(etMon.is_temp, false);
+
+  const map = eventsByDay(merged, [], '2026-11-01', '2026-11-30');
+  const nov20 = map.get('2026-11-20'); // Week 12 Friday
+  assert.equal(nov20.filter((e) => e.record.class_code === '173759' && e.start === '12:30').length, 1);
+  assert.equal(nov20.find((e) => e.record.class_code === '173759' && e.start === '12:30').record.is_temp, false);
+  assert.equal(nov20.filter((e) => e.record.class_code === '173759' && e.start === '15:05').length, 1);
+  assert.equal(nov20.filter((e) => e.record.class_code === '173760').length, 1);
+});
+
+test('eventsByDay deduplicates per day for un-merged records and partial week overlaps', () => {
+  const official = {
+    course_code: 'PH3330',
+    course_name: 'Vật lý điện tử',
+    class_code: '173759',
+    room: 'D9-502',
+    day_of_week: 6,
+    time_str: 'Thứ 6,12h30 - 14h55',
+    weeks: '2-9',
+    lecturer: 'Đỗ Thị Ngọc Trâm',
+    is_temp: false,
+  };
+  const temporary = {
+    course_code: 'PH3330',
+    course_name: 'Vật lý điện tử',
+    class_code: '173759',
+    room: 'D9-502',
+    day_of_week: 6,
+    time_str: '12:30-14:55',
+    weeks: '2-18',
+    lecturer: '',
+    is_temp: true,
+  };
+
+  // Partial overlap: temp extends beyond official (2-9 vs 2-18)
+  const merged = mergeTimetableRecords([official], [temporary]);
+  assert.equal(merged.length, 2);
+
+  // Even when passed together (or directly un-merged), eventsByDay shows 1 event per day
+  const mapFromDirect = eventsByDay([temporary, official], [], '2026-09-01', '2026-12-31');
+  const week5Fri = mapFromDirect.get('2026-10-02'); // Week 5 Friday: overlap -> official wins
+  assert.equal(week5Fri.length, 1);
+  assert.equal(week5Fri[0].record.is_temp, false);
+  assert.equal(week5Fri[0].record.lecturer, 'Đỗ Thị Ngọc Trâm');
+  assert.equal(week5Fri[0].start, '12:30');
+  assert.equal(week5Fri[0].end, '14:55');
+
+  const week12Fri = mapFromDirect.get('2026-11-20'); // Week 12 Friday: only temporary covers week 12
+  assert.equal(week12Fri.length, 1);
+  assert.equal(week12Fri[0].record.is_temp, true);
 });

@@ -1,9 +1,10 @@
 import logging
 import re
+import unicodedata
 from typing import Any, Dict, List, Optional, Tuple
 import requests
-from bs4 import BeautifulSoup
-from app.core.hust_rules import GRADE_TO_SCALE4, PASSING_GRADES
+from bs4 import BeautifulSoup, Tag
+from app.core.hust_rules import GRADE_TO_SCALE4, PASSING_GRADES, normalize_semester, read_semester_heading
 
 logger = logging.getLogger(__name__)
 
@@ -21,6 +22,33 @@ DEFAULT_HEADERS = {
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
     "Accept-Language": "vi-VN,vi;q=0.9,en-US;q=0.8,en;q=0.7",
 }
+
+
+# So tên cột sau khi bỏ khoảng trắng vì DevExpress hay tách chữ bằng thẻ con.
+SEMESTER_HEADERS = frozenset({"họckỳ", "họckì", "kỳhọc", "kìhọc", "semester"})
+CODE_HEADERS = frozenset({"mãhp", "mãhọcphần", "mãmôn", "mãmônhọc", "mãmh", "coursecode", "courseid"})
+
+
+def _own_rows(table: Tag) -> List[Tag]:
+    return [row for row in table.find_all("tr") if row.find_parent("table") is table]
+
+
+def _rows_with_header(soup: BeautifulSoup, table: Tag) -> List[Tag]:
+    """Khi bảng có cuộn, DevExpress để tiêu đề ở *_DXHeaderTable riêng."""
+    table_id = table.get("id", "")
+    rows = _own_rows(table)
+    if not table_id.endswith("DXMainTable"):
+        return rows
+    header = soup.find("table", id=table_id.removesuffix("DXMainTable") + "DXHeaderTable")
+    return _own_rows(header) + rows if header else rows
+
+
+def _semester_column(cell_texts: List[str]) -> Optional[int]:
+    """Chỉ hàng có cả Học kỳ lẫn Mã HP là tiêu đề; "Học kỳ | 20221" là dòng nhóm."""
+    names = [re.sub(r"\s+", "", text).casefold() for text in cell_texts]
+    if not CODE_HEADERS.intersection(names):
+        return None
+    return next((idx for idx, name in enumerate(names) if name in SEMESTER_HEADERS), None)
 
 
 class CttDevExpressParser:
@@ -52,15 +80,23 @@ class CttDevExpressParser:
                 tables = soup.find_all("table")
 
         for table in tables:
-            rows = [row for row in table.find_all("tr") if row.find_parent("table") is table]
-            for row in rows:
-                row_classes = " ".join(row.get("class", []))
-                text_content = row.get_text(" ", strip=True)
+            sem_col_idx: Optional[int] = None
+            for row in _rows_with_header(soup, table):
+                text_content = unicodedata.normalize("NFC", row.get_text(" ", strip=True))
+                cells = row.find_all(["td", "th"], recursive=False)
+                cell_texts = [unicodedata.normalize("NFC", c.get_text(strip=True)) for c in cells]
+
+                # 0. Hàng tiêu đề cột
+                header_col = _semester_column(cell_texts)
+                if header_col is not None:
+                    sem_col_idx = header_col
+                    continue
 
                 # 1. Phát hiện hàng Group Header học kỳ (Ví dụ: "Học kỳ 2023.1", "Kỳ học 20231")
-                sem_match = re.search(r"(?:Học kỳ|Kỳ học|Học kì)\s*[:\-]?\s*(\d{4}[.\-_]?\d?)", text_content, re.IGNORECASE)
-                if sem_match:
-                    current_semester = sem_match.group(1).replace("-", ".").replace("_", ".")
+                is_heading, heading_semester = read_semester_heading(text_content)
+                if is_heading:
+                    current_semester = heading_semester or "Chưa rõ"
+                if heading_semester:
                     if current_semester not in semesters:
                         semesters[current_semester] = {
                             "semester": current_semester,
@@ -85,21 +121,24 @@ class CttDevExpressParser:
                             pass
 
                 # 3. Phát hiện hàng dữ liệu môn học (DevExpress data row)
-                cells = row.find_all(["td", "th"], recursive=False)
                 if len(cells) < 4:
                     continue
-
-                cell_texts = [c.get_text(strip=True) for c in cells]
 
                 # Tìm vị trí mã học phần (Định dạng HUST: 2-3 chữ cái + 4 số, VD: ET2030, IT3080)
                 code_idx = -1
                 for idx, txt in enumerate(cell_texts):
+                    if idx == sem_col_idx:
+                        continue
                     if re.match(r"^[A-Z]{2,3}\d{4}[A-Z]?$", txt.upper()):
                         code_idx = idx
                         break
 
                 if code_idx == -1:
                     continue
+
+                row_semester = current_semester
+                if sem_col_idx is not None and sem_col_idx < len(cell_texts):
+                    row_semester = normalize_semester(cell_texts[sem_col_idx]) or row_semester
 
                 code = cell_texts[code_idx].upper()
                 name = cell_texts[code_idx + 1] if code_idx + 1 < len(cell_texts) else ""
@@ -109,6 +148,8 @@ class CttDevExpressParser:
                 credits = None
                 credit_idx = -1
                 for idx in range(code_idx + 2, min(code_idx + 3, len(cell_texts))):
+                    if idx == sem_col_idx:
+                        continue
                     try:
                         val = float(cell_texts[idx].replace(",", "."))
                         if 0.0 <= val <= 30.0:
@@ -121,6 +162,8 @@ class CttDevExpressParser:
                 # Tìm điểm chữ (A+, A, B+, B, C+, C, D+, D, F)
                 letter_grade = ""
                 for idx in range(len(cell_texts) - 1, max(code_idx, len(cell_texts) - 6), -1):
+                    if idx == sem_col_idx:
+                        continue
                     txt = cell_texts[idx].upper()
                     if txt in GRADE_TO_SCALE4:
                         letter_grade = txt
@@ -131,6 +174,8 @@ class CttDevExpressParser:
                 final_grade: Optional[float] = None
                 numeric_candidates = []
                 for idx in range(credit_idx + 1 if credit_idx != -1 else code_idx + 2, len(cell_texts)):
+                    if idx == sem_col_idx:
+                        continue
                     txt = cell_texts[idx].replace(",", ".")
                     try:
                         num = float(txt)
@@ -152,7 +197,7 @@ class CttDevExpressParser:
                     "code": code,
                     "name": name,
                     "credits": credits,
-                    "semester": current_semester,
+                    "semester": row_semester,
                     "letter_grade": letter_grade,
                     "numeric_grade": numeric_scale4,
                     "midterm_grade": midterm_grade,
@@ -160,8 +205,15 @@ class CttDevExpressParser:
                     "is_passed": is_passed,
                 }
                 transcript.append(grade_item)
-                if current_semester in semesters:
-                    semesters[current_semester]["courses"].append(code)
+                if row_semester != "Chưa rõ":
+                    if row_semester not in semesters:
+                        semesters[row_semester] = {
+                            "semester": row_semester,
+                            "courses": [],
+                            "gpa": None,
+                            "cpa": None,
+                        }
+                    semesters[row_semester]["courses"].append(code)
 
         # Tính toán tổng hợp nếu bảng điểm không có sẵn
         passed_courses = [c for c in transcript if c["is_passed"]]

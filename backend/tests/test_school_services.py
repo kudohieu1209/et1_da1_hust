@@ -10,7 +10,7 @@ from app.auth.service import AuthService
 from app.auth.store import MongoAuthStore
 from app.core.hust_rules import assess_academic_warning
 from app.main import app
-from app.services.ctt_sections import completion, number, parse_section, parse_requirements, normalize_saved_section, parse_warning_level
+from app.services.ctt_sections import completion, merge_timetable_records, number, parse_section, parse_requirements, normalize_saved_section, parse_warning_level
 from app.services.data_loader import data_loader
 from app.services.exam_import import preview_exam_pdf
 from app.services.profile_repository import MongoProfileRepository
@@ -104,6 +104,19 @@ class SchoolSectionParserTests(unittest.TestCase):
         self.assertEqual(assess_non_credit_coursework(profile,curriculum)['220']['status'],'unverified')
         curriculum['groups'][0]['course_count_reported'] = 3
         self.assertNotIn('220',assess_non_credit_coursework(profile,curriculum))
+
+    def test_zero_credit_coursework_supports_et1_2023_khoi_group_codes(self):
+        from app.services.curriculum_repository import curriculum_repository
+
+        et1_2023 = curriculum_repository.get("ET1", "2023")
+        gdtc = next(g for g in et1_2023["groups"] if g["id"] in et1_2023["non_credit_group_ids"] and "thể chất" in g["name"].lower())
+        gdqp = next(g for g in et1_2023["groups"] if g["id"] in et1_2023["non_credit_group_ids"] and "quốc phòng" in g["name"].lower())
+        transcript = [{"code": c, "letter_grade": "B", "credits": 0} for c in (*gdtc["course_codes"], *gdqp["course_codes"])]
+        result = assess_non_credit_coursework({"transcript": transcript}, et1_2023)
+        self.assertEqual(result["220"]["status"], "completed")
+        self.assertEqual(result["230"]["status"], "completed")
+        self.assertEqual(result["220"]["source_group_code"], gdtc["source_group_code"])
+        self.assertEqual(result["230"]["source_group_code"], gdqp["source_group_code"])
 
     def test_actual_ctt_columns_and_saved_tables_are_normalized(self):
         html = table(['Điểm nghe', 'Điểm đọc', 'Điểm viết', 'Điểm nói', 'Điểm tổng'], [['100','150','80','90','420']])
@@ -397,6 +410,67 @@ class SchoolServiceApiTests(unittest.TestCase):
         self.assertNotIn('school_services', self.profiles.get('20231890'))
         invalid = {**record, 'exam_date': '2026-02-30'}
         self.assertEqual(self.client.post('/api/student/exams/import', json={'exams': [invalid]}).status_code, 422)
+
+    def test_timetable_merges_official_and_temporary_duplicates_across_formats(self):
+        official = [{
+            'id': 'ctt-timetable-1',
+            'course_code': 'ET4010',
+            'course_name': 'Đồ án thiết kế II',
+            'class_code': '772642',
+            'room': 'D8-703',
+            'day_of_week': 2,
+            'time_str': 'Thứ 2,15h5 - 17h30',
+            'weeks': '2,3,4,5,6,7,8,9,11,12',
+            'lecturer': 'Vũ Hồng Vinh',
+            'is_temp': False,
+        }]
+        overlapping_temp = {
+            'id': 'ctt-temporary_timetable-6',
+            'course_code': 'ET4010',
+            'course_name': 'Đồ án thiết kế II',
+            'class_code': '772642',
+            'room': 'D8-703',
+            'day_of_week': 2,
+            'time_str': '15:05-17:30',
+            'weeks': '2-9,11-12',
+            'lecturer': '',
+            'is_temp': True,
+        }
+        distinct_temp = {
+            'id': 'ctt-temporary_timetable-9',
+            'course_code': 'PH3330',
+            'course_name': 'Vật lý điện tử',
+            'class_code': '173759',
+            'room': 'D9-502',
+            'day_of_week': 6,
+            'time_str': '12:30-14:55',
+            'weeks': '2-9,11-18',
+            'lecturer': '',
+            'is_temp': True,
+        }
+
+        merged_same = merge_timetable_records(official, [overlapping_temp])
+        self.assertEqual(len(merged_same), 1)
+        self.assertFalse(merged_same[0]['is_temp'])
+        self.assertEqual(merged_same[0]['lecturer'], 'Vũ Hồng Vinh')
+
+        mine = self.profiles.get('20220001')
+        mine['school_services'] = {
+            'timetable': {'status': 'synced', 'parser_version': 2, 'records': official, 'tables': []},
+            'temporary_timetable': {'status': 'synced', 'parser_version': 2, 'records': [overlapping_temp], 'tables': []},
+        }
+        self.profiles.save('20220001', mine)
+        res_one = self.client.get('/api/student/timetable').json()
+        self.assertEqual(res_one['total_classes'], 1)
+        self.assertFalse(res_one['has_temp'])
+        self.assertEqual(res_one['items'][0]['lecturer'], 'Vũ Hồng Vinh')
+
+        mine['school_services']['temporary_timetable']['records'] = [overlapping_temp, distinct_temp]
+        self.profiles.save('20220001', mine)
+        res_two = self.client.get('/api/student/timetable').json()
+        self.assertEqual(res_two['total_classes'], 2)
+        self.assertTrue(res_two['has_temp'])
+        self.assertEqual({item['class_code'] for item in res_two['items']}, {'772642', '173759'})
 
 
 if __name__ == '__main__':
