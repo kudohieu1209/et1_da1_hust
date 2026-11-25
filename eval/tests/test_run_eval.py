@@ -87,5 +87,52 @@ class CompareReportsTests(unittest.TestCase):
         self.assertEqual([item["id"] for item in kept_after], ["a"])
 
 
+class EvalValidationAndScoringTests(unittest.TestCase):
+    def test_load_golden_set_rejects_unknown_intent(self):
+        import json
+        import tempfile
+        from golden_set import load_golden_set
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "bad.jsonl"
+            path.write_text(
+                json.dumps({"id": "x1", "category": "misc", "question": "test", "expected_intent": "BOGUS"}) + "\n",
+                encoding="utf-8",
+            )
+            with self.assertRaises(ValueError):
+                load_golden_set(path)
+
+    def test_evaluate_item_scores_empty_expected_codes_and_clears_non_rag_retrieval(self):
+        from run_eval import evaluate_item
+
+        class FakeStore:
+            def similarity_search(self, query, k=4):
+                return [{"text": "evidence hit", "metadata": {"file_name": "quy_che_dao_tao_2025_verified.md"}}]
+
+        class FakeBot:
+            def _detect_courses(self, q):
+                return ["HK2025"]
+
+            def process_message(self, q):
+                return {"intent": "DEGREE_AUDIT", "reply": "ok", "model_used": "deterministic-engine"}
+
+        res = evaluate_item(
+            {
+                "id": "t1",
+                "category": "tuition",
+                "question": "Học phí HK 2025?",
+                "expected_intent": "RAG_HUST_KNOWLEDGE",
+                "expected_codes": [],
+                "evidence": [{"file": "quy_che_dao_tao_2025_verified.md", "contains": "evidence hit"}],
+            },
+            FakeBot(),
+            FakeStore(),
+            k=4,
+        )
+        self.assertFalse(res["intent_ok"])
+        self.assertFalse(res["codes_ok"])
+        self.assertIsNone(res["rank"])
+
+
 if __name__ == "__main__":
     unittest.main()

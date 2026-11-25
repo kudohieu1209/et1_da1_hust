@@ -15,8 +15,32 @@ from app.services.ctt_sections import minimize_classmate_section
 _link_lock = threading.RLock()
 
 
+def _purge_unverified_local_state(auth_service, student_id: str) -> None:
+    """Remove unverified squatter state before transferring ownership to verified CTT."""
+    auth_service.store.delete_sessions_for(student_id)
+    database = getattr(getattr(auth_service.store, "_users", None), "database", None)
+    if database is not None:
+        conv_ids = [
+            doc["_id"]
+            for doc in database["conversations"].find({"student_id": student_id}, {"_id": 1})
+        ]
+        database["conversations"].delete_many({"student_id": student_id})
+        if conv_ids:
+            database["messages"].delete_many({"conversation_id": {"$in": conv_ids}})
+        database["student_memory"].delete_one({"_id": student_id})
+
+
+def _has_verified_ctt_link(profile: dict, student_id: str) -> bool:
+    """True when this MSSV was previously proven through a server-verified CTT sync."""
+    marker = profile.get("ctt_verified")
+    if isinstance(marker, dict) and marker.get("student_id") == student_id:
+        return True
+    return bool(profile.get("school_sync"))
+
+
 def complete_school_login(auth_service, snapshot: SchoolSnapshot, program_code: str,
-                          expected_student_id: str | None = None) -> tuple[str, dict]:
+                          expected_student_id: str | None = None,
+                          previous_token: str | None = None) -> tuple[str, dict]:
     student_id = snapshot.info.get("student_id", "")
     if not re.fullmatch(r"[0-9]{8}", student_id) or not snapshot.info.get("student_name"):
         raise SchoolPortalError("Chưa xác minh được danh tính sinh viên từ CTT.")
@@ -32,6 +56,23 @@ def complete_school_login(auth_service, snapshot: SchoolSnapshot, program_code: 
         existing = auth_service.profiles.get(key) if key else None
         if existing and existing.get("info", {}).get("student_id") != student_id:
             raise SchoolPortalError("MSSV của hồ sơ hiện có không khớp. Chưa thay đổi dữ liệu.")
+
+        # Chống Pre-Account Takeover: nếu chưa đăng nhập Advisor (expected_student_id=None)
+        # mà MSSV đã tồn tại dưới dạng tài khoản local tự đăng ký, thu hồi mật khẩu & phiên
+        # của bên đăng ký trước để họ không thể dùng mật khẩu cũ đọc dữ liệu CTT thật.
+        # Chủ tài khoản đã từng liên kết CTT khi đang đăng nhập Advisor (hoặc hồ sơ
+        # đã đồng bộ CTT trước khi có dấu này) đã chứng minh quyền sở hữu MSSV.
+        owner_verified = bool(existing and _has_verified_ctt_link(existing, student_id))
+        unverified_local_claim = bool(
+            user is not None
+            and user.get("auth_provider", "local") != "ctt"
+            and expected_student_id is None
+            and not owner_verified
+        )
+        if unverified_local_claim:
+            # Hồ sơ do bên đăng ký trước tạo chưa từng được CTT xác minh: bỏ.
+            existing = None
+
         profile = copy.deepcopy(existing) if existing else {"info": {}, "non_credit_status": {}}
         info = profile.setdefault("info", {})
         info.update({
@@ -44,11 +85,14 @@ def complete_school_login(auth_service, snapshot: SchoolSnapshot, program_code: 
         # Entry year comes from the school's class or verified student ID, never a made-up class.
         if not info.get("curriculum_version") and not re.search(r"\bK\d{2}\b", info.get("class_name", ""), re.I):
             info["curriculum_version"] = student_id[:4]
-        # Tự động nhận diện CTĐT từ tên lớp (ví dụ: Điện tử -> ET1, Cơ điện tử -> ME1)
-        detected_program = curriculum_repository.infer_program_code(info.get("class_name", ""))
-        entry_year = curriculum_repository._infer_version(info) or info.get("curriculum_version") or student_id[:4]
-        if detected_program and (detected_program, str(entry_year)) in curriculum_repository._curricula:
-            info["program_code"] = detected_program
+        # Chỉ tự nhận diện CTĐT khi sinh viên chưa chọn thủ công hoặc chưa có CTĐT trong hồ sơ.
+        if not info.get("program_manual") and not info.get("program_code"):
+            detected_program = curriculum_repository.infer_program_code(info.get("class_name", ""))
+            entry_year = curriculum_repository._infer_version(info) or info.get("curriculum_version") or student_id[:4]
+            if detected_program and (detected_program, str(entry_year)) in curriculum_repository._curricula:
+                info["program_code"] = detected_program
+            else:
+                info["program_code"] = program_code
         else:
             info.setdefault("program_code", program_code)
         curriculum = curriculum_repository.resolve_profile(profile)
@@ -63,6 +107,9 @@ def complete_school_login(auth_service, snapshot: SchoolSnapshot, program_code: 
             "semesters": copy.deepcopy(snapshot.semesters),
             "school_sync": {"source": "ctt-sis.hust.edu.vn", "synced_at": datetime.now(timezone.utc).isoformat(),
                             "course_count": len(snapshot.transcript)},
+            # Dấu xác minh riêng: không bị xóa khi sinh viên nhập tay bảng điểm
+            # (thao tác đó bỏ school_sync), và người dùng không tự sửa được.
+            "ctt_verified": {"student_id": student_id, "verified_at": datetime.now(timezone.utc).isoformat()},
         })
         saved_services = profile.setdefault("school_services", {})
         for kind, incoming in snapshot.services.items():
@@ -101,5 +148,8 @@ def complete_school_login(auth_service, snapshot: SchoolSnapshot, program_code: 
             if created_user:
                 auth_service.store.delete_user(student_id)
             raise
+        if unverified_local_claim:
+            auth_service.store.convert_to_ctt(student_id, hash_password(secrets.token_urlsafe(48)))
+            _purge_unverified_local_state(auth_service, student_id)
         auth_service.store.record_successful_login(student_id, auth_service.clock())
-        return auth_service._start_session(student_id), profile["school_sync"]
+        return auth_service._start_session(student_id, previous_token=previous_token), profile["school_sync"]

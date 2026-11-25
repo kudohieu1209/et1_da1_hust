@@ -4,7 +4,7 @@ import unicodedata
 from typing import Any, Dict, List, Optional, Tuple
 import requests
 from bs4 import BeautifulSoup, Tag
-from app.core.hust_rules import GRADE_TO_SCALE4, PASSING_GRADES, normalize_semester, read_semester_heading
+from app.core.hust_rules import GRADE_TO_SCALE4, PASSING_GRADES, best_attempts, cpa_from_attempts, normalize_semester, read_semester_heading
 
 logger = logging.getLogger(__name__)
 
@@ -141,7 +141,8 @@ class CttDevExpressParser:
                     row_semester = normalize_semester(cell_texts[sem_col_idx]) or row_semester
 
                 code = cell_texts[code_idx].upper()
-                name = cell_texts[code_idx + 1] if code_idx + 1 < len(cell_texts) else ""
+                raw_name = cell_texts[code_idx + 1] if code_idx + 1 < len(cell_texts) else ""
+                name = " ".join(re.sub(r"[\x00-\x1f\x7f]+", " ", raw_name).split())[:200] or code
 
                 # The credit cell follows the course name. Never mistake an exam
                 # score for credits when a course is non-credit or malformed.
@@ -219,9 +220,9 @@ class CttDevExpressParser:
         passed_courses = [c for c in transcript if c["is_passed"]]
         total_passed_credits = sum(c["credits"] or 0 for c in passed_courses)
 
-        calc_points = sum(c["numeric_grade"] * c["credits"] for c in transcript if (c["credits"] or 0) > 0)
-        calc_credits = sum(c["credits"] for c in transcript if (c["credits"] or 0) > 0)
-        cpa = round(calc_points / calc_credits, 2) if calc_credits > 0 else 0.0
+        graded = [c for c in transcript if c.get("letter_grade") in GRADE_TO_SCALE4]
+        best = best_attempts(graded)
+        cpa, _, _ = cpa_from_attempts(best)
 
         return {
             "transcript": transcript,

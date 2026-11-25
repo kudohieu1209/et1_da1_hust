@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from app.core.config import CORS_ORIGINS, FRONTEND_DIST_DIR, RAG_SYNC_ON_STARTUP, SESSION_COOKIE_NAME
+from app.core.config import COOKIE_SECURE, CORS_ORIGINS, FRONTEND_DIST_DIR, RAG_SYNC_ON_STARTUP, SESSION_COOKIE_NAME
 from app.api.router_auth import router as auth_router
 from app.api.router_school_auth import router as school_auth_router
 from app.services.school_portal import school_login_manager
@@ -17,6 +17,7 @@ from app.api.router_rag import router as rag_router
 from app.api.router_conversations import router as conversations_router
 from app.api.router_programs import router as programs_router
 from app.rag.rag_engine import rag_engine
+from app.services.mongo_client import close_mongo_client
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -35,6 +36,7 @@ async def lifespan(app: FastAPI):
         yield
     finally:
         school_login_manager.close()
+        close_mongo_client()
 
 app = FastAPI(
     title="HUST Course Advisor & Degree Audit Engine",
@@ -61,7 +63,7 @@ def is_allowed_origin(origin: str | None, request: Request | None = None) -> boo
                     and not parsed.path and not parsed.query and not parsed.fragment
                     and authority(parsed) == authority(urlsplit(str(request.base_url)))):
                 return True
-        if parsed.scheme in ("http", "https") and parsed.hostname in ("localhost", "127.0.0.1"):
+        if not COOKIE_SECURE and parsed.scheme in ("http", "https") and parsed.hostname in ("localhost", "127.0.0.1"):
             return True
     except Exception:
         pass
@@ -72,25 +74,40 @@ def is_allowed_origin(origin: str | None, request: Request | None = None) -> boo
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,
-    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
+    allow_origin_regex=None if COOKIE_SECURE else r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+_FORM_CONTENT_TYPES = ("application/x-www-form-urlencoded", "text/plain")
 
 
 @app.middleware("http")
 async def reject_cross_site_writes(request: Request, call_next):
     """Chống CSRF lớp thứ hai (ngoài SameSite=Lax): request ghi dữ liệu kèm
-    cookie phiên mà Origin không thuộc danh sách frontend thì bị từ chối."""
+    cookie phiên mà Origin/Referer không thuộc danh sách frontend thì bị từ chối."""
     if request.method in UNSAFE_METHODS and (
         SESSION_COOKIE_NAME in request.cookies or request.url.path.startswith("/api/auth/")
     ):
-        origin = request.headers.get("origin")
-        if origin and not is_allowed_origin(origin, request):
+        sec_fetch_site = (request.headers.get("sec-fetch-site") or "").strip().lower()
+        if sec_fetch_site == "cross-site":
             return JSONResponse(status_code=403, content={"detail": "Nguồn gửi yêu cầu không được phép."})
+        origin = request.headers.get("origin")
+        if origin:
+            if not is_allowed_origin(origin, request):
+                return JSONResponse(status_code=403, content={"detail": "Nguồn gửi yêu cầu không được phép."})
+        else:
+            referer = request.headers.get("referer")
+            if referer:
+                parsed_ref = urlsplit(referer)
+                ref_origin = f"{parsed_ref.scheme}://{parsed_ref.netloc}" if parsed_ref.scheme and parsed_ref.netloc else None
+                if ref_origin and not is_allowed_origin(ref_origin, request):
+                    return JSONResponse(status_code=403, content={"detail": "Nguồn gửi yêu cầu không được phép."})
+            content_type = (request.headers.get("content-type") or "").split(";", 1)[0].strip().lower()
+            if content_type in _FORM_CONTENT_TYPES:
+                return JSONResponse(status_code=403, content={"detail": "Nguồn gửi yêu cầu không được phép."})
     return await call_next(request)
 
 

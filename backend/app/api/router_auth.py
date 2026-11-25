@@ -108,9 +108,10 @@ async def register(payload: RegisterRequest, request: Request, response: Respons
 @router.post("/login")
 async def login(payload: LoginRequest, request: Request, response: Response):
     client_ip = request.client.host if request.client else "unknown"
+    previous_token = request.cookies.get(SESSION_COOKIE_NAME)
     try:
         token = await run_in_threadpool(
-            runtime.auth_service.login, payload.student_id, payload.password, client_ip
+            runtime.auth_service.login, payload.student_id, payload.password, client_ip, previous_token
         )
     except InvalidCredentialsError as exc:
         raise HTTPException(status_code=401, detail=str(exc)) from exc

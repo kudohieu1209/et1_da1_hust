@@ -384,3 +384,29 @@ test('eventsByDay deduplicates per day for un-merged records and partial week ov
   assert.equal(week12Fri.length, 1);
   assert.equal(week12Fri[0].record.is_temp, true);
 });
+
+test('eventsByDay targets a single academic year and sorts unpadded exam times', () => {
+  const rec = {
+    course_code: 'ET3220',
+    course_name: 'Điện tử số',
+    class_code: '123456',
+    room: 'D8-101',
+    day_of_week: 2,
+    time_str: '08:25-10:05',
+    weeks: '2',
+    semester: '2026.1',
+  };
+  const exams = [
+    { course_code: 'ET3220', course_name: 'Điện tử số', exam_date: '2026-11-10', exam_time: '13:30', room: 'D3' },
+    { course_code: 'ET3230', course_name: 'Tương tự I', exam_date: '2026-11-10', exam_time: '9:30', room: 'D5' },
+  ];
+  // Span covers both 2026-2027 and 2027-2028; 2026.1 record must not duplicate into 2027-2028.
+  const map = eventsByDay([rec], exams, '2026-08-31', '2027-12-31');
+  assert.equal(map.get('2026-09-07')?.length, 1);
+  assert.equal(map.get('2027-08-30'), undefined);
+
+  const dayExams = map.get('2026-11-10');
+  assert.equal(dayExams.length, 2);
+  assert.deepEqual(dayExams.map((e) => e.record.course_code), ['ET3230', 'ET3220']);
+  assert.equal(dayExams[0].sortKey, '09:30');
+});

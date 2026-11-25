@@ -68,6 +68,15 @@ def preferred_document_types(query: str) -> set:
     if "tuition_support_regulation" in types:
         # "miễn giảm học phí" is about exemptions, not the fee schedule.
         types.discard("tuition_decision")
+    if re.search(r"\b(?:rút\s+học\s+phần|rút\s+bớt|rút\s+môn)\b", lowered) and re.search(
+        r"\b(?:học\s+phí|hoàn|đóng|nộp|tiền|điểm\s+w|quy\s+chế)\b", lowered
+    ):
+        # Withdrawal fee rules (e.g. 50% within 7 weeks) live in Quy chế đào tạo Điều 9.
+        types.discard("tuition_decision")
+        types.discard("academic_calendar")
+        types.add("academic_regulation")
+    elif "tuition_decision" in types and re.search(r"\b(?:học\s+lại|lớp\s+rút\s+gọn|đình\s+chỉ|muộn)\b", lowered):
+        types.add("academic_regulation")
     if re.search(r"\bhọc bổng\b", lowered):
         # The handbook summarises every scholarship and governs KKHT, the one
         # meant when none is named; dedicated rules hold the named ones.
@@ -112,8 +121,11 @@ def heading_intent_boost(query: str, metadata: Dict[str, Any]) -> float:
 class VectorStoreManager:
     vector_search = RAG_VECTOR_SEARCH
     _bm25_rows = None
+    _hybrid_rows = None
     _bm25_cache = None  # (chữ ký kho, chỉ mục): gán một lần để không bao giờ lệch nhau
+    _cached_stats = None
     _sync_lock = threading.RLock()
+    _UUID_DIR_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
     @property
     def mode(self) -> str:
@@ -126,7 +138,9 @@ class VectorStoreManager:
         self.client = None
         self.collection = None
         self._bm25_rows = None
+        self._hybrid_rows = None
         self._bm25_cache = None
+        self._cached_stats = None
         self._sync_lock = threading.RLock()
         if self.vector_search == "on":
             self._init_client()
@@ -138,6 +152,26 @@ class VectorStoreManager:
             (row["id"], row["text"], row["metadata"].get("title", ""), row["metadata"].get("source", ""))
             for row in rows
         ))
+
+    def _cleanup_orphan_segments(self) -> None:
+        db_path = self.persist_dir / "chroma.sqlite3"
+        if not db_path.exists():
+            return
+        try:
+            import contextlib
+            import shutil
+            import sqlite3
+            with contextlib.closing(sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)) as conn:
+                rows = conn.execute("SELECT id FROM segments").fetchall()
+            active_ids = {str(row[0]).lower() for row in rows if row and row[0]}
+            if not active_ids:
+                return
+            for child in self.persist_dir.iterdir():
+                if child.is_dir() and self._UUID_DIR_RE.fullmatch(child.name.lower()):
+                    if child.name.lower() not in active_ids:
+                        shutil.rmtree(child, ignore_errors=True)
+        except Exception:
+            pass
 
     def _init_client(self):
         if self.vector_search == "off":
@@ -201,6 +235,7 @@ class VectorStoreManager:
         Tự động nạp các chunks mới hoặc cập nhật khi có thay đổi.
         """
         with self._sync_lock:
+            self._cached_stats = None
             if self.vector_search == "off":
                 # Precompute BM25 bags/IDF once on sync so queries avoid re-tokenizing the corpus.
                 rows = self._chunk_rows(document_loader.load_all_chunks())
@@ -219,6 +254,7 @@ class VectorStoreManager:
             if not chunks:
                 self._manifest_path.unlink(missing_ok=True)
                 self._bm25_cache = None
+                self._hybrid_rows = None
                 if self.collection:
                     existing_ids = self.collection.get(include=[]).get("ids", [])
                     if existing_ids:
@@ -232,6 +268,9 @@ class VectorStoreManager:
             manifest = self._corpus_manifest(ids, documents, metadatas)
             current_count = self.collection.count() if self.collection else 0
             if not force and current_count == len(ids) and self._read_manifest() == manifest:
+                self._hybrid_rows = (id(self.collection), len(rows), list(rows))
+                self._bm25_cache = (self._rows_signature(rows),
+                                    prepare_bm25_index([lexical_text(row) for row in rows]))
                 print(f"[VectorStoreManager] Index khớp, bỏ qua đồng bộ: {current_count} chunks.")
                 return {"status": "skipped", "synced_chunks": 0, "total_chunks": current_count}
 
@@ -239,6 +278,7 @@ class VectorStoreManager:
             # an old manifest that could incorrectly approve the index later.
             self._manifest_path.unlink(missing_ok=True)
             self._bm25_cache = None
+            self._hybrid_rows = None
             if force and self.client:
                 self.client.delete_collection(self.collection_name)
                 self.collection = self.client.get_or_create_collection(
@@ -268,6 +308,11 @@ class VectorStoreManager:
             new_total = self.collection.count()
             if new_total != len(ids):
                 raise RuntimeError("Vector index count differs from approved corpus")
+            if force:
+                self._cleanup_orphan_segments()
+            self._hybrid_rows = (id(self.collection), len(rows), list(rows))
+            self._bm25_cache = (self._rows_signature(rows),
+                                prepare_bm25_index([lexical_text(row) for row in rows]))
             self._write_manifest(manifest)
             print(f"[VectorStoreManager] Đồng bộ thành công {len(ids)} chunks vào ChromaDB. Tổng hiện có: {new_total}")
 
@@ -316,55 +361,65 @@ class VectorStoreManager:
         """Combine BM25 scores and vector ranks within the requested academic scope."""
         if k <= 0:
             return []
-        if self.vector_search == "off":
-            if self._bm25_rows is None:
-                self.sync_documents()
+        with self._sync_lock:
+            if self.vector_search == "off":
+                if self._bm25_rows is None:
+                    self.sync_documents()
+                source_rows = self._bm25_rows or []
+                collection_ref = None
+            else:
+                if not self.collection or self.collection.count() == 0:
+                    self.sync_documents()
+                if not self.collection:
+                    return []
+                collection_ref = self.collection
+                count = collection_ref.count()
+                cached = self._hybrid_rows
+                if cached is not None and cached[0] == id(collection_ref) and cached[1] == count:
+                    source_rows = cached[2]
+                else:
+                    corpus = collection_ref.get(include=["documents", "metadatas"])
+                    source_rows = [
+                        {"id": identifier, "text": document, "metadata": metadata or {}}
+                        for identifier, document, metadata in zip(corpus["ids"], corpus["documents"], corpus["metadatas"])
+                    ]
+                    self._hybrid_rows = (id(collection_ref), len(source_rows), source_rows)
             # Ranking annotates rows: keep the cached corpus unchanged.
-            rows = [dict(row) for row in self._bm25_rows]
-        else:
-            if not self.collection or self.collection.count() == 0:
-                self.sync_documents()
-            if not self.collection:
-                return []
-            corpus = self.collection.get(include=["documents", "metadatas"])
-            rows = [
-                {"id": identifier, "text": document, "metadata": metadata or {}}
-                for identifier, document, metadata in zip(corpus["ids"], corpus["documents"], corpus["metadatas"])
-            ]
+            rows = [dict(row) for row in source_rows]
 
-        search_query = query.replace("cảnh cáo học tập", "cảnh báo học tập")
-        # The active supported curricula are bachelor's programmes. Explicit
-        # graduate-level questions and article numbers override that default.
-        requested_level = next((level for term, level in (
-            ("thạc sĩ", "master"), ("tiến sĩ", "doctorate"), ("nghiên cứu sinh", "doctorate"),
-            ("kỹ sư", "engineer"), ("sau đại học", "postgraduate"),
-            ("vừa làm vừa học", "continuing"), ("đào tạo thường xuyên", "continuing"),
-        ) if term in query.lower()), "undergraduate")
-        allowed_levels = {"general", requested_level}
-        if requested_level in {"master", "doctorate"}:
-            allowed_levels.add("postgraduate")
-        search_query = re.sub("cử nhân", "đại học", search_query, flags=re.I)
-        if "học bổng" in search_query.lower():
-            search_query = re.sub(r"loại A\b", "loại xuất sắc", search_query, flags=re.I)
-            search_query = re.sub(r"loại B\b", "loại giỏi", search_query, flags=re.I)
-            search_query = re.sub(r"loại C\b", "loại khá", search_query, flags=re.I)
-        if not rows:
-            return []
-        signature = self._rows_signature(rows)
-        cache = self._bm25_cache
-        if cache is None or cache[0] != signature:
-            cache = (signature, prepare_bm25_index([lexical_text(row) for row in rows]))
-            self._bm25_cache = cache
-        lexical = bm25_scores(search_query, [], index=cache[1])
-        lexical_order = sorted(range(len(rows)), key=lambda index: lexical[index], reverse=True)
-        lexical_ranks = {rows[index]["id"]: rank for rank, index in enumerate(lexical_order, 1) if lexical[index] > 0}
-        semantic_ranks = {}
-        if self.vector_search == "on":
-            try:
-                semantic = self.collection.query(query_texts=[search_query], n_results=min(k * 4, len(rows)))
-                semantic_ranks = {identifier: rank for rank, identifier in enumerate(semantic["ids"][0], 1)}
-            except Exception as exc:
-                print(f"[VectorStoreManager] Vector search unavailable; using BM25: {type(exc).__name__}")
+            search_query = query.replace("cảnh cáo học tập", "cảnh báo học tập")
+            # The active supported curricula are bachelor's programmes. Explicit
+            # graduate-level questions and article numbers override that default.
+            requested_level = next((level for term, level in (
+                ("thạc sĩ", "master"), ("tiến sĩ", "doctorate"), ("nghiên cứu sinh", "doctorate"),
+                ("kỹ sư", "engineer"), ("sau đại học", "postgraduate"),
+                ("vừa làm vừa học", "continuing"), ("đào tạo thường xuyên", "continuing"),
+            ) if term in query.lower()), "undergraduate")
+            allowed_levels = {"general", requested_level}
+            if requested_level in {"master", "doctorate"}:
+                allowed_levels.add("postgraduate")
+            search_query = re.sub("cử nhân", "đại học", search_query, flags=re.I)
+            if "học bổng" in search_query.lower():
+                search_query = re.sub(r"loại A\b", "loại xuất sắc", search_query, flags=re.I)
+                search_query = re.sub(r"loại B\b", "loại giỏi", search_query, flags=re.I)
+                search_query = re.sub(r"loại C\b", "loại khá", search_query, flags=re.I)
+            if not rows:
+                return []
+            signature = self._rows_signature(rows)
+            cache = self._bm25_cache
+            if cache is None or cache[0] != signature:
+                cache = (signature, prepare_bm25_index([lexical_text(row) for row in rows]))
+                self._bm25_cache = cache
+            lexical = bm25_scores(search_query, [], index=cache[1])
+            lexical_order = sorted(range(len(rows)), key=lambda index: lexical[index], reverse=True)
+            lexical_ranks = {rows[index]["id"]: rank for rank, index in enumerate(lexical_order, 1) if lexical[index] > 0}
+            semantic_ranks = {}
+            if self.vector_search == "on" and collection_ref is not None:
+                try:
+                    semantic = collection_ref.query(query_texts=[search_query], n_results=min(k * 4, len(rows)))
+                    semantic_ranks = {identifier: rank for rank, identifier in enumerate(semantic["ids"][0], 1)}
+                except Exception as exc:
+                    print(f"[VectorStoreManager] Vector search unavailable; using BM25: {type(exc).__name__}")
         years = set(re.findall(r"\b20\d{2}\b", query))
         codes = set(re.findall(r"\b[A-Z]{2,3}\d{4}[A-Z]?\b", query.upper()))
         articles = set(re.findall(r"điều\s+(\d+)\b", query.lower()))
@@ -378,7 +433,7 @@ class VectorStoreManager:
         ranked = []
         for index, row in enumerate(rows):
             identifier = row["id"]
-            if identifier not in lexical_ranks:
+            if identifier not in lexical_ranks and identifier not in semantic_ranks:
                 continue
             metadata = row["metadata"]
             article_number = re.search(r"Điều\s+(\d+)\b", metadata.get("article", ""))
@@ -458,45 +513,56 @@ class VectorStoreManager:
         giao diện vẫn hiển thị được trạng thái mô hình. Không trả đường dẫn
         thư mục vì endpoint này công khai.
         """
-        if self.vector_search == "off":
-            if self._bm25_rows is None:
-                self.sync_documents()
-            return {"mode": self.mode, "collection_name": self.collection_name,
-                    "total_chunks": len(self._bm25_rows),
-                    "indexed_sources": sorted({row["metadata"]["source"] for row in self._bm25_rows})}
+        with self._sync_lock:
+            if self.vector_search == "off":
+                if self._bm25_rows is None:
+                    self.sync_documents()
+                return {"mode": self.mode, "collection_name": self.collection_name,
+                        "total_chunks": len(self._bm25_rows),
+                        "indexed_sources": sorted({row["metadata"]["source"] for row in self._bm25_rows})}
 
-        try:
-            if not self.collection:
-                self._init_client()
-            count = self.collection.count() if self.collection else 0
-        except Exception:
-            self._init_client()
             try:
+                if not self.collection:
+                    self._init_client()
                 count = self.collection.count() if self.collection else 0
-            except Exception as exc:
-                print(f"[VectorStoreManager] Không đọc được chỉ mục: {exc}")
-                return {
-                    "mode": self.mode,
-                    "collection_name": self.collection_name,
-                    "total_chunks": 0,
-                    "indexed_sources": [],
-                    "error": "index_unavailable",
-                }
-
-        sources = []
-        if self.collection and count > 0:
-            try:
-                sample = self.collection.get(include=["metadatas"])
-                if sample and "metadatas" in sample:
-                    sources = list(set([m.get("source", "") for m in sample["metadatas"] if m]))
             except Exception:
-                pass
+                self._init_client()
+                try:
+                    count = self.collection.count() if self.collection else 0
+                except Exception as exc:
+                    print(f"[VectorStoreManager] Không đọc được chỉ mục: {exc}")
+                    return {
+                        "mode": self.mode,
+                        "collection_name": self.collection_name,
+                        "total_chunks": 0,
+                        "indexed_sources": [],
+                        "error": "index_unavailable",
+                    }
 
-        return {
-            "mode": self.mode,
-            "collection_name": self.collection_name,
-            "total_chunks": count,
-            "indexed_sources": sorted(sources),
-        }
+            cached = self._cached_stats
+            if cached is not None and cached[0] == (self.mode, count):
+                return dict(cached[1])
+
+            sources = []
+            if self.collection and count > 0:
+                hybrid_cached = self._hybrid_rows
+                if hybrid_cached is not None and hybrid_cached[0] == id(self.collection) and hybrid_cached[1] == count:
+                    sources = list({row["metadata"].get("source", "") for row in hybrid_cached[2] if row.get("metadata")})
+                else:
+                    try:
+                        sample = self.collection.get(include=["metadatas"])
+                        if sample and "metadatas" in sample:
+                            sources = list({m.get("source", "") for m in sample["metadatas"] if m})
+                    except Exception:
+                        pass
+
+            stats = {
+                "mode": self.mode,
+                "collection_name": self.collection_name,
+                "total_chunks": count,
+                "indexed_sources": sorted(sources),
+            }
+            self._cached_stats = ((self.mode, count), stats)
+            return dict(stats)
 
 vector_store = VectorStoreManager()

@@ -78,6 +78,8 @@ export default function App() {
   const [settingsHistoryOwner] = useState(() => crypto.randomUUID());
   const closingSettings = useRef(false);
   const removedConversationIds = useRef(new Set());
+  const sessionEpochRef = useRef(0);
+  const fetchAbortRef = useRef(null);
 
   // Conversation menu, pinning and archive state
   const [isChatMenuOpen, setIsChatMenuOpen] = useState(false);
@@ -104,7 +106,10 @@ export default function App() {
     toastTimerRef.current = setTimeout(() => setToastMessage(null), 2500);
   }, []);
 
-  useEffect(() => () => clearTimeout(toastTimerRef.current), []);
+  useEffect(() => () => {
+    clearTimeout(toastTimerRef.current);
+    fetchAbortRef.current?.abort();
+  }, []);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -121,10 +126,6 @@ export default function App() {
   }, [isChatMenuOpen]);
 
   useEffect(() => {
-    checkSession();
-  }, []);
-
-  useEffect(() => {
     let wasMobile = window.innerWidth <= 768;
     const handleResize = () => {
       const mobile = window.innerWidth <= 768;
@@ -136,13 +137,6 @@ export default function App() {
     };
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
-  // Bất kỳ API nào trả 401 (phiên hết hạn/bị thu hồi) thì quay về màn đăng nhập.
-  useEffect(() => {
-    const handleUnauthorized = () => resetSession('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
-    window.addEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
-    return () => window.removeEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
   }, []);
 
   // Xử lý nút Back của Android: đóng ngăn kéo/menu/modal/cài đặt hoặc quay về Chat trước khi thoát app
@@ -240,47 +234,44 @@ export default function App() {
     localStorage.setItem('hust_advisor_lang', language);
   }, [language]);
 
-  const fetchInitialData = async () => {
+  const languageRef = useRef(language);
+  languageRef.current = language;
+
+  const fetchInitialData = useCallback(async (epoch = sessionEpochRef.current) => {
+    fetchAbortRef.current?.abort();
+    const controller = new AbortController();
+    fetchAbortRef.current = controller;
     try {
       const [resProfile, resAudit] = await Promise.all([
-        apiFetch(apiUrl('/api/student/profile')),
-        apiFetch(apiUrl('/api/student/audit'))
+        apiFetch(apiUrl('/api/student/profile'), { signal: controller.signal }),
+        apiFetch(apiUrl('/api/student/audit'), { signal: controller.signal })
       ]);
+      if (controller.signal.aborted || epoch !== sessionEpochRef.current) return null;
 
       let profile = null;
       if (resProfile.ok) {
         profile = await resProfile.json();
+        if (controller.signal.aborted || epoch !== sessionEpochRef.current) return null;
         setStudentProfile(profile);
       }
       if (resAudit.ok) {
         const audit = await resAudit.json();
+        if (controller.signal.aborted || epoch !== sessionEpochRef.current) return null;
         setAuditData(audit);
       }
       return profile;
     } catch (err) {
+      if (err.name === 'AbortError') return null;
       console.error('Lỗi kết nối Backend:', err);
       return null;
     }
-  };
-
-  const checkSession = async () => {
-    try {
-      const res = await apiFetch(apiUrl('/api/auth/me'));
-      if (!res.ok) {
-        setAccount(null);
-        return;
-      }
-      setAccount(await res.json());
-      fetchInitialData();
-    } catch (err) {
-      console.error('Lỗi kết nối Backend:', err);
-      setAuthNotice(language === 'vi' ? 'Không thể kết nối tới máy chủ' : 'Cannot connect to server');
-      setAccount(null);
-    }
-  };
+  }, []);
 
   // Xóa mọi dữ liệu của người vừa đăng xuất để người sau không thấy.
-  const resetSession = (notice = null) => {
+  const resetSession = useCallback((notice = null) => {
+    sessionEpochRef.current += 1;
+    fetchAbortRef.current?.abort();
+    pendingLinkedConversationId.current = null;
     setAccount(null);
     setAuthNotice(notice);
     setStudentProfile(null);
@@ -291,14 +282,52 @@ export default function App() {
     setIsChatPinned(false);
     setActiveTab('chat');
     setSettingsSection(null);
-    window.history.replaceState({}, '', urlWithSettings(window.location.href, null));
+    window.history.replaceState(
+      {},
+      '',
+      urlWithSettings(urlWithConversationId(window.location.href, null), null),
+    );
     setChatKey(prev => prev + 1);
-  };
+  }, []);
+
+  const checkSession = useCallback(async () => {
+    const epoch = sessionEpochRef.current;
+    try {
+      const res = await apiFetch(apiUrl('/api/auth/me'));
+      if (epoch !== sessionEpochRef.current) return;
+      if (!res.ok) {
+        setAccount(null);
+        return;
+      }
+      const userAccount = await res.json();
+      if (epoch !== sessionEpochRef.current) return;
+      setAccount(userAccount);
+      fetchInitialData(epoch);
+    } catch (err) {
+      if (epoch !== sessionEpochRef.current) return;
+      console.error('Lỗi kết nối Backend:', err);
+      setAuthNotice(languageRef.current === 'vi' ? 'Không thể kết nối tới máy chủ' : 'Cannot connect to server');
+      setAccount(null);
+    }
+  }, [fetchInitialData]);
+
+  useEffect(() => {
+    checkSession();
+  }, [checkSession]);
+
+  // Bất kỳ API nào trả 401 (phiên hết hạn/bị thu hồi) thì quay về màn đăng nhập.
+  useEffect(() => {
+    const handleUnauthorized = () => resetSession('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+    window.addEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
+    return () => window.removeEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
+  }, [resetSession]);
 
   const handleAuthenticated = async (accountData) => {
+    const epoch = sessionEpochRef.current;
     setAccount(accountData);
     setAuthNotice(null);
-    const profile = await fetchInitialData();
+    const profile = await fetchInitialData(epoch);
+    if (epoch !== sessionEpochRef.current) return;
     // Tài khoản mới chưa có bảng điểm: mở mục Kết nối CTT trong Cài đặt.
     if (profile && !(profile.transcript || []).length) {
       handleOpenSettings('school');
@@ -322,10 +351,13 @@ export default function App() {
 
   const refreshConversations = async (studentId = studentProfile?.info?.student_id) => {
     if (!studentId) return;
+    const epoch = sessionEpochRef.current;
     try {
       const res = await apiFetch(apiUrl('/api/conversations'));
+      if (epoch !== sessionEpochRef.current) return;
       if (res.ok) {
         const data = await res.json();
+        if (epoch !== sessionEpochRef.current) return;
         const nextConversations = data.conversations || [];
         setConversations(nextConversations);
 

@@ -2,6 +2,7 @@ export const TARGET_GRADES = ['C', 'C+', 'B', 'B+', 'A'];
 export const NEW_COURSE_GRADES = ['D', 'D+', 'C', 'C+', 'B', 'B+', 'A'];
 
 export const SCALE4 = {
+  'A+': 4.0,
   A: 4.0,
   'B+': 3.5,
   B: 3.0,
@@ -20,7 +21,7 @@ export function pointGain(course, grade) {
 
 export function courseGain(course, grade, base) {
   const denominator = typeof base === 'number' ? base : (base?.credits || 0);
-  if (denominator <= 0 || !SCALE4[grade]) return 0;
+  if (denominator <= 0 || SCALE4[grade] == null) return 0;
   return pointGain(course, grade) / denominator;
 }
 
@@ -79,7 +80,7 @@ export function simulate(base, candidates = [], targets = {}, upcoming = [], upc
 
   for (const course of (upcoming || [])) {
     const grade = upcomingGrades?.[course.code];
-    if (!grade || !SCALE4[grade]) continue;
+    if (!grade || SCALE4[grade] == null) continue;
     const cr = course.credits ?? course.custom_credits;
     if (cr == null || cr <= 0) continue;
     newPoints += SCALE4[grade] * cr;
@@ -186,18 +187,19 @@ export function planForTarget({
 
   if (P + requiredFPoints + 1e-9 < targetCpa * D) {
     const neededFromOptional = targetCpa * D - P - requiredFPoints;
-    const budget = optional.reduce((total, course) => total + Math.ceil(course.credits), 0);
+    const toHalfUnits = cr => Math.max(1, Math.round(Number(cr || 0) * 2));
+    const budget = optional.reduce((total, course) => total + toHalfUnits(course.credits), 0);
     const dp = Array(budget + 1).fill(null);
     dp[0] = { points: 0, courses: [] };
     for (const course of optional) {
-      const cost = Math.ceil(course.credits);
+      const cost = toHalfUnits(course.credits);
       const gain = pointGain(course, assumedGrade);
-      for (let cr = budget; cr >= cost; cr -= 1) {
-        const previous = dp[cr - cost];
+      for (let units = budget; units >= cost; units -= 1) {
+        const previous = dp[units - cost];
         if (!previous) continue;
         const pts = previous.points + gain;
-        if (!dp[cr] || pts > dp[cr].points) {
-          dp[cr] = { points: pts, courses: [...previous.courses, course] };
+        if (!dp[units] || pts > dp[units].points) {
+          dp[units] = { points: pts, courses: [...previous.courses, course] };
         }
       }
     }

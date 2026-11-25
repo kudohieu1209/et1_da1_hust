@@ -7,7 +7,6 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.net.http.SslError;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Message;
 import android.text.TextUtils;
@@ -16,6 +15,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.SslErrorHandler;
 import android.webkit.WebChromeClient;
@@ -59,6 +59,7 @@ public class CttLoginActivity extends AppCompatActivity {
         "})()";
 
     private WebView mWebView;
+    private WebView mPopupWebView;
     private ProgressBar mProgressBar;
     private TextView mSubtitleView;
     private String mUserAgent = "";
@@ -68,6 +69,7 @@ public class CttLoginActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
 
         int nightMode = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
         boolean isDark = (nightMode == Configuration.UI_MODE_NIGHT_YES);
@@ -258,15 +260,17 @@ public class CttLoginActivity extends AppCompatActivity {
                 if (resultMsg == null || !(resultMsg.obj instanceof WebView.WebViewTransport)) {
                     return false;
                 }
+                destroyPopupWebView();
                 WebView popupWebView = new WebView(CttLoginActivity.this);
+                mPopupWebView = popupWebView;
                 popupWebView.setWebViewClient(new WebViewClient() {
                     @Override
                     public boolean shouldOverrideUrlLoading(WebView popup, WebResourceRequest request) {
                         Uri uri = request != null ? request.getUrl() : null;
-                        if (uri != null && "https".equalsIgnoreCase(uri.getScheme()) && mWebView != null) {
+                        if (isAllowedPortalUri(uri) && mWebView != null) {
                             mWebView.loadUrl(uri.toString());
                         }
-                        popup.destroy();
+                        destroyPopupWebView();
                         return true;
                     }
                 });
@@ -281,7 +285,16 @@ public class CttLoginActivity extends AppCompatActivity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request != null ? request.getUrl() : null;
-                return uri == null || !"https".equalsIgnoreCase(uri.getScheme());
+                if (isAllowedPortalUri(uri)) {
+                    return false;
+                }
+                if (uri != null && "https".equalsIgnoreCase(uri.getScheme())) {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                    } catch (Exception ignored) {
+                    }
+                }
+                return true;
             }
 
             @Override
@@ -321,16 +334,40 @@ public class CttLoginActivity extends AppCompatActivity {
     }
 
     private void startCleanPortalLoad() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            WebStorage.getInstance().deleteAllData();
-            CookieManager.getInstance().removeAllCookies(ignored -> {
-                if (mWebView != null && !isFinishing() && !isDestroyed()) {
-                    mWebView.loadUrl(LOGIN_URL);
-                }
-            });
-        } else if (mWebView != null) {
-            mWebView.loadUrl(LOGIN_URL);
+        WebStorage.getInstance().deleteAllData();
+        CookieManager.getInstance().removeAllCookies(ignored -> {
+            if (mWebView != null && !isFinishing() && !isDestroyed()) {
+                mWebView.loadUrl(LOGIN_URL);
+            }
+        });
+    }
+
+    private void destroyPopupWebView() {
+        if (mPopupWebView != null) {
+            mPopupWebView.stopLoading();
+            mPopupWebView.destroy();
+            mPopupWebView = null;
         }
+    }
+
+    private static boolean isAllowedPortalUri(Uri uri) {
+        if (uri == null || !"https".equalsIgnoreCase(uri.getScheme())) {
+            return false;
+        }
+        String host = uri.getHost();
+        if (host == null) {
+            return false;
+        }
+        String lower = host.toLowerCase(Locale.ROOT);
+        return lower.equals("ctt-sis.hust.edu.vn")
+            || lower.endsWith(".hust.edu.vn")
+            || lower.equals("login.microsoftonline.com")
+            || lower.endsWith(".microsoftonline.com")
+            || lower.endsWith(".msauth.net")
+            || lower.endsWith(".msftauth.net")
+            || lower.endsWith(".live.com")
+            || lower.endsWith(".microsoft.com")
+            || lower.endsWith(".office.com");
     }
 
     private void updateHostSubtitle(String url) {
@@ -356,6 +393,7 @@ public class CttLoginActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        destroyPopupWebView();
         if (mWebView != null) {
             ViewGroup parent = (ViewGroup) mWebView.getParent();
             if (parent != null) {
@@ -366,12 +404,10 @@ public class CttLoginActivity extends AppCompatActivity {
             mWebView.destroy();
             mWebView = null;
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            CookieManager cookieManager = CookieManager.getInstance();
-            cookieManager.removeAllCookies(null);
-            cookieManager.flush();
-            WebStorage.getInstance().deleteAllData();
-        }
+        CookieManager cookieManager = CookieManager.getInstance();
+        cookieManager.removeAllCookies(null);
+        cookieManager.flush();
+        WebStorage.getInstance().deleteAllData();
         super.onDestroy();
     }
 }

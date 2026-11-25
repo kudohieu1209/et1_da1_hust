@@ -107,23 +107,56 @@ class ExtraStudentServices:
                 except Exception as e:
                     logger.warning(f"Could not initialize reviews file: {e}")
 
+    @staticmethod
+    def _reviews_collection():
+        from app.core.config import MONGODB_URI
+        if not MONGODB_URI:
+            return None
+        from app.services.mongo_client import get_mongo_database
+        collection = get_mongo_database()["course_reviews"]
+        return collection
+
     def _load_reviews(self) -> List[Dict[str, Any]]:
         with self._reviews_lock:
+            collection = self._reviews_collection()
+            if collection is not None:
+                docs = list(collection.find({}, {"_id": 0}).sort("created_at", -1))
+                if not docs:
+                    collection.insert_many([dict(item) for item in INITIAL_REVIEWS])
+                    docs = [dict(item) for item in INITIAL_REVIEWS]
+                return docs
             if not REVIEWS_FILE.exists():
-                return INITIAL_REVIEWS
+                return list(INITIAL_REVIEWS)
             try:
                 with open(REVIEWS_FILE, "r", encoding="utf-8") as f:
                     return json.load(f)
             except Exception:
-                return INITIAL_REVIEWS
+                return list(INITIAL_REVIEWS)
 
     def _save_reviews(self, reviews: List[Dict[str, Any]]):
         with self._reviews_lock:
+            import os
+            import tempfile
+            temporary = None
             try:
-                with open(REVIEWS_FILE, "w", encoding="utf-8") as f:
+                REVIEWS_FILE.parent.mkdir(parents=True, exist_ok=True)
+                with tempfile.NamedTemporaryFile(
+                    mode="w",
+                    encoding="utf-8",
+                    dir=REVIEWS_FILE.parent,
+                    prefix="course_reviews-",
+                    suffix=".tmp",
+                    delete=False,
+                ) as f:
+                    temporary = Path(f.name)
                     json.dump(reviews, f, ensure_ascii=False, indent=2)
+                    f.write("\n")
+                os.replace(temporary, REVIEWS_FILE)
             except Exception as e:
                 logger.error(f"Error saving reviews: {e}")
+            finally:
+                if temporary is not None:
+                    temporary.unlink(missing_ok=True)
 
     def _student_profile(self, student_id: str) -> dict:
         from app.services.data_loader import data_loader
@@ -217,7 +250,6 @@ class ExtraStudentServices:
     def add_course_review(self, course_code: str, data: CourseReviewCreate, author_name: str = "Sinh viên HUST") -> CourseReviewItem:
         """Thêm review mới cho môn học."""
         with self._reviews_lock:
-            raw = self._load_reviews()
             item = {
                 "id": f"rev-{uuid.uuid4().hex[:8]}",
                 "course_code": course_code.strip().upper(),
@@ -229,8 +261,14 @@ class ExtraStudentServices:
                 "author": author_name,
                 "created_at": datetime.now(timezone.utc).isoformat()
             }
-            raw.insert(0, item)
-            self._save_reviews(raw)
+            collection = self._reviews_collection()
+            if collection is not None:
+                self._load_reviews()
+                collection.insert_one(dict(item))
+            else:
+                raw = self._load_reviews()
+                raw.insert(0, item)
+                self._save_reviews(raw)
         return CourseReviewItem(**item)
 
 

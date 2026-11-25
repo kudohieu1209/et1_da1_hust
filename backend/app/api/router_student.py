@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File
 from pydantic import BaseModel, ConfigDict, Field
 from datetime import date, datetime, timezone
 from starlette.concurrency import run_in_threadpool
-from app.auth.dependencies import current_student, student_scope
+from app.auth.dependencies import current_student, student_scope, write_rate_limit
 from app.models.english import EnglishStandardResponse
 from app.services.student_service import student_service
 from app.engine.recommender import course_recommender
@@ -74,7 +74,7 @@ def get_degree_audit():
     audit = student_service.audit_degree()
     return DegreeAuditResponse(**audit)
 
-@scoped_router.post("/import")
+@scoped_router.post("/import", dependencies=[Depends(write_rate_limit)])
 def import_student_transcript(payload: TranscriptImportRequest, student_id: str = Depends(current_student)):
     """Thay bảng điểm của sinh viên đang đăng nhập bằng nội dung copy từ CTT."""
     try:
@@ -88,12 +88,19 @@ def get_available_tracks():
     return {"tracks": data_loader.get_module_tracks()}
 
 @scoped_router.post("/recommend", response_model=RecommendationResponse)
-def recommend_courses(req: RecommendationRequest):
+def recommend_courses(req: RecommendationRequest, student_id: str = Depends(current_student)):
     """Đề xuất danh sách học phần kỳ tiếp theo theo định hướng chuyên ngành."""
+    memory = student_memory.for_advising(student_id, data_loader.get_program(), data_loader.get_module_tracks())
+    target_track = req.target_track if req.target_track is not None else memory.get("target_track")
+    max_credits = (
+        req.max_credits
+        if "max_credits" in req.model_fields_set
+        else (memory.get("max_credits") if memory.get("max_credits") is not None else req.max_credits)
+    )
     try:
         rec = course_recommender.recommend(
-            target_track=req.target_track,
-            max_credits=req.max_credits,
+            target_track=target_track,
+            max_credits=max_credits,
             is_summer=req.is_summer_term or False
         )
     except ValueError as exc:
@@ -107,7 +114,7 @@ def sync_ctt_transcript(student_id: str = Depends(current_student)):
     raise HTTPException(status_code=410, detail="Hãy chọn Kết nối tài khoản trường để đồng bộ bảng điểm; không gửi mật khẩu CTT vào ứng dụng.")
 
 
-@scoped_router.post("/parse-ctt-html")
+@scoped_router.post("/parse-ctt-html", dependencies=[Depends(write_rate_limit)])
 def parse_ctt_html(payload: CttHtmlParseRequest, student_id: str = Depends(current_student)):
     """Nạp bảng điểm từ mã nguồn HTML DevExpress copy từ trang CTT (An toàn bảo mật 100%)."""
     try:
@@ -184,17 +191,24 @@ async def preview_exam_file(file: UploadFile = File(...), student_id: str = Depe
         await file.close()
 
 
-@scoped_router.post("/exams/import")
+@scoped_router.post("/exams/import", dependencies=[Depends(write_rate_limit)])
 def save_imported_exams(payload: ExamImport, student_id: str = Depends(current_student)):
-    key = data_loader.profiles.find_key(student_id)
-    profile = data_loader.profiles.get(key) if key else None
-    if not profile or profile.get("info", {}).get("student_id") != student_id:
-        raise HTTPException(status_code=404, detail="Không tìm thấy hồ sơ đang đăng nhập.")
-    section = {"status": "synced", "source_type": "imported_pdf", "source_url": "", "synced_at": datetime.now(timezone.utc).isoformat(),
-               "message": "Lịch thi nhập từ PDF và được sinh viên xác nhận; hãy đối chiếu thông báo chính thức.",
-               "records": [record.model_dump(mode="json") for record in payload.exams], "tables": []}
-    profile.setdefault("school_services", {})["exams"] = section
-    data_loader.save_profile_for(student_id, profile)
+    section = {
+        "status": "synced",
+        "source_type": "imported_pdf",
+        "source_url": "",
+        "synced_at": datetime.now(timezone.utc).isoformat(),
+        "message": "Lịch thi nhập từ PDF và được sinh viên xác nhận; hãy đối chiếu thông báo chính thức.",
+        "records": [record.model_dump(mode="json") for record in payload.exams],
+        "tables": [],
+    }
+    try:
+        data_loader.update_profile_for(
+            student_id,
+            lambda profile: profile.setdefault("school_services", {}).__setitem__("exams", section),
+        )
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Không tìm thấy hồ sơ đang đăng nhập.") from None
     return {"status": "success", "total": len(payload.exams)}
 
 
@@ -230,9 +244,9 @@ def get_course_reviews(course_code: str = Query(None, max_length=20, description
     return extra_student_services.get_course_reviews(course_code)
 
 
-@scoped_router.post("/reviews")
+@scoped_router.post("/reviews", dependencies=[Depends(write_rate_limit)])
 def add_course_review(
-    course_code: str = Query(..., min_length=2, max_length=20, description="Mã môn học"),
+    course_code: str = Query(..., min_length=6, max_length=20, pattern=r"^[A-Za-z]{2,3}\d{4}[A-Za-z]?$", description="Mã môn học"),
     payload: CourseReviewCreate = ...,
     student_id: str = Depends(current_student)
 ):

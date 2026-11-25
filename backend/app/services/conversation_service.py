@@ -82,9 +82,9 @@ class MongoConversationService:
         self._messages = database["messages"]
         self._counters = database["counters"]
         self._conversations.create_index(
-            [("student_id", ASCENDING), ("is_archived", ASCENDING), ("updated_at", DESCENDING)]
+            [("student_id", ASCENDING), ("is_archived", ASCENDING), ("is_pinned", DESCENDING), ("updated_at", DESCENDING)]
         )
-        self._messages.create_index([("conversation_id", ASCENDING), ("created_at", ASCENDING), ("id", ASCENDING)])
+        self._messages.create_index([("conversation_id", ASCENDING), ("id", ASCENDING)])
         self._messages.create_index("id", unique=True)
 
     def _next_message_id(self) -> int:
@@ -132,10 +132,34 @@ class MongoConversationService:
             "created_at": document["created_at"],
         }
 
+    _SUMMARY_PROJECTION = {
+        "_id": 1,
+        "student_id": 1,
+        "title": 1,
+        "is_archived": 1,
+        "is_pinned": 1,
+        "created_at": 1,
+        "updated_at": 1,
+        "message_count": 1,
+        "last_message_preview": 1,
+    }
+    _LIGHT_MESSAGE_PROJECTION = {
+        "_id": 0,
+        "id": 1,
+        "conversation_id": 1,
+        "role": 1,
+        "content": 1,
+        "suggested_actions": 1,
+        "sources": 1,
+        "model_used": 1,
+        "created_at": 1,
+        "data_context.conversation_context": 1,
+    }
+
     def _ordered_messages(self, conversation_id: str) -> List[Dict[str, Any]]:
-        cursor = self._messages.find({"conversation_id": conversation_id}).sort(
-            [("created_at", ASCENDING), ("id", ASCENDING)]
-        )
+        cursor = self._messages.find(
+            {"conversation_id": conversation_id}, {"_id": 0}
+        ).sort([("id", ASCENDING)])
         return [self._message(item) for item in cursor]
 
     def create(self, student_id: str, title: Optional[str] = None) -> Dict[str, Any]:
@@ -159,23 +183,45 @@ class MongoConversationService:
             return self.get(conversation_id, student_id, include_messages=False)
         return self.create(student_id)
 
-    def list(self, student_id: str, include_archived: bool = False) -> List[Dict[str, Any]]:
+    def list(
+        self,
+        student_id: str,
+        include_archived: bool = False,
+        *,
+        limit: Optional[int] = None,
+        offset: int = 0,
+    ) -> List[Dict[str, Any]]:
         query: Dict[str, Any] = {"student_id": str(student_id)}
         if not include_archived:
             query["is_archived"] = False
-        cursor = self._conversations.find(query).sort(
+        cursor = self._conversations.find(query, self._SUMMARY_PROJECTION).sort(
             [("is_pinned", DESCENDING), ("updated_at", DESCENDING)]
         )
+        if offset > 0:
+            cursor = cursor.skip(offset)
+        if limit and limit > 0:
+            cursor = cursor.limit(limit)
         return [self._summary(item) for item in cursor]
 
-    def get_messages(self, conversation_id: str, student_id: str, limit: Optional[int] = None) -> List[Dict[str, Any]]:
+    def get_messages(
+        self,
+        conversation_id: str,
+        student_id: str,
+        limit: Optional[int] = None,
+        *,
+        include_data_context: bool = False,
+    ) -> List[Dict[str, Any]]:
         self._owned(conversation_id, student_id)
+        projection = {"_id": 0} if include_data_context else self._LIGHT_MESSAGE_PROJECTION
         if limit and limit > 0:
-            cursor = self._messages.find({"conversation_id": str(conversation_id)}).sort(
-                [("created_at", DESCENDING), ("id", DESCENDING)]
-            ).limit(limit)
+            cursor = self._messages.find(
+                {"conversation_id": str(conversation_id)}, projection
+            ).sort([("id", DESCENDING)]).limit(limit)
             return list(reversed([self._message(item) for item in cursor]))
-        return self._ordered_messages(conversation_id)
+        cursor = self._messages.find(
+            {"conversation_id": str(conversation_id)}, projection
+        ).sort([("id", ASCENDING)])
+        return [self._message(item) for item in cursor]
 
     def get(self, conversation_id: str, student_id: str, include_messages: bool = True) -> Dict[str, Any]:
         result = self._summary(self._owned(conversation_id, student_id))
@@ -211,12 +257,15 @@ class MongoConversationService:
         }
         self._messages.insert_one(document)
 
-        changes: Dict[str, Any] = {"updated_at": now, "last_message_preview": document["content"]}
-        if role == "user" and conversation["title"] == DEFAULT_TITLE:
-            changes["title"] = _title_from_message(content)
+        changes: Dict[str, Any] = {"updated_at": now, "last_message_preview": document["content"][:500]}
         self._conversations.update_one(
             {"_id": conversation["_id"]}, {"$set": changes, "$inc": {"message_count": 1}}
         )
+        if role == "user":
+            self._conversations.update_one(
+                {"_id": conversation["_id"], "title": DEFAULT_TITLE},
+                {"$set": {"title": _title_from_message(content)}},
+            )
         return self._message(document)
 
     def update(
@@ -255,9 +304,9 @@ class MongoConversationService:
         ids = [item["_id"] for item in self._conversations.find({"student_id": owner}, {"_id": 1})]
         if not ids:
             return 0
-        self._messages.delete_many({"conversation_id": {"$in": ids}})
-        # Delete exactly the snapshot whose messages were removed, including archived chats.
+        # Delete conversation records first so a partial failure never leaves empty ghost threads.
         result = self._conversations.delete_many({"student_id": owner, "_id": {"$in": ids}})
+        self._messages.delete_many({"conversation_id": {"$in": ids}})
         return result.deleted_count
 
     def delete(self, conversation_id: str, student_id: str) -> None:

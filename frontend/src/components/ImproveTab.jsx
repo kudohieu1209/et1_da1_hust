@@ -6,7 +6,7 @@ import CourseRow from './improve/CourseRow';
 import CpaSummary from './improve/CpaSummary';
 import GoalPlanner from './improve/GoalPlanner';
 import UpcomingCourses from './improve/UpcomingCourses';
-import { simulate } from './improve/planner';
+import { pointGain, simulate } from './improve/planner';
 import './improve/improve.css';
 
 const DEFAULT_STATE = {
@@ -141,6 +141,11 @@ export default function ImproveTab({
 
   const baseData = { points: cpaPoints, credits: cpaCredits };
   const simulation = simulate(baseData, candidates, targets, resolvedUpcoming, upcomingGrades);
+  const retakePoints = candidates.reduce((total, course) => {
+    const grade = targets?.[course.code];
+    return grade && course.projections?.[grade] ? total + pointGain(course, grade) : total;
+  }, 0);
+  const upcomingBaseData = { points: cpaPoints + retakePoints, credits: cpaCredits };
 
   const honorsRank = ladder.find(rank => rank.rank === 'Giỏi');
   const showHonorsWarning =
@@ -356,7 +361,7 @@ export default function ImproveTab({
                 upcomingCourses={upcomingCourses}
                 upcomingGrades={upcomingGrades}
                 customCredits={customCredits}
-                base={baseData}
+                base={upcomingBaseData}
                 onGradeChange={updateUpcomingGrade}
                 onCustomCreditChange={updateCustomCredit}
                 onOpenSchoolSync={onOpenSchoolSync}

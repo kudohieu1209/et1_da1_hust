@@ -90,20 +90,13 @@ export default function SchoolConnect({ _programs = [], defaultProgram = 'ET1', 
     try {
       if (nativeAndroid) {
         setStatus('waiting');
-        const nativeResult = await CttPortal.openLogin();
+        const nativeResult = await CttPortal.openLogin({ programCode: program });
         if (!active()) return;
-        setStatus('saving');
-        const account = await request('/api/auth/ctt/mobile-complete', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            program_code: program,
-            ctt_cookie: nativeResult.cookie,
-            user_agent: nativeResult.userAgent || '',
-          }),
-        });
+        const account = nativeResult?.account;
+        if (!account || !account.student_id) {
+          throw new Error(t('Không xác minh được tài khoản từ CTT.', 'Could not verify CTT account.'));
+        }
         state.running = false;
-        if (!active()) return;
         setStatus('success');
         onConnectedRef.current?.(account);
         return;
@@ -142,6 +135,10 @@ export default function SchoolConnect({ _programs = [], defaultProgram = 'ET1', 
         setStatus('idle');
         setError('');
         return;
+      }
+      if (err?.code === 'RATE_LIMITED') {
+        const retrySeconds = Math.min(300, Math.max(1, Number(err?.data?.retryAfter) || 15));
+        err.retryAfter = retrySeconds;
       }
       fail(err);
     }

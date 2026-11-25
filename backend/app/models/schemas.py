@@ -120,7 +120,7 @@ class AdvisingMemoryUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     enabled: bool = False
-    target_track: Optional[str] = Field(None, pattern=r"^MOD[1-6]$")
+    target_track: Optional[str] = Field(None, pattern=r"^MOD([1-9]\d?)$")
     max_credits: Optional[int] = Field(None, ge=1, le=30, strict=True)
     target_cpa: Optional[float] = Field(None, ge=0, le=4, allow_inf_nan=False)
 
@@ -177,6 +177,8 @@ class DegreeAuditResponse(BaseModel):
     graduation_group_audit: List[Dict[str, Any]] = []
     non_credit_requirements: List[Dict[str, Any]] = []
     academic_classification: Optional[Dict[str, Any]] = None
+    # Hạng tốt nghiệp dự kiến (Điều 15): tách khỏi xếp loại học lực hiện tại.
+    graduation_rank_projection: Optional[Dict[str, Any]] = None
     target_kha_advice: Optional[Dict[str, Any]] = None
     grade_stats: GradeStats = Field(default_factory=GradeStats)
     graduation_ready: bool
@@ -185,7 +187,7 @@ class DegreeAuditResponse(BaseModel):
 
 class RecommendationRequest(BaseModel):
     target_track: Optional[str] = None  # MOD1 ... MOD6
-    max_credits: Optional[int] = 20
+    max_credits: Optional[int] = Field(20, ge=1, le=30)
     is_summer_term: Optional[bool] = False
 
 class RecommendedCourseItem(BaseModel):
@@ -248,7 +250,15 @@ class ConversationUpdateRequest(BaseModel):
 
 class CttHtmlParseRequest(BaseModel):
     """Nhập mã nguồn HTML DevExpress copy từ trang CTT (An toàn 100%)."""
-    html_content: str = Field(..., min_length=1, max_length=5_000_000)
+    html_content: str = Field(..., min_length=1, max_length=1_000_000)
+
+    @field_validator("html_content")
+    @classmethod
+    def _require_html_table(cls, value: str) -> str:
+        lowered = value.lower()
+        if "<table" not in lowered and "<tr" not in lowered:
+            raise ValueError("Nội dung HTML cần chứa bảng điểm (<table> hoặc <tr>).")
+        return value
 
 
 class UpcomingCourseItem(BaseModel):

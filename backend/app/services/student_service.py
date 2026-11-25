@@ -1,8 +1,11 @@
 import math
+import re
+from itertools import chain
 from typing import Any, Dict, List, Optional
 
 from app.core.hust_rules import (
     GRADE_TO_SCALE4,
+    HONORS_RETAKE_RATIO,
     MIN_GRADUATION_CPA,
     assess_academic_warning,
     best_attempts,
@@ -10,6 +13,8 @@ from app.core.hust_rules import (
     cpa_from_attempts,
     credit_limits_for_warning,
     get_academic_classification,
+    is_excluded_from_cpa,
+    non_cpa_course_codes,
     normalize_semester,
     parse_grade_from_line,
     read_semester_heading,
@@ -17,6 +22,17 @@ from app.core.hust_rules import (
 from app.services.data_loader import data_loader
 from app.services.ctt_service import ctt_parser
 from app.engine.improve_engine import course_improvement_engine
+
+
+_CONTROL_CHARS_RE = re.compile(r"[\x00-\x1f\x7f]+")
+
+
+def _sanitize_imported_text(value: Any, fallback: str, max_length: int = 160) -> str:
+    cleaned = _CONTROL_CHARS_RE.sub(" ", str(value or ""))
+    cleaned = " ".join(cleaned.split())
+    if not cleaned:
+        return fallback
+    return cleaned[:max_length]
 
 
 class StudentService:
@@ -160,6 +176,37 @@ class StudentService:
         return unlearned_compulsory, unlearned_elective
 
     @staticmethod
+    def _graduation_rank_projection(
+        classification: Dict[str, Any], retake_credits: float, required_credits: float
+    ) -> Dict[str, Any]:
+        """Hạng tốt nghiệp dự kiến theo CPA hiện tại (Điều 15 QĐ 5445).
+
+        Điều 15.2a chỉ giảm một mức *hạng tốt nghiệp* (từ giỏi trở lên) khi khối
+        lượng học lại vượt 5%; xếp loại học lực trong khóa (Điều 12.6) không đổi.
+        Điều 15.2b (kỷ luật) cần dữ liệu hệ thống không có nên chưa xét.
+        """
+        threshold = round(required_credits * HONORS_RETAKE_RATIO, 2)
+        rank = classification["rank"]
+        result: Dict[str, Any] = {
+            "rank": rank,
+            "downgraded_from": None,
+            "retake_credits": round(retake_credits, 2),
+            "threshold_credits": threshold,
+            "desc": "Dự kiến theo CPA hiện tại; chưa xét kỷ luật (Điều 15.2b).",
+        }
+        if retake_credits > threshold and rank in {"Xuất sắc", "Giỏi"}:
+            downgraded = "Giỏi" if rank == "Xuất sắc" else "Khá"
+            result.update({
+                "rank": downgraded,
+                "downgraded_from": rank,
+                "desc": (
+                    f"Giảm từ {rank} xuống {downgraded} do học lại {retake_credits:g} TC "
+                    f"> 5% = {threshold:g} TC (Điều 15.2a); chưa xét kỷ luật (Điều 15.2b)."
+                ),
+            })
+        return result
+
+    @staticmethod
     def _program_credit_projection(
         required_credits: float,
         total_accumulated_credits: float,
@@ -188,18 +235,20 @@ class StudentService:
         passed_courses = profile.get("passed_courses", [])
         failed_courses = profile.get("failed_courses", [])
         passed_codes = {course["code"] for course in passed_courses}
-        course_map = {course["code"]: course for course in data_loader.get_all_courses()}
 
-        best_by_code = best_attempts(transcript)
+        curriculum = data_loader.get_curriculum()
+        excluded_cpa = non_cpa_course_codes(curriculum)
+        best_by_code = best_attempts(transcript, excluded_codes=excluded_cpa)
         cpa, total_grade_points, cpa_credits = cpa_from_attempts(best_by_code)
-
-        warning = assess_academic_warning(profile)
-        warning_level = warning["level"]
-        limit_info = credit_limits_for_warning(warning)
 
         path = data_loader.get_graduation_path()
         program = data_loader.get_program()
         required_credits = float(path["total_required_credits"])
+
+        warning = assess_academic_warning(profile)
+        warning_level = warning["level"]
+        limit_info = credit_limits_for_warning(warning, program_code=program.get("program_code"))
+
         group_audit = self._audit_graduation_components(passed_codes)
 
         degree_course_codes = self._degree_course_codes()
@@ -208,6 +257,15 @@ class StudentService:
 
         completion_rate = min(100.0, round(total_accumulated_credits / required_credits * 100, 1))
         classification = get_academic_classification(cpa)
+        failed_by_code: Dict[str, float] = {}
+        for item in chain(failed_courses, (row for row in transcript if row.get("letter_grade") == "F")):
+            code = str(item.get("code") or "").strip().upper()
+            credits = float(item.get("credits") or 0.0)
+            if code and not is_excluded_from_cpa(code, credits, excluded_cpa):
+                failed_by_code[code] = max(failed_by_code.get(code, 0.0), credits)
+        graduation_rank = self._graduation_rank_projection(
+            classification, sum(failed_by_code.values()), required_credits
+        )
         projection = self._program_credit_projection(
             required_credits, total_accumulated_credits, cpa_credits, best_by_code, degree_course_codes
         )
@@ -263,17 +321,19 @@ class StudentService:
             ) else "unverified"
         )
 
+        public_info = {k: v for k, v in info.items() if k != "avatar_url"}
         return {
-            "student_info": info,
+            "student_info": public_info,
             "curriculum": {
                 **program,
                 "graduation_path_id": path["id"],
                 "graduation_formula": path["raw_expression"],
-                "source_file": data_loader.get_curriculum().get("_dataset_file"),
+                "source_file": curriculum.get("_dataset_file"),
             },
             "cpa": cpa,
             "academic_classification": classification,
-            "grade_stats": compute_grade_stats(transcript),
+            "graduation_rank_projection": graduation_rank,
+            "grade_stats": compute_grade_stats(transcript, excluded_codes=excluded_cpa),
             "target_kha_advice": {
                 "status": target_status,
                 "gpa_needed_remaining": math.ceil(needed * 100 - 1e-9) / 100 if needed is not None else None,
@@ -374,7 +434,7 @@ class StudentService:
                 raise ValueError(f"Số tín chỉ của {code} phải là số hữu hạn không âm.")
             transcript.append({
                 "code": code,
-                "name": item.get("name") or (course.get("name") if course else f"Học phần {code}"),
+                "name": (course.get("name") if course else None) or _sanitize_imported_text(item.get("name"), f"Học phần {code}"),
                 "credits": credits,
                 "letter_grade": letter,
                 "numeric_grade": GRADE_TO_SCALE4.get(letter, 0.0),
@@ -382,15 +442,16 @@ class StudentService:
                 "semester": item.get("semester"),
                 "midterm_grade": item.get("midterm_grade"),
                 "final_grade": item.get("final_grade"),
-                "class_code": item.get("class_code"),
+                "class_code": _sanitize_imported_text(item.get("class_code"), "", 40) or None,
             })
 
+        skipped_preview = skipped[:50]
         if unresolved:
             return {
                 "status": "needs_confirmation",
                 "message": "Chưa lưu bảng điểm. Hãy xác nhận số tín chỉ từ CTT cho các học phần ngoài danh mục.",
                 "unresolved_courses": unresolved,
-                "skipped_lines": skipped,
+                "skipped_lines": skipped_preview,
             }
 
         if not transcript:
@@ -420,15 +481,16 @@ class StudentService:
             "passed_courses": [item for item in transcript if item["is_passed"]],
             "failed_courses": [item for item in transcript if not item["is_passed"]],
             "transcript": transcript,
+            "transcript_source": "manual",
+            "semesters": parsed_semesters,
         }
-        if parsed_semesters:
-            custom_profile["semesters"] = parsed_semesters
+        custom_profile.pop("school_sync", None)
         data_loader.save_profile_for(student_id, custom_profile)
         return {
             "status": "success",
             "message": f"Đã nạp thành công bảng điểm gồm {len(transcript)} môn học!"
             + (f" Bỏ qua {len(skipped)} dòng chưa có điểm chữ." if skipped else ""),
-            "skipped_lines": skipped,
+            "skipped_lines": skipped_preview,
             "profile": custom_profile,
             "audit": self.audit_degree(),
         }
@@ -455,11 +517,12 @@ class StudentService:
                     pass
 
         course_catalog = {course["code"]: course for course in data_loader.get_all_courses()}
+        excluded_cpa = non_cpa_course_codes(data_loader.get_curriculum())
         passed_codes = {course["code"] for course in profile.get("passed_courses", [])}
         unlearned_compulsory, unlearned_elective = self._unlearned_courses(passed_codes)
 
         transcript = profile.get("transcript", [])
-        best_by_code = best_attempts(transcript)
+        best_by_code = best_attempts(transcript, excluded_codes=excluded_cpa)
         _, _, cpa_credits = cpa_from_attempts(best_by_code)
 
         try:
@@ -488,6 +551,7 @@ class StudentService:
             unlearned_elective=unlearned_elective,
             final_cpa_credits=final_cpa_credits,
             remaining_credits=remaining_credits,
+            excluded_cpa_codes=excluded_cpa,
         )
 
     def update_profile(self, payload: Dict[str, Any], student_id: str) -> Dict[str, Any]:

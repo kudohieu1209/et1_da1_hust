@@ -468,13 +468,72 @@ class SchoolLoginApiTests(unittest.TestCase):
         self.assertEqual(len(profile["transcript"]), 2)
         self.assertEqual(self.client.post(f"/api/auth/ctt/{attempt}/finish").status_code, 404)
 
-    def test_existing_local_password_is_preserved_and_other_profiles_unchanged(self):
+    def test_authenticated_sync_preserves_local_password_and_other_profiles_unchanged(self):
+        login_res = self.client.post("/api/auth/login", json={"student_id": "20220001", "password": PASSWORD})
+        self.assertEqual(login_res.status_code, 200)
         self.manager.runner = lambda cancel, notify: snapshot("20220001")
         before = self.profiles.get("20231890")
         attempt, _ = self._start()
         self.assertEqual(self.client.post(f"/api/auth/ctt/{attempt}/finish").status_code, 200)
-        self.assertTrue(verify_password(PASSWORD, self.store.get_user("20220001")["password_hash"]))
+        user = self.store.get_user("20220001")
+        self.assertEqual(user["auth_provider"], "local")
+        self.assertTrue(verify_password(PASSWORD, user["password_hash"]))
         self.assertEqual(self.profiles.get("20231890"), before)
+
+    def test_unauthenticated_ctt_login_converts_local_squatter_and_revokes_sessions(self):
+        squatter = self._client()
+        self.assertEqual(
+            squatter.post("/api/auth/login", json={"student_id": "20220001", "password": PASSWORD}).status_code,
+            200,
+        )
+        self.manager.runner = lambda cancel, notify: snapshot("20220001")
+        before = self.profiles.get("20231890")
+        attempt, _ = self._start()
+        self.assertEqual(self.client.post(f"/api/auth/ctt/{attempt}/finish").status_code, 200)
+        user = self.store.get_user("20220001")
+        self.assertEqual(user["auth_provider"], "ctt")
+        self.assertFalse(verify_password(PASSWORD, user["password_hash"]))
+        self.assertEqual(squatter.get("/api/auth/me").status_code, 401)
+        self.assertEqual(self.profiles.get("20231890"), before)
+
+    def test_logged_out_ctt_login_keeps_password_of_owner_who_linked_ctt(self):
+        # Chủ tài khoản liên kết CTT khi đang đăng nhập Advisor là đã chứng minh
+        # quyền sở hữu MSSV; đăng nhập CTT lần sau trên máy khác không được coi
+        # là kẻ chiếm tài khoản.
+        owner = self._client()
+        self.assertEqual(
+            owner.post("/api/auth/login", json={"student_id": "20220001", "password": PASSWORD}).status_code,
+            200,
+        )
+        self.manager.runner = lambda cancel, notify: snapshot("20220001")
+        attempt, _ = self._start(owner)
+        self.assertEqual(owner.post(f"/api/auth/ctt/{attempt}/finish").status_code, 200)
+
+        # Nhập tay bảng điểm sau đó xóa school_sync; dấu đã xác minh vẫn phải còn.
+        profile = self.profiles.get("20220001")
+        profile.pop("school_sync", None)
+        self.profiles.save("20220001", profile)
+
+        new_device = self._client()
+        attempt, _ = self._start(new_device)
+        self.assertEqual(new_device.post(f"/api/auth/ctt/{attempt}/finish").status_code, 200)
+
+        user = self.store.get_user("20220001")
+        self.assertEqual(user["auth_provider"], "local")
+        self.assertTrue(verify_password(PASSWORD, user["password_hash"]))
+        self.assertEqual(owner.get("/api/auth/me").status_code, 200)
+
+    def test_squatter_cannot_forge_verification_marker_through_profile_update(self):
+        squatter = self._client()
+        self.assertEqual(
+            squatter.post("/api/auth/login", json={"student_id": "20220001", "password": PASSWORD}).status_code,
+            200,
+        )
+        response = squatter.post(
+            "/api/student/profile/update",
+            json={"ctt_verified": {"student_id": "20220001"}},
+        )
+        self.assertEqual(response.status_code, 422)
 
     def test_another_browser_cannot_read_or_finish_an_attempt(self):
         attempt, _ = self._start()

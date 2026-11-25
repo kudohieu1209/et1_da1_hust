@@ -94,9 +94,10 @@ async def mobile_complete(payload: MobileSchoolCompleteRequest, request: Request
     school_id = snapshot.info["student_id"]
     if (expected_id and current != expected_id) or (current and current != school_id):
         raise HTTPException(status_code=409, detail="MSSV CTT khác tài khoản đang đăng nhập. Chưa thay đổi hồ sơ.")
+    previous_token = request.cookies.get(SESSION_COOKIE_NAME)
     try:
         token, sync = await run_in_threadpool(
-            complete_school_login, runtime.auth_service, snapshot, payload.program_code, expected_id
+            complete_school_login, runtime.auth_service, snapshot, payload.program_code, expected_id, previous_token
         )
     except (SchoolPortalError, CurriculumNotFoundError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from None
@@ -153,9 +154,10 @@ async def finish(attempt_id: str, request: Request, response: Response):
     if (attempt.expected_student_id and current != attempt.expected_student_id) or (current and current != school_id):
         attempt.snapshot = None
         raise HTTPException(status_code=409, detail="Tài khoản Advisor đã thay đổi trong lúc kết nối. Chưa lưu dữ liệu CTT.")
+    previous_token = request.cookies.get(SESSION_COOKIE_NAME)
     try:
         token, sync = await run_in_threadpool(complete_school_login, runtime.auth_service, attempt.snapshot,
-                                             attempt.program_code, attempt.expected_student_id)
+                                             attempt.program_code, attempt.expected_student_id, previous_token)
     except (SchoolPortalError, CurriculumNotFoundError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from None
     finally:

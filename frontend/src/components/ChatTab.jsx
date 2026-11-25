@@ -55,6 +55,8 @@ export default function ChatTab({
   const messagesEndRef = useRef(null);
   const recognitionRef = useRef(null);
   const textareaRef = useRef(null);
+  const sendAbortRef = useRef(null);
+  const isMountedRef = useRef(true);
   const busy = isLoadingHistory || isThinking;
 
   // Auto-resize textarea dynamically based on content (up to 160px)
@@ -102,12 +104,17 @@ export default function ChatTab({
     return () => { cancelled = true; };
   }, [conversationId, studentId, historyRetry]);
 
-  useEffect(() => () => {
-    try {
-      recognitionRef.current?.abort?.();
-    } catch {
-      // Ignore cleanup errors from inactive recognition instances.
-    }
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      sendAbortRef.current?.abort();
+      try {
+        recognitionRef.current?.abort?.();
+      } catch {
+        // Ignore cleanup errors from inactive recognition instances.
+      }
+    };
   }, []);
 
   const toggleListening = () => {
@@ -193,6 +200,10 @@ export default function ChatTab({
     resizeTextarea(textareaRef.current, false);
     setIsThinking(true);
 
+    sendAbortRef.current?.abort();
+    const controller = new AbortController();
+    sendAbortRef.current = controller;
+
     try {
       const res = await apiFetch(apiUrl('/api/chat'), {
         method: 'POST',
@@ -201,7 +212,8 @@ export default function ChatTab({
         body: JSON.stringify({
           message: query,
           conversation_id: conversationId || null
-        })
+        }),
+        signal: controller.signal
       });
 
       if (!res.ok) {
@@ -212,6 +224,7 @@ export default function ChatTab({
       }
 
       const data = await res.json();
+      if (!isMountedRef.current || controller.signal.aborted) return;
       setMessages(prev => [
         ...prev,
         {
@@ -228,6 +241,7 @@ export default function ChatTab({
         onConversationUpdated();
       }
     } catch (err) {
+      if (err.name === 'AbortError' || !isMountedRef.current) return;
       console.error('Chat error:', err);
       setSendError({
         query,
@@ -237,7 +251,9 @@ export default function ChatTab({
           : 'The server could not be reached. Your question is still here; check your connection and retry.'),
       });
     } finally {
-      setIsThinking(false);
+      if (isMountedRef.current && sendAbortRef.current === controller) {
+        setIsThinking(false);
+      }
     }
   };
 

@@ -224,3 +224,24 @@ test('upcomingCourseGain computes positive, negative, zero, custom-credit, and m
   assert.equal(upcomingCourseGain({ credits: null }, 'A', base), 0);
   assert.equal(upcomingCourseGain({ custom_credits: 4 }, 'A', base), (50 + 16) / 24 - 2.5);
 });
+
+test('handles A+, zero-point F grade, and half-credit DP granularity accurately', () => {
+  assert.equal(SCALE4['A+'], 4.0);
+  assert.equal(SCALE4.F, 0);
+  const simF = simulate({ points: 30, credits: 10 }, [], {}, [{ code: 'NEW1', credits: 2 }], { NEW1: 'F' });
+  assert.equal(simF.newCredits, 2);
+  assert.equal(simF.cpa, 2.5);
+
+  const plan = planForTarget({
+    base: { points: 45, credits: 20 }, // 2.25
+    targetCpa: 2.50, // needs +5.0 quality points
+    assumedGrade: 'B',
+    candidates: [
+      { code: 'HALF1', credits: 1.5, current_numeric_grade: 1.0, category: 'improve_low', projections: { B: { new_cpa: 2.4 } } }, // +3.0
+      { code: 'HALF2', credits: 1.5, current_numeric_grade: 1.0, category: 'improve_low', projections: { B: { new_cpa: 2.4 } } }, // +3.0
+      { code: 'FULL1', credits: 3.0, current_numeric_grade: 1.0, category: 'improve_low', projections: { B: { new_cpa: 2.55 } } }, // +6.0
+    ],
+  });
+  assert.equal(plan.achievable, true);
+  assert.equal(plan.credits, 3);
+});

@@ -97,6 +97,18 @@ class MongoAuthStore:
 
     def delete_user(self, student_id: str) -> None:
         self._users.delete_one({"_id": student_id})
+        self.delete_sessions_for(student_id)
+
+    def convert_to_ctt(self, student_id: str, password_hash: str) -> None:
+        self._users.update_one(
+            {"_id": student_id},
+            {"$set": {
+                "auth_provider": "ctt",
+                "password_hash": password_hash,
+                "failed_attempts": 0,
+                "locked_until": None,
+            }},
+        )
 
     def set_password(self, student_id: str, password_hash: str) -> None:
         self._users.update_one(
@@ -111,6 +123,13 @@ class MongoAuthStore:
         self._sessions.insert_one(
             {"_id": token_hash, "student_id": student_id, "created_at": created_at, "expires_at": expires_at}
         )
+        # Giới hạn tối đa 10 phiên hoạt động mỗi tài khoản, giữ các phiên mới nhất.
+        active = list(
+            self._sessions.find({"student_id": student_id}, {"_id": 1, "created_at": 1}).sort("created_at", -1)
+        )
+        if len(active) > 10:
+            stale_ids = [doc["_id"] for doc in active[10:]]
+            self._sessions.delete_many({"_id": {"$in": stale_ids}})
 
     def get_session(self, token_hash: str) -> Optional[Dict[str, Any]]:
         document = self._sessions.find_one({"_id": token_hash})

@@ -135,7 +135,9 @@ class AuthService:
         self._password_change_failures = SlidingWindowLimiter(LOCK_DURATION, PASSWORD_CHANGE_FAILURE_LIMIT)
 
     # --- Phiên ---------------------------------------------------------
-    def _start_session(self, student_id: str) -> str:
+    def _start_session(self, student_id: str, previous_token: Optional[str] = None) -> str:
+        if previous_token:
+            self.logout(previous_token)
         token = secrets.token_urlsafe(32)
         now = self.clock()
         self.store.create_session(hash_token(token), student_id, now, now + SESSION_TTL)
@@ -148,9 +150,17 @@ class AuthService:
         session = self.store.get_session(token_hash)
         if session is None:
             return None
-        if session["expires_at"] <= self.clock():
+        now = self.clock()
+        if session["expires_at"] <= now:
             self.store.delete_session(token_hash)
             return None
+        user = self.store.get_user(session["student_id"])
+        if user is None:
+            self.store.delete_session(token_hash)
+            return None
+        # Không xét locked_until ở đây: khóa do nhập sai mật khẩu chỉ chặn đăng
+        # nhập mới. Nếu khóa cả phiên đang mở, ai biết MSSV cũng có thể cố tình
+        # nhập sai để đá chủ tài khoản ra khỏi ứng dụng.
         return session["student_id"]
 
     def logout(self, token: Optional[str]) -> None:
@@ -229,7 +239,7 @@ class AuthService:
         return self._start_session(student_id)
 
     # --- Đăng nhập -----------------------------------------------------
-    def login(self, student_id: str, password: str, client_ip: str) -> str:
+    def login(self, student_id: str, password: str, client_ip: str, previous_token: Optional[str] = None) -> str:
         now = self.clock()
         wait = self._ip_limiter.hit(client_ip or "unknown", now)
         if wait is not None:
@@ -251,6 +261,7 @@ class AuthService:
 
         locked_until = user["locked_until"]
         if locked_until and locked_until > now:
+            verify_password(password or "", DUMMY_HASH)
             raise AccountLockedError(int((locked_until - now).total_seconds()))
 
         if not verify_password(password or "", user["password_hash"]):
@@ -260,7 +271,7 @@ class AuthService:
 
         self._pair_failures.reset(pair_key)
         self.store.record_successful_login(student_id, now)
-        return self._start_session(student_id)
+        return self._start_session(student_id, previous_token=previous_token)
 
     def change_password(self, student_id: str, current_password: str, new_password: str) -> None:
         now = self.clock()

@@ -38,6 +38,38 @@ CREDIT_LIMITS = {
 MAX_DEBT_CREDITS_BEFORE_LEVEL3 = 24
 
 _GRADE_TOKEN = re.compile(r"(?<![A-Z0-9])([ABCD]\+?|F)\s*$")
+_ELITECH_OR_INTL_PROGRAM = re.compile(r"^[A-Z]+-(?:E\d*|EP|LUH|GU|NUT)$|^TROY-", re.I)
+_NON_CPA_PREFIXES = ("PE", "MIL")
+
+
+def is_elitech_or_intl_program(program_code: Optional[str]) -> bool:
+    code = str(program_code or "").strip().upper()
+    return bool(code and _ELITECH_OR_INTL_PROGRAM.match(code))
+
+
+def non_cpa_course_codes(curriculum: Optional[Dict[str, Any]]) -> set[str]:
+    """Tập mã học phần không tính CPA/GPA theo nhóm phi tín chỉ của CTĐT (GDTC, GDQP, tiếng Anh nền tảng)."""
+    if not curriculum:
+        return set()
+    non_credit_ids = set(curriculum.get("non_credit_group_ids") or [])
+    if not non_credit_ids:
+        return set()
+    return {
+        str(code).strip().upper()
+        for group in curriculum.get("groups", [])
+        if group.get("id") in non_credit_ids
+        for code in group.get("course_codes", [])
+        if code
+    }
+
+
+def is_excluded_from_cpa(code: str, credits: Optional[float], excluded_codes: Optional[Iterable[str]] = None) -> bool:
+    normalized = str(code or "").strip().upper()
+    if (credits is not None and float(credits) <= 0) or normalized.startswith(_NON_CPA_PREFIXES):
+        return True
+    if excluded_codes is not None:
+        return normalized in {str(c).strip().upper() for c in excluded_codes}
+    return False
 
 
 def parse_grade_from_line(line: str) -> Optional[str]:
@@ -88,12 +120,19 @@ def assess_academic_warning(profile: Dict[str, Any]) -> Dict[str, Any]:
             "status": "unverified" if level is None else "determined"}
 
 
-def credit_limits_for_warning(warning: Dict[str, Any]) -> Dict[str, Any]:
+def credit_limits_for_warning(warning: Dict[str, Any], program_code: Optional[str] = None) -> Dict[str, Any]:
     """Hạn mức theo mức cảnh báo; chưa biết mức thì dùng hạn mức thận trọng 8–14 TC."""
     if warning["level"] is None:
         return {**CREDIT_LIMITS[2], "is_provisional": True,
                 "desc": "Hạn mức lập kế hoạch tạm thời; cần đối chiếu mức cảnh báo trên CTT"}
-    return {**CREDIT_LIMITS[warning["level"]], "is_provisional": False}
+    limit = dict(CREDIT_LIMITS[warning["level"]])
+    if warning["level"] in (2, 3) and is_elitech_or_intl_program(program_code):
+        limit["max"] = 18
+        limit["desc"] = (
+            f"Cảnh báo học tập mức {warning['level']} "
+            "(hạn chế 8–18 TC đối với CTĐT ELITECH/hợp tác quốc tế)"
+        )
+    return {**limit, "is_provisional": False}
 
 # Hằng số học vụ chung đặt ở đây; tổng tín chỉ riêng của từng CTĐT (126, 132, ...)
 # được nạp từ dataset CTĐT có phiên bản tương ứng.
@@ -109,16 +148,23 @@ class GradeAttempt(TypedDict):
     name: str
 
 
-def best_attempts(transcript: Iterable[Dict[str, Any]]) -> Dict[str, GradeAttempt]:
-    """Điểm lần cao nhất được công nhận là điểm chính thức của học phần."""
+def best_attempts(
+    transcript: Iterable[Dict[str, Any]],
+    excluded_codes: Optional[Iterable[str]] = None,
+) -> Dict[str, GradeAttempt]:
+    """Điểm lần cao nhất được công nhận là điểm chính thức của học phần tính CPA."""
+    excluded = {str(c).strip().upper() for c in excluded_codes} if excluded_codes else set()
     best: Dict[str, GradeAttempt] = {}
     for item in transcript:
-        code = item["code"]
+        code = str(item["code"]).strip().upper()
         credits = float(item.get("credits", 0.0))
-        if code.startswith("PE") or credits <= 0:
+        if is_excluded_from_cpa(code, credits, excluded):
             continue
-        letter = item.get("letter_grade", "")
-        scale4 = float(item.get("numeric_grade", GRADE_TO_SCALE4.get(letter, 0.0)))
+        letter = str(item.get("letter_grade") or "").strip().upper()
+        raw_numeric = item.get("numeric_grade")
+        if letter == "" and raw_numeric in (None, 0, 0.0):
+            continue
+        scale4 = float(GRADE_TO_SCALE4.get(letter, 0.0) if raw_numeric is None else raw_numeric)
         if code not in best or scale4 > best[code]["scale4"]:
             best[code] = {
                 "scale4": scale4,
@@ -193,22 +239,30 @@ def _build_grade_distribution(best: Dict[str, GradeAttempt]) -> tuple[list[Dict[
     return distribution, round(total_credits, 2)
 
 
-def _unassigned_cpa_credits(items: list[Dict[str, Any]], best: Dict[str, GradeAttempt]) -> float:
+def _unassigned_cpa_credits(
+    items: list[Dict[str, Any]],
+    best: Dict[str, GradeAttempt],
+    excluded_codes: Optional[set[str]] = None,
+) -> float:
     """Tín chỉ của môn có bất kỳ lần học nào thiếu kỳ.
 
     Lần F thua vẫn làm thay đổi CPA của các kỳ trước khi học lại.
     """
     unknown_codes = {
-        item["code"]
+        str(item["code"]).strip().upper()
         for item in items
-        if item["code"] in best
-        and float(item.get("credits", 0.0)) > 0
+        if str(item["code"]).strip().upper() in best
+        and not is_excluded_from_cpa(str(item["code"]), float(item.get("credits", 0.0)), excluded_codes)
         and normalize_semester(item.get("semester")) is None
     }
     return round(sum(float(best[code]["credits"]) for code in unknown_codes), 2)
 
 
-def _build_term_trends(items: list[Dict[str, Any]], has_unassigned: bool) -> list[Dict[str, Any]]:
+def _build_term_trends(
+    items: list[Dict[str, Any]],
+    has_unassigned: bool,
+    excluded_codes: Optional[set[str]] = None,
+) -> list[Dict[str, Any]]:
     semester_items: Dict[str, list[Dict[str, Any]]] = {}
     for item in items:
         sem = normalize_semester(item.get("semester"))
@@ -224,9 +278,9 @@ def _build_term_trends(items: list[Dict[str, Any]], has_unassigned: bool) -> lis
         term_points = 0.0
         term_credits = 0.0
         for item in term_list:
-            code = str(item.get("code", ""))
+            code = str(item.get("code", "")).strip().upper()
             credits = float(item.get("credits", 0.0))
-            if code.startswith("PE") or credits <= 0:
+            if is_excluded_from_cpa(code, credits, excluded_codes):
                 continue
             term_points += _attempt_scale4(item) * credits
             term_credits += credits
@@ -234,7 +288,7 @@ def _build_term_trends(items: list[Dict[str, Any]], has_unassigned: bool) -> lis
         if term_credits <= 0:
             continue
 
-        term_cpa = None if has_unassigned else cpa_from_attempts(best_attempts(cumulative_items))[0]
+        term_cpa = None if has_unassigned else cpa_from_attempts(best_attempts(cumulative_items, excluded_codes))[0]
         terms.append({
             "semester": sem,
             "gpa": round(term_points / term_credits, 2),
@@ -244,19 +298,23 @@ def _build_term_trends(items: list[Dict[str, Any]], has_unassigned: bool) -> lis
     return terms
 
 
-def compute_grade_stats(transcript: Iterable[Dict[str, Any]]) -> Dict[str, Any]:
+def compute_grade_stats(
+    transcript: Iterable[Dict[str, Any]],
+    excluded_codes: Optional[Iterable[str]] = None,
+) -> Dict[str, Any]:
     """Tính phân bố điểm chữ (best_attempts) và xu hướng GPA/CPA theo từng học kỳ."""
     items = list(transcript or [])
     if not items:
         return {"distribution": [], "terms": [], "total_credits": 0, "unassigned_credits": 0}
 
-    best = best_attempts(items)
+    excluded = {str(c).strip().upper() for c in excluded_codes} if excluded_codes else set()
+    best = best_attempts(items, excluded)
     distribution, total_credits_out = _build_grade_distribution(best)
     if total_credits_out <= 0:
         return {"distribution": [], "terms": [], "total_credits": 0, "unassigned_credits": 0}
 
-    unassigned_credits = _unassigned_cpa_credits(items, best)
-    terms = _build_term_trends(items, has_unassigned=unassigned_credits > 0)
+    unassigned_credits = _unassigned_cpa_credits(items, best, excluded)
+    terms = _build_term_trends(items, has_unassigned=unassigned_credits > 0, excluded_codes=excluded)
     return {
         "distribution": distribution,
         "total_credits": total_credits_out,

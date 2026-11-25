@@ -10,14 +10,27 @@ export function apiUrl(path) {
   return `${API_BASE_URL}${normalizedPath}`;
 }
 
+const AUTH_SESSION_FREE_PATHS = new Set([
+  '/api/auth/login',
+  '/api/auth/register',
+  '/api/auth/me',
+  '/api/auth/ctt/mobile-complete',
+]);
+
 /**
  * fetch kèm cookie phiên đăng nhập (HttpOnly). Mọi lời gọi backend phải đi qua
  * hàm này, nếu không trình duyệt không gửi cookie và backend trả 401.
  */
 export async function apiFetch(url, options = {}) {
   const response = await fetch(url, { ...options, credentials: 'include' });
+  let pathname = url;
+  try {
+    pathname = new URL(url, window.location.origin).pathname;
+  } catch {
+    // Keep raw url fallback when running without window.location.
+  }
   // Sai mật khẩu ở /api/auth/login cũng là 401 nhưng không phải "hết phiên".
-  if (response.status === 401 && !url.includes('/api/auth/')) {
+  if (response.status === 401 && !AUTH_SESSION_FREE_PATHS.has(pathname)) {
     window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
   }
   return response;

@@ -48,10 +48,11 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     before = json.loads(args.before.read_text(encoding="utf-8"))
     after = json.loads(args.after.read_text(encoding="utf-8"))
-    k = after.get("k", 4)
+    k_before = before.get("k", 4)
+    k_after = after.get("k", 4)
     kept_before, kept_after = common_results(before["results"], after["results"])
-    summary_before = summarize(kept_before, k)["overall"]
-    summary_after = summarize(kept_after, k)["overall"]
+    summary_before = summarize(kept_before, k_before)["overall"]
+    summary_after = summarize(kept_after, k_after)["overall"]
 
     print(f"Số câu chung (cùng id và nội dung): {len(kept_before)} / {len(before['results'])}")
     print(f"| Chỉ số | {args.before.stem} | {args.after.stem} |")

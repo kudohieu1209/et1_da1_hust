@@ -10,6 +10,10 @@ KNOWN_INTENTS = {
     "DEGREE_AUDIT",
     "IMPACT_SIMULATION",
     "GENERAL_GREETING",
+    "SMALL_TALK",
+    "CAMPUS_NAVIGATION",
+    "COURSE_IMPROVEMENT",
+    "OUT_OF_SCOPE",
 }
 REQUIRED_FIELDS = ("id", "category", "question", "expected_intent")
 
@@ -24,5 +28,9 @@ def load_golden_set(path: Path) -> List[Dict[str, Any]]:
             missing = [field for field in REQUIRED_FIELDS if not item.get(field)]
             if missing:
                 raise ValueError(f"Dòng {line_number}: thiếu trường {', '.join(missing)}")
+            if item["expected_intent"] not in KNOWN_INTENTS:
+                raise ValueError(
+                    f"Dòng {line_number}: expected_intent không hợp lệ {item['expected_intent']!r}"
+                )
             items.append(item)
     return items

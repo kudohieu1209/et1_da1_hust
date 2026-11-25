@@ -7,6 +7,7 @@ import base64
 import hashlib
 import hmac
 import secrets
+import threading
 from typing import Optional
 
 MIN_PASSWORD_LENGTH = 8
@@ -20,6 +21,8 @@ SALT_BYTES = 16
 KEY_BYTES = 32
 _MAX_MEMORY = 64 * 1024 * 1024
 _SCHEME = "scrypt"
+# Giới hạn số lần scrypt đồng thời để tránh OOM (~16MB/luồng) trên container 512MB.
+_SCRYPT_SEMAPHORE = threading.BoundedSemaphore(4)
 
 
 class PasswordPolicyError(ValueError):
@@ -49,9 +52,10 @@ def validate_password(password: str, student_id: Optional[str] = None) -> None:
 
 
 def _derive(password: str, salt: bytes, n: int, r: int, p: int) -> bytes:
-    return hashlib.scrypt(
-        password.encode("utf-8"), salt=salt, n=n, r=r, p=p, dklen=KEY_BYTES, maxmem=_MAX_MEMORY
-    )
+    with _SCRYPT_SEMAPHORE:
+        return hashlib.scrypt(
+            password.encode("utf-8"), salt=salt, n=n, r=r, p=p, dklen=KEY_BYTES, maxmem=_MAX_MEMORY
+        )
 
 
 def _b64(data: bytes) -> str:

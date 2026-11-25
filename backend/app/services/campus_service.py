@@ -61,7 +61,7 @@ class CampusService:
             if (
                 q_norm in name_norm
                 or (len(name_norm) >= 3 and name_norm in q_norm)
-                or (code and code in q_raw)
+                or (code and bool(re.search(rf"(?<![A-Z0-9]){re.escape(code)}(?![A-Z0-9])", q_raw)))
                 or ("ta quang buu" in q_norm and code == "TVTQB")
                 or ("thu vien" in q_norm and code == "TVTQB")
             ):

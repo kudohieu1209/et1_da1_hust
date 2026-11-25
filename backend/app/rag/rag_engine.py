@@ -40,13 +40,21 @@ class RAGEngine:
 
         retrieved_chunks = self.vector_store.similarity_search(search_question, k=k)
 
-        # A dated source only establishes fees for the academic year it covers.
+        # A dated source only establishes fees for the academic year's tuition schedule.
         if requested_periods:
             periods = [chunk["metadata"].get("effective_period", "") for chunk in retrieved_chunks
                        if chunk["metadata"].get("document_type") == "tuition_decision"]
             available_periods = {f"{left}-{right}" for period in periods for left, right in
                                  re.findall(r"(20\d{2})\s*[-–/]\s*(20\d{2})", period)}
-            if not set(requested_periods) <= available_periods:
+            asks_fee_schedule = bool(re.search(
+                r"\b(bao nhiêu|mức\s+(?:thu|học phí)|đơn giá|biểu phí|tính\s+(?:tiền|học phí)|triệu|nghìn|đồng\s*/\s*(?:tín|tc)|/tc)\b",
+                question.lower(),
+            ))
+            has_non_schedule_regulation = any(
+                chunk["metadata"].get("document_type") != "tuition_decision"
+                for chunk in retrieved_chunks
+            )
+            if (periods or asks_fee_schedule or not has_non_schedule_regulation) and not set(requested_periods) <= available_periods:
                 return {
                     "reply": "Kho chưa có văn bản học phí được xác nhận cho thời gian bạn hỏi. Các mức đã lưu chỉ áp dụng cho năm học ghi trên nguồn; hãy tra thông báo đúng năm học/học kỳ trên CTT HUST.",
                     "sources": [], "model_used": "insufficient-evidence",

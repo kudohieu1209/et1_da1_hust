@@ -21,8 +21,11 @@ UNAUTHENTICATED = "Bạn cần đăng nhập để tiếp tục."
 LLM_WINDOW = timedelta(minutes=1)
 LLM_MAX_REQUESTS = 20
 LLM_RATE_LIMITED = "Bạn gửi câu hỏi quá nhanh. Vui lòng đợi {seconds} giây rồi thử lại."
+WRITE_MAX_REQUESTS = 15
+WRITE_RATE_LIMITED = "Bạn thao tác quá nhanh. Vui lòng đợi {seconds} giây rồi thử lại."
 
 llm_limiter = SlidingWindowLimiter(LLM_WINDOW, LLM_MAX_REQUESTS)
+write_limiter = SlidingWindowLimiter(LLM_WINDOW, WRITE_MAX_REQUESTS)
 
 
 async def current_student(request: Request) -> str:
@@ -40,14 +43,23 @@ async def current_admin(student_id: str = Depends(current_student)) -> str:
     return student_id
 
 
-async def llm_rate_limit(student_id: str = Depends(current_student)) -> str:
-    wait = llm_limiter.hit(student_id, datetime.now(timezone.utc))
+def _check_rate_limit(limiter: SlidingWindowLimiter, key: str, template: str) -> None:
+    wait = limiter.hit(key, datetime.now(timezone.utc))
     if wait is not None:
         raise HTTPException(
             status_code=429,
-            detail=LLM_RATE_LIMITED.format(seconds=wait),
+            detail=template.format(seconds=wait),
             headers={"Retry-After": str(wait)},
         )
+
+
+async def llm_rate_limit(student_id: str = Depends(current_student)) -> str:
+    _check_rate_limit(llm_limiter, student_id, LLM_RATE_LIMITED)
+    return student_id
+
+
+async def write_rate_limit(student_id: str = Depends(current_student)) -> str:
+    _check_rate_limit(write_limiter, student_id, WRITE_RATE_LIMITED)
     return student_id
 
 

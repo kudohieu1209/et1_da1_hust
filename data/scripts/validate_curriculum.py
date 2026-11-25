@@ -95,6 +95,8 @@ def validate_curriculum(
         errors.append("Không có graduation_paths")
     for path in paths:
         computed_total = 0.0
+        fixed_group_courses: dict[str, set[str]] = {}
+        one_of_candidates: list[tuple[str, set[str]]] = []
         for component in path.get("components", []):
             required = float(component.get("required_credits", 0))
             computed_total += required
@@ -103,29 +105,48 @@ def validate_curriculum(
                 group = group_by_id.get(group_id)
                 if not group:
                     errors.append(f"{path.get('id')}: thiếu nhóm {group_id}")
-                elif float(group.get("catalog_credits", 0)) < required:
-                    errors.append(
-                        f"{path.get('id')}: {group_id} chỉ có {group.get('catalog_credits')} TC, "
-                        f"thấp hơn mức yêu cầu {required:g}"
-                    )
+                else:
+                    codes = set(group.get("course_codes") or [])
+                    for other_id, other_codes in fixed_group_courses.items():
+                        overlap = sorted(codes & other_codes)
+                        if overlap:
+                            errors.append(
+                                f"{path.get('id')}: nhóm {group_id} trùng học phần với {other_id}: {', '.join(overlap[:5])}"
+                            )
+                    fixed_group_courses[group_id] = codes
+                    if float(group.get("catalog_credits", 0)) < required:
+                        errors.append(
+                            f"{path.get('id')}: {group_id} chỉ có {group.get('catalog_credits')} TC, "
+                            f"thấp hơn mức yêu cầu {required:g}"
+                        )
             elif component.get("type") == "ONE_OF_GROUPS":
                 options = component.get("options", [])
                 if not options:
                     errors.append(f"{path.get('id')}: ONE_OF_GROUPS không có lựa chọn")
                 for option in options:
-                    group = group_by_id.get(option.get("group_id"))
+                    opt_id = option.get("group_id")
+                    group = group_by_id.get(opt_id)
                     if not group:
                         errors.append(
-                            f"{path.get('id')}: thiếu nhóm mô-đun {option.get('group_id')}"
+                            f"{path.get('id')}: thiếu nhóm mô-đun {opt_id}"
                         )
-                    elif float(group.get("catalog_credits", 0)) < required:
-                        errors.append(
-                            f"{path.get('id')}: mô-đun {group['id']} không đủ {required:g} TC"
-                        )
+                    else:
+                        one_of_candidates.append((str(opt_id), set(group.get("course_codes") or [])))
+                        if float(group.get("catalog_credits", 0)) < required:
+                            errors.append(
+                                f"{path.get('id')}: mô-đun {group['id']} không đủ {required:g} TC"
+                            )
             else:
                 errors.append(
                     f"{path.get('id')}: component type không hợp lệ {component.get('type')!r}"
                 )
+        for opt_id, opt_codes in one_of_candidates:
+            for fixed_id, fixed_codes in fixed_group_courses.items():
+                overlap = sorted(opt_codes & fixed_codes)
+                if overlap:
+                    errors.append(
+                        f"{path.get('id')}: mô-đun {opt_id} trùng học phần với nhóm {fixed_id}: {', '.join(overlap[:5])}"
+                    )
         declared_total = float(path.get("total_required_credits", 0))
         if abs(computed_total - declared_total) > 1e-9:
             errors.append(

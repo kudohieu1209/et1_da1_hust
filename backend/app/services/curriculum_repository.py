@@ -107,18 +107,22 @@ class CurriculumRepository:
         for code in ["BF-E19", "TE-EP", "BF1", "BF2", "ED2", "EE1", "EE2", "ET1", "ET2", "EV1", "EV2", "FL2", "FL3", "ME1", "MS1"]:
             if re.search(rf"\b{re.escape(code)}\b", class_name, re.I):
                 return code
+        if re.search(r"\b(?:[A-Z]{2,4}-(?:E\d+|EP|LUH|NUT|VUW|TROY)|(?:IT|ME|ET|EE|BF|ED|EV|FL|MS|CH|EM|PH|MI|TE|TX|HE)\d+)\b", class_name, re.I):
+            return None
         folded = unicodedata.normalize("NFD", class_name.lower().replace("đ", "d"))
         folded = " ".join("".join(c for c in folded if not unicodedata.combining(c)).split()).strip(" :")
-        if "pfiev" in folded or "hang khong" in folded:
+        if ("sinh hoc" in folded or "bf" in folded) and ("tien tien" in folded or "elitech" in folded or "e19" in folded):
+            return "BF-E19"
+        if "pfiev" in folded or "co khi hang khong" in folded:
             return "TE-EP"
+        if any(marker in folded for marker in ("elitech", "tien tien", "chat luong cao", "viet nhat", "hedspi", "troy", "leibniz")) or re.search(r"\b(?:cttt|clc|ict)\b", folded):
+            return None
         if "co dien tu" in folded:
             return "ME1"
         if "y sinh" in folded:
             return "ET2"
         if "dien tu" in folded or "vien thong" in folded or "dtvt" in folded:
             return "ET1"
-        if ("sinh hoc" in folded or "bf" in folded) and ("tien tien" in folded or "elitech" in folded or "e19" in folded):
-            return "BF-E19"
         if "sinh hoc" in folded:
             return "BF1"
         if "thuc pham" in folded:

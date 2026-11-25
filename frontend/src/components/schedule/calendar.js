@@ -137,6 +137,25 @@ export function parseWeeks(text) {
   return result.size > 0 ? result : null;
 }
 
+function formatHourMin(h, min) {
+  if (h >= 0 && h <= 23 && min >= 0 && min <= 59) {
+    return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+  }
+  return null;
+}
+
+function parseSingleClockToken(s) {
+  const raw = String(s ?? '').trim();
+  if (!raw) return null;
+  let m = raw.match(/^(\d{1,2}):(\d{2})$/);
+  if (m) return formatHourMin(Number(m[1]), Number(m[2]));
+  m = raw.match(/^(\d{1,2})h(\d{1,2})?$/i);
+  if (m) return formatHourMin(Number(m[1]), m[2] != null ? Number(m[2]) : 0);
+  m = raw.match(/^(\d{2})(\d{2})$/);
+  if (m) return formatHourMin(Number(m[1]), Number(m[2]));
+  return null;
+}
+
 /**
  * Parses clock range like "12:30 - 14:55", "12h30-14h55", "Thứ 2,15h5 - 17h30", "1230-1455".
  * Returns { start: '12:30', end: '14:55' } or null.
@@ -153,26 +172,8 @@ export function parseClock(timeStr) {
   const parts = cleaned.split(/\s*[-–—]\s*/);
   if (parts.length !== 2) return null;
 
-  function formatHourMin(h, min) {
-    if (h >= 0 && h <= 23 && min >= 0 && min <= 59) {
-      return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
-    }
-    return null;
-  }
-
-  function parseTimePart(s) {
-    const raw = s.trim();
-    let m = raw.match(/^(\d{1,2}):(\d{2})$/);
-    if (m) return formatHourMin(Number(m[1]), Number(m[2]));
-    m = raw.match(/^(\d{1,2})h(\d{1,2})?$/i);
-    if (m) return formatHourMin(Number(m[1]), m[2] != null ? Number(m[2]) : 0);
-    m = raw.match(/^(\d{2})(\d{2})$/);
-    if (m) return formatHourMin(Number(m[1]), Number(m[2]));
-    return null;
-  }
-
-  const start = parseTimePart(parts[0]);
-  const end = parseTimePart(parts[1]);
+  const start = parseSingleClockToken(parts[0]);
+  const end = parseSingleClockToken(parts[1]);
   if (!start || !end) return null;
 
   return { start, end };
@@ -429,6 +430,22 @@ export function eventsByDay(records, exams, rangeStart, rangeEnd) {
     }
   }
 
+  const examYears = new Set(
+    (exams || [])
+      .map((exam) => academicYearFor(parseExamDate(exam.exam_date))?.id)
+      .filter(Boolean),
+  );
+  const fallbackYearId = examYears.size === 1 ? [...examYears][0] : ACADEMIC_YEARS[0].id;
+
+  function targetYearIdForRecord(record) {
+    const semMatch = String(record?.semester ?? '').trim().match(/^(20\d{2})\./);
+    if (semMatch) {
+      const matched = ACADEMIC_YEARS.find((y) => y.id.startsWith(`${semMatch[1]}-`));
+      return matched ? matched.id : null;
+    }
+    return fallbackYearId;
+  }
+
   for (const record of records || []) {
     const parsedWeeks = parseWeeks(record.weeks);
     const dayOfWeek = Number(record.day_of_week);
@@ -436,6 +453,9 @@ export function eventsByDay(records, exams, rangeStart, rangeEnd) {
       unplaced.push(record);
       continue;
     }
+
+    const targetYearId = targetYearIdForRecord(record);
+    if (!targetYearId) continue;
 
     const clock = parseClock(record.time_str);
     const start = clock ? clock.start : null;
@@ -446,23 +466,21 @@ export function eventsByDay(records, exams, rangeStart, rangeEnd) {
     }
 
     for (const week of parsedWeeks) {
-      for (const year of ACADEMIC_YEARS) {
-        const d = dateOf(year.id, week, dayOfWeek);
-        if (!d) continue;
-        const key = formatDateKey(d);
-        const yCover = academicYearFor(d);
-        if (!yCover || yCover.id !== year.id) continue;
+      const d = dateOf(targetYearId, week, dayOfWeek);
+      if (!d) continue;
+      const key = formatDateKey(d);
+      const yCover = academicYearFor(d);
+      if (!yCover || yCover.id !== targetYearId) continue;
 
-        addEvent(key, {
-          type: 'class',
-          key,
-          week,
-          start,
-          end,
-          sortKey,
-          record,
-        });
-      }
+      addEvent(key, {
+        type: 'class',
+        key,
+        week,
+        start,
+        end,
+        sortKey,
+        record,
+      });
     }
   }
 
@@ -471,9 +489,10 @@ export function eventsByDay(records, exams, rangeStart, rangeEnd) {
     if (!examKey) continue;
 
     const clock = parseClock(exam.exam_time);
-    const start = clock ? clock.start : (exam.exam_time || '');
+    const singleTime = !clock ? parseSingleClockToken(exam.exam_time) : null;
+    const start = clock ? clock.start : (singleTime || exam.exam_time || '');
     const end = clock ? clock.end : '';
-    const sortKey = clock ? clock.start : (exam.exam_time || '99:99');
+    const sortKey = clock ? clock.start : (singleTime || exam.exam_time || '99:99');
 
     addEvent(examKey, {
       type: 'exam',

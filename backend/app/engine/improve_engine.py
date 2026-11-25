@@ -9,6 +9,7 @@ from app.core.hust_rules import (
     best_attempts,
     cpa_from_attempts,
     get_academic_classification,
+    is_excluded_from_cpa,
 )
 
 
@@ -19,6 +20,7 @@ def build_upcoming(
     course_catalog: Optional[Dict[str, Any]] = None,
     best_attempts_data: Optional[Any] = None,
     current_term_names: Optional[Dict[str, str]] = None,
+    excluded_cpa_codes: Optional[Iterable[str]] = None,
 ) -> List[Dict[str, Any]]:
     """Tạo danh sách môn sắp học từ TKB kỳ này và môn chưa học trong CTĐT."""
     if isinstance(best_attempts_data, dict):
@@ -29,6 +31,8 @@ def build_upcoming(
         best_codes = set(best_attempts_data)
     else:
         best_codes = set()
+
+    excluded_set = {str(code).strip().upper() for code in (excluded_cpa_codes or []) if code}
 
     catalog = course_catalog or {}
     term_names = dict(current_term_names or {})
@@ -53,16 +57,13 @@ def build_upcoming(
     for code in term_codes:
         if code in best_codes:
             continue
-        if code.startswith("PE"):
-            continue
         course_info = catalog.get(code)
+        credits_val = course_info.get("credits") if course_info else None
+        if is_excluded_from_cpa(code, credits_val, excluded_set):
+            continue
         if course_info:
-            credits_val = course_info.get("credits")
             if credits_val is not None:
-                credits_float = float(credits_val)
-                if credits_float <= 0:
-                    continue
-                credits = credits_float
+                credits = float(credits_val)
                 credits_known = True
             else:
                 credits = None
@@ -96,14 +97,11 @@ def build_upcoming(
             code = (item.get("code") or "").strip().upper()
             if not code or code in seen_codes or code in best_codes:
                 continue
-            if code.startswith("PE"):
-                continue
             credits_val = item.get("credits")
+            if is_excluded_from_cpa(code, credits_val, excluded_set):
+                continue
             if credits_val is not None:
-                credits_float = float(credits_val)
-                if credits_float <= 0:
-                    continue
-                credits = credits_float
+                credits = float(credits_val)
                 credits_known = True
             else:
                 credits = None
@@ -141,9 +139,11 @@ class CourseImprovementEngine:
         unlearned_elective: Optional[List[Dict[str, Any]]] = None,
         final_cpa_credits: Optional[float] = None,
         remaining_credits: Optional[float] = None,
+        excluded_cpa_codes: Optional[Iterable[str]] = None,
     ) -> Dict[str, Any]:
         transcript = profile.get("transcript", [])
-        best = best_attempts(transcript)
+        excluded_set = {str(code).strip().upper() for code in (excluded_cpa_codes or []) if code}
+        best = best_attempts(transcript, excluded_codes=excluded_set)
         cpa, total_grade_points, cpa_credits = cpa_from_attempts(best)
         if not transcript:
             cpa = float(profile.get("info", {}).get("cpa") or 0.0)
@@ -182,7 +182,7 @@ class CourseImprovementEngine:
                 target = GRADE_TO_SCALE4[grade]
                 if target > scale4:
                     # Điểm F đã nằm trong mẫu số CPA, nên chỉ thay điểm chất lượng.
-                    delta = (target - scale4) * credits / cpa_credits
+                    delta = (target - scale4) * credits / cpa_credits if cpa_credits > 0 else 0.0
                     projections[grade] = {
                         "delta_cpa": round(delta, 3),
                         "new_cpa": round(min(4.0, cpa + delta), 2),
@@ -210,8 +210,10 @@ class CourseImprovementEngine:
         failed_attempts = (item for item in transcript if item.get("letter_grade") == "F")
         failed_by_code: Dict[str, float] = {}
         for item in chain(profile.get("failed_courses", []), failed_attempts):
-            if code := item.get("code"):
+            if code := str(item.get("code") or "").strip().upper():
                 credits = float(item.get("credits") or 0.0)
+                if is_excluded_from_cpa(code, credits, excluded_set):
+                    continue
                 failed_by_code[code] = max(failed_by_code.get(code, 0.0), credits)
         retake_credits = sum(failed_by_code.values())
         basis_credits = cpa_credits if required_credits is None else float(required_credits)
@@ -231,6 +233,7 @@ class CourseImprovementEngine:
             course_catalog=course_catalog,
             best_attempts_data=best,
             current_term_names=current_term_names,
+            excluded_cpa_codes=excluded_set,
         )
 
         cpa_points = float(total_grade_points) if transcript else (cpa * cpa_credits)

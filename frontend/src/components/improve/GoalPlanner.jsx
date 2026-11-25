@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import CpaGoalSlider from './CpaGoalSlider';
 import { ChevronDown, Target } from 'lucide-react';
-import { planForTarget } from './planner';
+import { planForTarget, pointGain, requiredAverage } from './planner';
 
 const NEW_SCOPE_OPTIONS = [
   { id: 'none', labelVi: 'Không tính', labelEn: 'None' },
@@ -46,7 +46,7 @@ export default function GoalPlanner({
       }));
   } else if (scope === 'program') {
     const compulsory = upcomingCourses
-      .filter(c => c.source === 'curriculum' && c.is_compulsory)
+      .filter(c => (c.source === 'curriculum' || c.source === 'current_term') && c.is_compulsory)
       .map(c => ({
         ...c,
         credits: (c.credits_known && c.credits != null && c.credits > 0)
@@ -99,8 +99,15 @@ export default function GoalPlanner({
       const remCredits = programProjection.remaining_credits;
       const finalCredits = programProjection.final_cpa_credits;
       const curPts = base?.points ?? (baseCpa * (base?.credits ?? cpaCredits));
-      const needed = (targetCpa * finalCredits - curPts) / remCredits;
-      gpaNeededForNew = Math.ceil(Math.max(0, needed) * 100 - 1e-9) / 100;
+      const requiredFPoints = candidates
+        .filter(c => c.category === 'retake' && c.projections?.[retakeGrade])
+        .reduce((sum, c) => sum + pointGain(c, retakeGrade), 0);
+      gpaNeededForNew = requiredAverage({
+        targetCpa,
+        currentPoints: curPts + requiredFPoints,
+        currentCredits: finalCredits - remCredits,
+        newCredits: remCredits,
+      });
     } else if (plan?.gpaNeededForNew != null) {
       gpaNeededForNew = plan.gpaNeededForNew;
     }

@@ -66,20 +66,44 @@ def _load_backend(use_llm: bool):
 
 
 def evaluate_item(item: Dict[str, Any], chatbot, vector_store, k: int) -> Dict[str, Any]:
+    from unittest import mock
+
     question = item["question"]
+    eval_k = k
+    captured_chunks: List[Dict[str, Any]] = []
+    orig_search = getattr(vector_store, "similarity_search", None)
+
+    def _spy_search(search_query: str, *_args, **_kwargs):
+        chunks = orig_search(search_query, k=eval_k)
+        captured_chunks.extend(chunks)
+        return chunks
+
     started = time.perf_counter()
-    response = chatbot.process_message(question)
+    if callable(orig_search):
+        with mock.patch.object(vector_store, "similarity_search", side_effect=_spy_search):
+            response = chatbot.process_message(question)
+    else:
+        response = chatbot.process_message(question)
     latency_ms = (time.perf_counter() - started) * 1000
 
     evidence = item.get("evidence") or []
     rank: Optional[int] = None
-    retrieved = []
+    if response.get("intent") == "RAG_HUST_KNOWLEDGE" and response.get("model_used") != "insufficient-evidence":
+        retrieved = captured_chunks[:eval_k]
+    else:
+        retrieved = []
     if evidence:
-        retrieved = vector_store.similarity_search(question, k=k)
         rank = first_relevant_rank(retrieved, evidence)
 
     expected_codes = item.get("expected_codes")
-    detected_codes = chatbot._detect_courses(question) if expected_codes else []
+    check_codes = expected_codes is not None
+    detected_codes = chatbot._detect_courses(question) if check_codes else []
+    if expected_codes is None:
+        codes_ok = None
+    elif item.get("check_code_order"):
+        codes_ok = list(detected_codes) == list(expected_codes)
+    else:
+        codes_ok = set(detected_codes) == set(expected_codes)
     key_points = item.get("answer_contains") or []
 
     return {
@@ -89,7 +113,7 @@ def evaluate_item(item: Dict[str, Any], chatbot, vector_store, k: int) -> Dict[s
         "expected_intent": item["expected_intent"],
         "actual_intent": response.get("intent"),
         "intent_ok": response.get("intent") == item["expected_intent"],
-        "codes_ok": set(detected_codes) == set(expected_codes) if expected_codes else None,
+        "codes_ok": codes_ok,
         "detected_codes": detected_codes,
         "retrieval_scored": bool(evidence),
         "rank": rank,
