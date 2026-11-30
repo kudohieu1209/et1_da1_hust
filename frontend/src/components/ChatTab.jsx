@@ -11,7 +11,6 @@ import {
   RotateCcw
 } from 'lucide-react';
 import { apiFetch, apiUrl, isBackendUnreachableResponse, isNetworkError, readError } from '../api';
-import BrandLogo from './BrandLogo';
 import StudentWelcome from './StudentWelcome';
 import StudentState from './StudentState';
 import SourceChip from './SourceChip';
@@ -315,13 +314,9 @@ export default function ChatTab({
       if (token.startsWith('`') && token.endsWith('`') && token.length >= 2) {
         return (
           <code key={idx} style={{
-            background: 'var(--brand-soft)',
-            padding: '2px 6px',
-            borderRadius: '6px',
-            color: 'var(--brand-accent)',
-            fontSize: '0.88em',
-            fontFamily: 'monospace',
-            border: '1px solid var(--border-hust)'
+            color: 'var(--text-primary)',
+            fontWeight: 600,
+            fontFamily: 'inherit',
           }}>
             {token.slice(1, -1)}
           </code>
@@ -359,16 +354,20 @@ export default function ChatTab({
         return <div key={i} style={{ height: '8px' }} />;
       }
 
+      // 1b. Horizontal rule
+      if (rawLine.trim() === '---') {
+        return <hr key={i} style={{ border: 'none', borderTop: '1px solid var(--border-subtle)', margin: '12px 0' }} />;
+      }
+
       // 2. Headings
       if (rawLine.startsWith('### ')) {
         return (
           <h4 key={i} style={{
-            margin: '14px 0 8px',
-            fontSize: '1.05rem',
+            margin: i === 0 ? '0 0 8px' : '16px 0 6px',
+            fontSize: '1.02rem',
+            fontWeight: 700,
+            lineHeight: 1.4,
             color: 'var(--text-primary)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px'
           }}>
             {parseInlineTokens(rawLine.slice(4))}{tail}
           </h4>
@@ -376,7 +375,13 @@ export default function ChatTab({
       }
       if (rawLine.startsWith('#### ')) {
         return (
-          <h5 key={i} style={{ margin: '10px 0 4px', fontSize: '0.95rem', color: 'var(--text-secondary)' }}>
+          <h5 key={i} style={{
+            margin: '14px 0 6px',
+            fontSize: '0.92rem',
+            fontWeight: 650,
+            lineHeight: 1.4,
+            color: 'var(--text-primary)',
+          }}>
             {parseInlineTokens(rawLine.slice(5))}{tail}
           </h5>
         );
@@ -642,9 +647,19 @@ export default function ChatTab({
   }
 
   if (conversationId && loading && !hasChatStarted) {
-    return <p role="status" style={{ padding: '32px', textAlign: 'center', color: 'var(--text-secondary)' }}>
-      {language === 'vi' ? 'Đang tải cuộc trò chuyện…' : 'Loading conversation…'}
-    </p>;
+    return (
+      <div style={{
+        height: '100%',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '24px',
+      }}>
+        <p role="status" style={{ margin: 0, textAlign: 'center', color: 'var(--text-secondary)' }}>
+          {language === 'vi' ? 'Đang tải cuộc trò chuyện…' : 'Loading conversation…'}
+        </p>
+      </div>
+    );
   }
 
   // New conversation: heading, input and suggested questions
@@ -745,12 +760,6 @@ export default function ChatTab({
                 key={index}
                 className={`apple-bubble-ai chat-message-item chat-message-item--ai${isLastAssistant ? ' chat-message-item--last-ai' : ''}`}
               >
-                <div className="chat-ai-header">
-                  <BrandLogo size={32} decorative />
-                  <span style={{ fontSize: '0.8rem', fontWeight: '600', color: 'var(--text-secondary)' }}>
-                    AHUST
-                  </span>
-                </div>
                 {/* AI Text Content */}
                 <div className="chat-ai-content">
                   {renderFormattedText(
@@ -814,7 +823,6 @@ export default function ChatTab({
           {/* Đang trả lời: dòng chữ ánh sáng chạy qua, giống ChatGPT, không có khung. */}
           {loading && (
             <div className={`apple-bubble-ai chat-thinking-row${messages.length > 0 ? ' chat-status-row' : ''}`}>
-              <BrandLogo size={32} decorative />
               <span className="chat-thinking" role="status" aria-live="polite">
                 {language === 'vi' ? 'Đang suy nghĩ' : 'Thinking'}
               </span>

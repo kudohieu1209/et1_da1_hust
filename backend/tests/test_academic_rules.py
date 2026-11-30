@@ -257,7 +257,7 @@ class ChatRoutingTests(ActiveProfileTestCase):
         profile["transcript"] = [c for c in profile["transcript"] if c["code"] != "ET3260"]
         self.activate(profile)
         reply = chatbot_service.process_message("Mình học đồ án 1 và 2 cùng lúc được không?")["reply"]
-        self.assertIn("CHƯA ĐĂNG KÝ ĐƯỢC", reply)
+        self.assertIn("chưa đăng ký được", reply.lower())
         self.assertIn("ET3290", reply)
 
     def test_nfd_input_is_normalized(self):
@@ -266,6 +266,31 @@ class ChatRoutingTests(ActiveProfileTestCase):
         message = unicodedata.normalize("NFD", "Mình muốn theo hướng Thiết kế Vi mạch")
         result = chatbot_service.process_message(message)
         self.assertEqual(result["intent"], "COURSE_RECOMMENDATION")
+
+    def test_chatbot_replies_avoid_emojis_and_label_bold_inflation(self):
+        import re
+
+        emoji_re = re.compile(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]")
+        forbidden_bold_labels = (
+            "**Chương trình:**",
+            "**Điểm CPA hiện tại:**",
+            "**Xếp loại học lực hiện tại:**",
+            "**Tín chỉ tích lũy:**",
+            "**Mã HP:**",
+            "**Số tín chỉ:**",
+        )
+        replies = [
+            chatbot_service._handle_audit()["reply"],
+            chatbot_service._handle_course_check(["ET3290"], "Điều kiện ET3290")["reply"],
+            chatbot_service._handle_course_check(["ET3260", "ET3290"], "Học cùng lúc")["reply"],
+            chatbot_service._handle_recommendation(None)["reply"],
+            chatbot_service._handle_simulation("MI1111")["reply"],
+            chatbot_service._handle_general_query("chào")["reply"],
+        ]
+        for reply in replies:
+            self.assertIsNone(emoji_re.search(reply), f"Unexpected emoji in reply:\n{reply}")
+            for label in forbidden_bold_labels:
+                self.assertNotIn(label, reply)
 
 
 if __name__ == "__main__":

@@ -54,14 +54,6 @@
   box-shadow: none;
 }
 
-/* Dòng avatar + tên AHUST -> nội dung: 8px */
-.chat-ai-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 var(--chat-space-bot-header) 0;
-}
-
 .chat-ai-content {
   width: 100%;
   color: var(--text-primary);

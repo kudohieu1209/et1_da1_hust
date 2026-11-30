@@ -144,22 +144,22 @@ HUST_TOPIC_KEYWORDS = ACADEMIC_KEYWORDS + [
 ]
 
 SMALL_TALK_REPLIES = {
-    "goodnight": "Chúc bạn ngủ thật ngon nhé! 🌙 Nghỉ ngơi đủ giấc thì mai học mới hiệu quả. Khi cần xem tiến độ hay chọn môn, cứ quay lại tìm mình.",
-    "thanks": "Không có gì đâu! 😊 Cần kiểm tra điều kiện môn, xem tiến độ hay tra quy chế thì bạn cứ hỏi mình nhé.",
-    "bye": "Tạm biệt bạn! 👋 Chúc bạn học tốt, hẹn gặp lại.",
-    "wish": "Chúc bạn học tập thật tốt, thi đâu qua đó và giữ CPA thật đẹp nhé! 😊 Cần gì cứ nhắn mình.",
-    "howareyou": "Mình vẫn ổn và luôn sẵn sàng hỗ trợ bạn! 😊 Hôm nay bạn muốn xem tiến độ học tập, kiểm tra điều kiện môn hay gợi ý môn kỳ tới?",
+    "goodnight": "Chúc bạn ngủ thật ngon nhé! Nghỉ ngơi đủ giấc thì mai học mới hiệu quả. Khi cần xem tiến độ hay chọn môn, cứ quay lại tìm mình.",
+    "thanks": "Không có gì đâu! Cần kiểm tra điều kiện môn, xem tiến độ hay tra quy chế thì bạn cứ hỏi mình nhé.",
+    "bye": "Tạm biệt bạn! Chúc bạn học tốt, hẹn gặp lại.",
+    "wish": "Chúc bạn học tập thật tốt, thi đâu qua đó và giữ CPA thật đẹp nhé! Cần gì cứ nhắn mình.",
+    "howareyou": "Mình vẫn ổn và luôn sẵn sàng hỗ trợ bạn! Hôm nay bạn muốn xem tiến độ học tập, kiểm tra điều kiện môn hay gợi ý môn kỳ tới?",
     "feeling": "Nghe có vẻ bạn đang hơi mệt. Học ở Bách Khoa áp lực là chuyện thường, bạn nhớ nghỉ ngơi một chút và chia sẻ với bạn bè, người thân hoặc cố vấn học tập nhé. Nếu đang lo về điểm hay tiến độ, mình có thể cùng bạn xem bảng điểm và lên kế hoạch cho kỳ tới.",
-    "compliment": "Cảm ơn bạn đã khen! 😄 Có gì cần tra cứu thêm thì bạn cứ hỏi mình nhé.",
+    "compliment": "Cảm ơn bạn đã khen! Có gì cần tra cứu thêm thì bạn cứ hỏi mình nhé.",
     "ack": "Ok bạn! Cần gì thêm cứ nhắn mình nhé.",
 }
 OFF_TOPIC_REPLY = (
-    "Câu này nằm ngoài phạm vi tài liệu mình đang có nên mình chưa trả lời được. 🙏\n\n"
+    "Câu này nằm ngoài phạm vi tài liệu mình đang có nên mình chưa trả lời được.\n\n"
     "Mình chuyên hỗ trợ sinh viên Bách Khoa về:\n"
-    "- **Điều kiện đăng ký môn** (ví dụ: *Điều kiện học ET3300?*)\n"
-    "- **Gợi ý môn kỳ tới** theo định hướng chuyên ngành\n"
-    "- **Tiến độ học tập, CPA** và các môn còn thiếu\n"
-    "- **Quy chế đào tạo** liên quan tới đăng ký học phần, theo văn bản của trường"
+    "- Điều kiện đăng ký môn (ví dụ: *Điều kiện học ET3300?*)\n"
+    "- Gợi ý môn kỳ tới theo định hướng chuyên ngành\n"
+    "- Tiến độ học tập, CPA và các môn còn thiếu\n"
+    "- Quy chế đào tạo liên quan tới đăng ký học phần, theo văn bản của trường"
 )
 SMALL_TALK_SUGGESTIONS = [
     "Xem tiến độ học tập",
@@ -597,9 +597,9 @@ class ChatbotService:
                 header = f"Đối chiếu hồ sơ cá nhân (MSSV {profile_id})" if profile_id else "Đối chiếu hồ sơ cá nhân"
 
                 if check_res["status"] == "ALREADY_PASSED":
-                    elig_note = f"\n\n---\n👤 **{header}:**\n⭐ Bạn đã hoàn thành môn học này ({code} - {c_name})."
+                    elig_note = f"\n\n---\n#### {header}\nBạn đã hoàn thành môn **{code}** ({c_name})."
                 elif check_res["is_eligible"]:
-                    elig_note = f"\n\n---\n👤 **{header}:**\n✅ **Bạn đã ĐỦ ĐIỀU KIỆN** để đăng ký học môn **{code}** ({c_name}) trong kỳ tới!"
+                    elig_note = f"\n\n---\n#### {header}\nBạn đã **đủ điều kiện** đăng ký môn **{code}** ({c_name}) trong kỳ tới."
                 else:
                     alternatives = check_res.get("missing_alternative_branches", [])
                     if alternatives:
@@ -610,7 +610,7 @@ class ChatbotService:
                         )
                     else:
                         reason_text = "; ".join(check_res.get("reasons", []))
-                    elig_note = f"\n\n---\n👤 **{header}:**\n⚠️ **Hiện tại bạn CHƯA ĐỦ ĐIỀU KIỆN** đăng ký môn **{code}**: {reason_text}."
+                    elig_note = f"\n\n---\n#### {header}\nHiện tại bạn **chưa đủ điều kiện** đăng ký môn **{code}**: {reason_text}."
                 reply += elig_note
             except Exception as e:
                 print(f"[ChatbotService] Lỗi đối chiếu điều kiện môn học: {e}")
@@ -631,7 +631,7 @@ class ChatbotService:
     def _rag_unavailable_reply() -> Dict[str, Any]:
         return {
             "reply": (
-                "⚠️ Kho tài liệu quy chế đang gặp sự cố nên mình chưa tra cứu được câu này. "
+                "Kho tài liệu quy chế đang gặp sự cố nên mình chưa tra cứu được câu này. "
                 "Bạn thử lại sau ít phút, hoặc xem trực tiếp trên ctt.hust.edu.vn.\n\n"
                 "Các chức năng dựa trên CTĐT vẫn dùng bình thường: kiểm tra điều kiện học phần, "
                 "gợi ý môn kỳ tới và rà soát tiến độ học tập."
@@ -719,32 +719,31 @@ class ChatbotService:
             module_labels = self._course_module_labels(c_info)
             semester = c_info.get("suggested_semester", "Kỳ 7 hoặc 8")
 
-            status_header = "✅ **ĐỦ ĐIỀU KIỆN ĐĂNG KÝ**" if r["is_eligible"] else "❌ **CHƯA ĐỦ ĐIỀU KIỆN (BỊ CHẶN)**"
+            status_text_single = "Đủ điều kiện đăng ký" if r["is_eligible"] else "Chưa đủ điều kiện đăng ký"
             if r["status"] == "ALREADY_PASSED":
-                status_header = "⭐ **ĐÃ HOÀN THÀNH MÔN HỌC**"
+                status_text_single = "Đã hoàn thành môn học"
 
-            reply_lines.append(f"🔍 **Thông tin & Điều kiện đăng ký môn {code} - {c_name}:**\n")
-            reply_lines.append(f"{status_header}\n")
-            reply_lines.append("📋 **Thông tin học phần:**")
-            reply_lines.append(f"- **Mã HP:** {code} | **Số tín chỉ:** {format_credits(credits)} TC")
+            reply_lines.append(f"### {code} — {c_name}\n")
+            reply_lines.append(f"Trạng thái: **{status_text_single}**\n")
+            reply_lines.append("#### Thông tin học phần")
+            reply_lines.append(f"- Mã học phần: **{code}** · **{format_credits(credits)} TC**")
             if module_labels:
-                reply_lines.append(f"- **Module thuộc CTĐT:** {', '.join(module_labels)}")
+                reply_lines.append(f"- Module thuộc CTĐT: {', '.join(module_labels)}")
                 if len(module_labels) > 1:
                     module_count = len(data_loader.get_module_tracks())
                     reply_lines.append(
-                        f"- **Cách tính Module:** CTĐT yêu cầu chọn **1 trong {module_count} Module**; "
+                        f"- Cách tính Module: CTĐT yêu cầu chọn **1 trong {module_count} Module**; "
                         "môn này là học phần dùng chung trong các Module được liệt kê."
                     )
             else:
-                reply_lines.append(f"- **Khối kiến thức:** {category}")
+                reply_lines.append(f"- Khối kiến thức: {category}")
             if semester:
-                reply_lines.append(f"- **Học kỳ gợi ý trong CTĐT:** Kỳ {semester}")
+                reply_lines.append(f"- Học kỳ gợi ý: Kỳ {semester}")
 
-            reply_lines.append("\n🔒 **Ràng buộc điều kiện trên hệ thống CTT Bách Khoa:**")
+            reply_lines.append("\n#### Điều kiện đăng ký trên CTT")
             if not raw_cond:
-                reply_lines.append("- **Điều kiện CTT:** Không có ràng buộc điều kiện (Môn mở tự do).")
+                reply_lines.append("- Không có ràng buộc điều kiện (môn mở tự do).")
             else:
-                reply_lines.append(f"- **Công thức điều kiện trên CTT:** {raw_cond}")
                 # Diễn giải điều kiện
                 condition_branches = rule.get("condition_tree", [])
                 if len(condition_branches) > 1:
@@ -752,41 +751,41 @@ class ChatbotService:
                     for idx, branch in enumerate(condition_branches, 1):
                         requirements = [self._format_condition_item(item) for item in branch]
                         part_descs.append(
-                            f"  + **Phương án {idx}:** " +
+                            f"  - Phương án {idx}: " +
                             (" và ".join(requirements) if requirements else "không có ràng buộc")
                         )
                     reply_lines.append(
-                        "- **Cách đọc điều kiện:** Dấu `/` nghĩa là **HOẶC**. Bạn chỉ cần đáp ứng "
-                        "**một phương án** dưới đây; các môn trong cùng một phương án phải đáp ứng đồng thời:\n"
+                        "- Chỉ cần đáp ứng **một trong các phương án** sau "
+                        "(các môn trong cùng một phương án phải đáp ứng đồng thời):\n"
                         + "\n".join(part_descs)
                     )
                 elif condition_branches:
                     requirements = [self._format_condition_item(item) for item in condition_branches[0]]
                     if len(requirements) > 1:
                         reply_lines.append(
-                            "- **Ý nghĩa dấu `,` (VÀ):** Cần thỏa mãn đồng thời tất cả các môn:\n"
-                            + "\n".join(f"  + {item}" for item in requirements)
+                            "- Cần thỏa mãn đồng thời tất cả các môn sau:\n"
+                            + "\n".join(f"  - {item}" for item in requirements)
                         )
                     elif requirements:
-                        reply_lines.append(f"- **Yêu cầu:** {requirements[0]}")
+                        reply_lines.append(f"- {requirements[0]}")
                 else:
-                    reply_lines.append("- **Yêu cầu:** Không có điều kiện ràng buộc.")
+                    reply_lines.append("- Không có điều kiện ràng buộc.")
 
-            reply_lines.append(f"\n👤 **Đối chiếu với tiến độ học tập cá nhân (MSSV {student_id}):**")
+            reply_lines.append(f"\n#### Đối chiếu hồ sơ cá nhân (MSSV {student_id})")
             if r.get("missing_alternative_branches"):
                 # Các phương án đã được giải thích ở trên; tại phần hồ sơ chỉ nêu
                 # kết luận một lần để không tạo cảm giác cả hai môn đều bắt buộc.
                 for reason in r["reasons"][:2]:
                     reply_lines.append(f"- {reason}")
                 reply_lines.append(
-                    "- Hiện tại bạn chưa thỏa mãn **bất kỳ phương án nào**; chỉ cần chọn và hoàn thành **một** phương án."
+                    "- Hiện tại bạn chưa thỏa mãn bất kỳ phương án nào; chỉ cần chọn và hoàn thành **một** phương án."
                 )
             else:
                 for reason in r["reasons"]:
                     reply_lines.append(f"- {reason}")
 
             if not r["is_eligible"]:
-                reply_lines.append("\n💡 **Lời khuyên đăng ký:**")
+                reply_lines.append("\n#### Gợi ý đăng ký")
                 alternative_branches = r.get("missing_alternative_branches", [])
                 if alternative_branches:
                     common_items = []
@@ -807,7 +806,7 @@ class ChatbotService:
                 elif r.get("missing_prior_courses"):
                     prior_codes = r["missing_prior_courses"]
                     prior_names = [self._format_course_reference(c, bold=True) for c in prior_codes]
-                    reply_lines.append(f"- Để mở khóa môn {code}, trong kỳ tới bạn nên ưu tiên đăng ký môn học trước: {', '.join(prior_names)}.")
+                    reply_lines.append(f"- Để mở khóa môn **{code}**, trong kỳ tới bạn nên ưu tiên đăng ký môn học trước: {', '.join(prior_names)}.")
                 elif r.get("missing_prerequisites"):
                     prereq_codes = r["missing_prerequisites"]
                     prereq_names = [self._format_course_reference(c, bold=True) for c in prereq_codes]
@@ -815,28 +814,26 @@ class ChatbotService:
 
         else:
             # Nhiều môn cùng lúc
-            reply_lines.append(f"🔍 **Kết quả kiểm tra điều kiện học phần cho {len(codes)} môn ({', '.join(codes)}):**\n")
+            reply_lines.append(f"### Kiểm tra điều kiện {len(codes)} học phần ({', '.join(codes)})\n")
             if is_concurrent_question:
                 # Kết luận suy ra từ kết quả Rule Engine của chính hồ sơ này,
                 # không viết cứng cho từng cặp môn.
                 blocked = [r["course_code"] for r in results if not r["is_eligible"]]
                 if blocked:
                     reply_lines.append(
-                        f"👉 **Kết luận: CHƯA ĐĂNG KÝ ĐƯỢC cùng kỳ** — đang bị chặn: {', '.join(blocked)}.\n"
+                        f"Kết luận: **Chưa đăng ký được cùng kỳ** — đang bị chặn: **{', '.join(blocked)}**.\n"
                     )
                 else:
                     reply_lines.append(
-                        "👉 **Kết luận: ĐƯỢC PHÉP đăng ký các môn này trong cùng một học kỳ** "
+                        "Kết luận: **Được phép đăng ký cùng một học kỳ** "
                         "(đã tính cả điều kiện song hành giữa các môn).\n"
                     )
             for r in results:
-                status_icon = "✅" if r["is_eligible"] else "❌"
                 status_text = "Đủ điều kiện" if r["is_eligible"] else "Đang bị chặn"
                 if r["status"] == "ALREADY_PASSED":
-                    status_icon = "⭐"
                     status_text = "Đã hoàn thành"
 
-                reply_lines.append(f"### {status_icon} Môn **{r['course_code']}** - {r['course_name']} ({status_text})")
+                reply_lines.append(f"#### {r['course_code']} — {r['course_name']} ({status_text})")
                 for reason in r["reasons"]:
                     reply_lines.append(f"- {reason}")
                 reply_lines.append("")
@@ -857,33 +854,34 @@ class ChatbotService:
         if memory_used:
             rec["memory_used"] = memory_used
         courses = rec["recommended_courses"]
-        
-        title = "📋 **Đề xuất môn học kỳ tới"
-        title += f" – {rec['track_name']}:**" if rec.get("track_name") else ":**"
+
+        title = "### Đề xuất môn học kỳ tới"
+        if rec.get("track_name"):
+            title += f" — {rec['track_name']}"
         total = format_credits(rec["total_credits_suggested"])
         reply_lines = [
             title + "\n",
-            f"**Tổng:** {total} TC · được đăng ký tối đa {format_credits(rec['regulation_max_credits'])} TC/kỳ\n",
+            f"Tổng: **{total} TC** · hạn mức tối đa **{format_credits(rec['regulation_max_credits'])} TC/kỳ**\n",
         ]
         if rec["advice_note"]:
-            reply_lines.append(f"💡 *{rec['advice_note']}*\n")
+            reply_lines.append(f"*{rec['advice_note']}*\n")
 
         if memory_used:
-            reply_lines.append("🧠 Đã dùng mục tiêu bạn lưu trong **Cài đặt → Ghi nhớ học tập**. Hạn mức vẫn được kiểm tra theo hồ sơ hiện tại.\n")
+            reply_lines.append("Đã dùng mục tiêu bạn lưu trong Cài đặt → Ghi nhớ học tập. Hạn mức vẫn được kiểm tra theo hồ sơ hiện tại.\n")
             if memory_used.get("target_cpa") is not None:
-                reply_lines.append(f"🎯 Mục tiêu CPA đã lưu: **{memory_used['target_cpa']:.2f}/4.0**. Danh sách này chưa mô phỏng điểm để đạt mục tiêu CPA.\n")
+                reply_lines.append(f"Mục tiêu CPA đã lưu: **{memory_used['target_cpa']:.2f}/4.0**. Danh sách này chưa mô phỏng điểm để đạt mục tiêu CPA.\n")
 
         for idx, c in enumerate(courses, 1):
             kind = "Bắt buộc" if c["is_compulsory"] else "Tự chọn"
-            reply_lines.append(f"{idx}. **{c['code']}** – {c['name']} ({format_credits(c['credits'])} TC) · {kind}")
-            reply_lines.append(f"   - *Lý do:* {c['priority_reason']}")
-            reply_lines.append(f"   - *Điều kiện:* {c['prerequisite_summary']}")
+            reply_lines.append(f"{idx}. **{c['code']}** — {c['name']} ({format_credits(c['credits'])} TC · {kind})")
+            reply_lines.append(f"  - Lý do: {c['priority_reason']}")
+            reply_lines.append(f"  - Điều kiện: {c['prerequisite_summary']}")
 
         closing = self._graduation_outlook(courses)
         if closing:
             reply_lines.append(f"\n{closing}")
         elif not rec.get("module_complete"):
-            reply_lines.append("\n👉 Bạn có thể đổi định hướng chuyên sâu khác bằng cách nhắn: *'Tư vấn hướng Vi mạch'*, *'Tư vấn hướng Nhúng'*, hoặc *'Tư vấn hướng Viễn thông'*.")
+            reply_lines.append("\nBạn có thể đổi định hướng chuyên sâu khác bằng cách nhắn: *'Tư vấn hướng Vi mạch'*, *'Tư vấn hướng Nhúng'*, hoặc *'Tư vấn hướng Viễn thông'*.")
 
         if rec.get("module_complete"):
             first = courses[0]["code"] if courses else None
@@ -922,7 +920,7 @@ class ChatbotService:
             return ""
         required = format_credits(audit["total_credits_required"])
         return (
-            f"🎓 Nếu đạt cả {len(courses)} môn này, bạn đủ **{required}/{required} TC** và đáp ứng các điều kiện "
+            f"Nếu đạt cả {len(courses)} môn này, bạn đủ **{required}/{required} TC** và đáp ứng các điều kiện "
             "xét tốt nghiệp còn lại (CPA ≥ 2.00, chuẩn ngoại ngữ, GDTC, GDQP-AN)."
         )
 
@@ -931,36 +929,43 @@ class ChatbotService:
         info = audit["student_info"]
         classification = audit.get("academic_classification", {})
         kha_advice = audit.get("target_kha_advice", {})
-        
+        limit_kind = "hạn mức kế hoạch tạm thời" if audit["credit_limit"].get("is_provisional") else "tối đa"
+        basis = (audit.get("warning_basis") or "").strip()
+        basis_note = f" *({basis})*" if basis else ""
+
         reply_lines = [
-            f"📊 **Báo cáo Tiến độ Học tập (Degree Audit) - {info.get('student_name', 'Sinh viên')} ({info.get('student_id', '')}):**\n",
-            f"- **Chương trình:** {info.get('program_name', 'Chương trình đang hoạt động')}",
-            f"- **Điểm CPA hiện tại:** **{audit['cpa']:.2f}** / 4.0",
-            f"- **Xếp loại học lực hiện tại:** **{classification.get('rank', 'Trung bình')}** ({classification.get('desc', 'Đạt chuẩn tốt nghiệp')})",
-            f"- **Tình trạng học tập:** {audit['warning_description']} ({'Hạn mức kế hoạch tạm thời' if audit['credit_limit'].get('is_provisional') else 'Giới hạn đăng ký'}: {audit['credit_limit']['max']} TC/kỳ chính)",
-            f"  - *Căn cứ:* {audit.get('warning_basis', '')}",
-            f"- **Tín chỉ tích lũy:** **{format_credits(audit['total_credits_accumulated'])}** / {format_credits(audit['total_credits_required'])} TC (**{audit['completion_percentage']}%** hoàn thành)",
-            f"- **Số môn đã qua:** {audit['passed_count']} môn | **Số môn chưa đạt:** {audit['failed_count']} môn\n",
-            "📌 **Các môn bắt buộc cốt lõi còn lại cần hoàn thành:**"
+            f"### Tiến độ học tập — {info.get('student_name', 'Sinh viên')} ({info.get('student_id', '')})\n",
+            f"- Chương trình: {info.get('program_name', 'Chương trình đang hoạt động')}",
+            f"- CPA: **{audit['cpa']:.2f} / 4.0** — xếp loại **{classification.get('rank', 'Trung bình')}** ({classification.get('desc', 'Đạt chuẩn tốt nghiệp')})",
+            f"- Tín chỉ tích lũy: **{format_credits(audit['total_credits_accumulated'])} / {format_credits(audit['total_credits_required'])} TC** ({audit['completion_percentage']}%)",
+            f"- Kết quả môn học: **{audit['passed_count']}** môn đã qua · **{audit['failed_count']}** môn chưa đạt",
+            f"- Tình trạng học tập: {audit['warning_description']} — {limit_kind} **{audit['credit_limit']['max']} TC/kỳ chính**{basis_note}",
         ]
 
-        for c in audit["unlearned_compulsory_courses"][:6]:
-            reply_lines.append(f"  - **{c['code']}** - {c['name']} ({format_credits(c['credits'])} TC - Kỳ gợi ý: {c.get('suggested_semester', 'N/A')})")
+        if audit["unlearned_compulsory_courses"]:
+            reply_lines.append("\n#### Môn bắt buộc cốt lõi còn lại")
+            for c in audit["unlearned_compulsory_courses"][:6]:
+                reply_lines.append(
+                    f"- **{c['code']}** — {c['name']} ({format_credits(c['credits'])} TC · kỳ gợi ý {c.get('suggested_semester', 'N/A')})"
+                )
 
         if audit["pending_requirements"]:
-            reply_lines.append("\n⚠️ **Điều kiện cần hoàn thiện để xét tốt nghiệp:**")
+            reply_lines.append("\n#### Điều kiện cần hoàn thiện để xét tốt nghiệp")
             for req in audit["pending_requirements"]:
-                reply_lines.append(f"  - {req}")
+                reply_lines.append(f"- {req}")
 
         if audit['cpa'] < 2.50 and kha_advice:
-            reply_lines.append(f"\n🎯 **Mục tiêu tốt nghiệp bằng KHÁ (CPA ≥ 2.50):**")
-            reply_lines.append(f"- Điểm CPA hiện tại là **{audit['cpa']}** (loại {classification.get('rank', 'Trung bình')}). Trong {format_credits(kha_advice.get('remaining_credits', 0))} TC còn lại:")
+            reply_lines.append("\n#### Mục tiêu tốt nghiệp bằng Khá (CPA ≥ 2.50)")
+            reply_lines.append(
+                f"- Điểm CPA hiện tại là **{audit['cpa']}** (loại {classification.get('rank', 'Trung bình')}). "
+                f"Trong {format_credits(kha_advice.get('remaining_credits', 0))} TC còn lại:"
+            )
             if not kha_advice.get("remaining_credits"):
-                reply_lines.append("  - Đã đủ khối lượng tín chỉ; cần xem phương án **học cải thiện điểm** để nâng CPA. Không còn tín chỉ mới để phân bổ GPA mục tiêu.")
+                reply_lines.append("  - Đã đủ khối lượng tín chỉ; cần xem phương án học cải thiện điểm để nâng CPA. Không còn tín chỉ mới để phân bổ GPA mục tiêu.")
             elif kha_advice.get("is_achievable"):
-                reply_lines.append(f"  - Nếu chỉ học môn mới: Cần đạt GPA trung bình ~**{kha_advice.get('gpa_needed_remaining')}** cho phần còn lại.")
+                reply_lines.append(f"  - Nếu chỉ học môn mới: cần đạt GPA trung bình ~**{kha_advice.get('gpa_needed_remaining')}** cho phần còn lại.")
             else:
-                reply_lines.append("  - Chỉ học các môn mới thì **không đủ** để đạt CPA 2.50 (cần GPA > 4.0).")
+                reply_lines.append("  - Chỉ học các môn mới thì chưa đủ để đạt CPA 2.50 (cần GPA > 4.0).")
             reply_lines.append("  - Có thể xem thêm phương án học cải thiện các môn điểm thấp; số môn và mức điểm cần đạt phải tính theo bảng điểm cụ thể.")
 
         return {
@@ -977,23 +982,23 @@ class ChatbotService:
 
     def _handle_simulation(self, course_code: str) -> Dict[str, Any]:
         sim = graph_engine.get_impact_analysis(course_code)
-        
+
         reply_lines = [
-            f"⚠️ **Phân tích Rủi ro & Tác động nếu không đạt môn {sim['failed_course_code']} ({sim['failed_course_name']}):**\n",
+            f"### Tác động nếu không đạt {sim['failed_course_code']} — {sim['failed_course_name']}\n",
             f"Mức độ ảnh hưởng: **{sim['severity']}**\n",
             sim["analysis"],
             ""
         ]
 
         if sim["direct_blocked_courses"]:
-            reply_lines.append("🚫 **Các môn sẽ bị CHẶN TRỰC TIẾP không thể đăng ký ngay kỳ sau:**")
+            reply_lines.append("#### Môn bị chặn trực tiếp ở kỳ sau")
             for c in sim["direct_blocked_courses"]:
-                reply_lines.append(f"  - **{c['code']}** - {c['name']} ({format_credits(c['credits'])} TC)")
+                reply_lines.append(f"- **{c['code']}** — {c['name']} ({format_credits(c['credits'])} TC)")
 
         if sim["indirect_blocked_courses"]:
-            reply_lines.append("\n⏳ **Các môn bị ảnh hưởng dây chuyền tiếp theo:**")
+            reply_lines.append("\n#### Môn bị ảnh hưởng dây chuyền")
             for c in sim["indirect_blocked_courses"][:5]:
-                reply_lines.append(f"  - **{c['code']}** - {c['name']}")
+                reply_lines.append(f"- **{c['code']}** — {c['name']}")
 
         return {
             "reply": "\n".join(reply_lines),
@@ -1008,14 +1013,14 @@ class ChatbotService:
 
     def _handle_general_query(self, message: str) -> Dict[str, Any]:
         reply = (
-            "👋 Chào bạn! Mình là **AHUST**, trợ lý tư vấn học tập dành cho sinh viên Đại học Bách khoa Hà Nội.\n\n"
+            "Chào bạn! Mình là **AHUST**, trợ lý tư vấn học tập dành cho sinh viên Đại học Bách khoa Hà Nội.\n\n"
             "Mình là sản phẩm đồ án của sinh viên, không phải kênh tư vấn chính thức của Nhà trường. "
             "Phần kiểm tra điều kiện môn và tiến độ chạy bằng luật theo CTĐT; phần giải thích quy chế "
             "dùng mô hình Gemini kèm trích dẫn văn bản.\n\n"
             "Mình có thể hỗ trợ bạn:\n"
-            "1. **Kiểm tra điều kiện đăng ký:** Nhắn tên hoặc mã môn học bất kỳ (ví dụ: *'điều kiện môn học Mạng máy tính'*, *'Mình học được ET4010 và ET3290 cùng lúc không?'*).\n"
-            "2. **Đề xuất chọn môn kỳ tiếp theo:** Nhắn *'Gợi ý môn kỳ tới'* hoặc kèm định hướng (Vi mạch, Nhúng, Viễn thông, Y sinh).\n"
-            "3. **Kiểm tra tiến độ tốt nghiệp (Degree Audit):** Nhắn *'Tiến độ học tập'* để xem số tín tích lũy, CPA và các môn còn nợ.\n"
+            "1. Kiểm tra điều kiện đăng ký: Nhắn tên hoặc mã môn học bất kỳ (ví dụ: *'điều kiện môn học Mạng máy tính'*, *'Mình học được ET4010 và ET3290 cùng lúc không?'*).\n"
+            "2. Đề xuất chọn môn kỳ tiếp theo: Nhắn *'Gợi ý môn kỳ tới'* hoặc kèm định hướng (Vi mạch, Nhúng, Viễn thông, Y sinh).\n"
+            "3. Kiểm tra tiến độ tốt nghiệp (Degree Audit): Nhắn *'Tiến độ học tập'* để xem số tín tích lũy, CPA và các môn còn nợ.\n"
             "\n"
             "Bạn muốn tra cứu nội dung nào trước?"
         )

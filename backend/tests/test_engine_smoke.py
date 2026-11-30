@@ -40,7 +40,7 @@ class EngineSmokeTests(unittest.TestCase):
 
     def test_chatbot_confirms_design_projects_together(self):
         reply = chatbot_service.process_message("Kỳ này mình học đồ án 1 và 2 cùng lúc được không bạn?")
-        self.assertIn("ĐƯỢC PHÉP", reply["reply"])
+        self.assertIn("được phép", reply["reply"].lower())
 
     def test_chatbot_recommends_courses_for_ic_track(self):
         response = chatbot_service.process_message(
