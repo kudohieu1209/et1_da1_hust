@@ -12,7 +12,7 @@ from app.services.conversation_context import previous_focus, resolve_followup
 
 # Bảng từ đồng nghĩa / tên gọi phổ biến của sinh viên Bách Khoa
 COURSE_ALIASES = {
-    # Chuyên ngành & Mô-đun
+    # Chuyên ngành & Module
     "mạng máy tính": "ET4230",
     "mạng mt": "ET4230",
     "cơ sở truyền số liệu": "ET4070",
@@ -157,7 +157,7 @@ OFF_TOPIC_REPLY = (
     "- **Điều kiện đăng ký môn** (ví dụ: *Điều kiện học ET3300?*)\n"
     "- **Gợi ý môn kỳ tới** theo định hướng chuyên ngành\n"
     "- **Tiến độ học tập, CPA** và các môn còn thiếu\n"
-    "- **Quy chế đào tạo, học phí, học bổng** theo văn bản của trường"
+    "- **Quy chế đào tạo** liên quan tới đăng ký học phần, theo văn bản của trường"
 )
 SMALL_TALK_SUGGESTIONS = [
     "Xem tiến độ học tập",
@@ -168,17 +168,6 @@ SMALL_TALK_SUGGESTIONS = [
 
 # Gợi ý tiếp theo sau câu trả lời RAG, chọn theo chủ đề câu hỏi (khớp chủ đề đầu tiên).
 RAG_TOPIC_SUGGESTIONS = [
-    (["học phí", "miễn giảm", "đóng tiền", "nộp tiền"], [
-        "Học phí năm học 2025-2026 tính thế nào?",
-        "Rút học phần thì có phải đóng học phí không?",
-        "Không nộp học phí đúng hạn bị xử lý thế nào?",
-        "Học bổng khuyến khích học tập xét thế nào?",
-    ]),
-    (["học bổng"], [
-        "Học bổng khuyến khích học tập xét thế nào?",
-        "Học bổng loại xuất sắc cần điểm bao nhiêu?",
-        "Xem tiến độ học tập",
-    ]),
     (["tốt nghiệp", "đồ án", "khóa luận", "hạng", "bằng khá", "bằng giỏi"], [
         "Điều kiện nhận Đồ án tốt nghiệp (Điều 13)",
         "Hạng tốt nghiệp tính theo CPA thế nào?",
@@ -440,7 +429,7 @@ class ChatbotService:
         """
         Xử lý tin nhắn của sinh viên theo kiến trúc Hybrid Agent:
         1. Phân loại Intent (Simulation, Recommendation, Degree Audit, Course Eligibility)
-        2. Nếu là câu hỏi quy chế, chính sách, thủ tục, học bổng -> Kích hoạt RAG Engine + Gemini LLM
+        2. Nếu là câu hỏi quy chế, chính sách, thủ tục -> Kích hoạt RAG Engine + Gemini LLM
         3. Tổng hợp câu trả lời tự nhiên, chính xác kèm trích dẫn văn bản quy chế HUST.
         """
         # Một số câu follow-up chỉ có ý nghĩa khi đọc cùng lịch sử, ví dụ
@@ -655,10 +644,10 @@ class ChatbotService:
 
     @staticmethod
     def _course_module_labels(course: Dict[str, Any]) -> List[str]:
-        """Lấy các mô-đun chính thức mà học phần thuộc về.
+        """Lấy các Module chính thức mà học phần thuộc về.
 
-        Một học phần tự chọn có thể xuất hiện trong nhiều nhóm mô-đun (ví dụ
-        ET4230 thuộc Mô đun 1, 2 và 5). Không suy diễn từ chuỗi category đã
+        Một học phần tự chọn có thể xuất hiện trong nhiều nhóm Module (ví dụ
+        ET4230 thuộc Module 1, 2 và 5). Không suy diễn từ chuỗi category đã
         gộp; dùng group_ids của CTĐT đã chuẩn hóa để hiển thị chính xác.
         """
         return [item["name"] for item in data_loader.get_course_modules(course)]
@@ -734,12 +723,12 @@ class ChatbotService:
             reply_lines.append("📋 **Thông tin học phần:**")
             reply_lines.append(f"- **Mã HP:** `{code}` | **Số tín chỉ:** `{credits}` TC")
             if module_labels:
-                reply_lines.append(f"- **Mô-đun thuộc CTĐT:** {', '.join(module_labels)}")
+                reply_lines.append(f"- **Module thuộc CTĐT:** {', '.join(module_labels)}")
                 if len(module_labels) > 1:
                     module_count = len(data_loader.get_module_tracks())
                     reply_lines.append(
-                        f"- **Cách tính mô-đun:** CTĐT yêu cầu chọn **1 trong {module_count} mô-đun**; "
-                        "môn này là học phần dùng chung trong các mô-đun được liệt kê."
+                        f"- **Cách tính Module:** CTĐT yêu cầu chọn **1 trong {module_count} Module**; "
+                        "môn này là học phần dùng chung trong các Module được liệt kê."
                     )
             else:
                 reply_lines.append(f"- **Khối kiến thức:** {category}")
@@ -977,7 +966,7 @@ class ChatbotService:
 
     def _handle_general_query(self, message: str) -> Dict[str, Any]:
         reply = (
-            "👋 Chào bạn! Mình là **HUST Advisor**, trợ lý tư vấn học tập dành cho sinh viên Đại học Bách khoa Hà Nội.\n\n"
+            "👋 Chào bạn! Mình là **AHUST**, trợ lý tư vấn học tập dành cho sinh viên Đại học Bách khoa Hà Nội.\n\n"
             "Mình là sản phẩm đồ án của sinh viên, không phải kênh tư vấn chính thức của Nhà trường. "
             "Phần kiểm tra điều kiện môn và tiến độ chạy bằng luật theo CTĐT; phần giải thích quy chế "
             "dùng mô hình Gemini kèm trích dẫn văn bản.\n\n"

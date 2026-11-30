@@ -328,7 +328,7 @@ class DataLoader:
             ]
             description = max(descriptions, key=len) if descriptions else ""
             description = description.removeprefix("Mô đun:").strip()
-            display_name = f"Mô đun {index}" if description else group["name"]
+            display_name = f"Module {index}" if description else group["name"]
             if description:
                 display_name += f" - {description}"
             tracks.append({
@@ -359,11 +359,11 @@ class DataLoader:
         for group_id in course.get("group_ids", []):
             group = groups.get(group_id, {})
             name = str(group.get("name", "")).strip()
-            match = re.match(r"^Mô đun\s+(\d+)$", name, flags=re.IGNORECASE)
+            match = re.match(r"^(?:Mô đun|Module)\s+(\d+)$", name, flags=re.IGNORECASE)
             if match:
                 module_id = f"MOD{match.group(1)}"
                 if not any(item["id"] == module_id for item in modules):
-                    modules.append({"id": module_id, "name": name, "group_id": group_id})
+                    modules.append({"id": module_id, "name": f"Module {match.group(1)}", "group_id": group_id})
         return modules
 
 

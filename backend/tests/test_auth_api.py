@@ -2,6 +2,7 @@
 
 Chạy trên hồ sơ tổng hợp và MongoDB trong bộ nhớ, không ghi vào dữ liệu thật.
 """
+from datetime import datetime, timezone
 import json
 import unittest
 from unittest import mock
@@ -224,6 +225,7 @@ class AuthApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200, response.text)
         mine = self.profiles.get(K67)
         self.assertEqual([item["code"] for item in mine["transcript"]], ["ET3220"])
+        self.assertEqual(datetime.fromisoformat(mine["transcript_updated_at"]).tzinfo, timezone.utc)
         self.assertEqual(mine["info"]["student_name"], "Sinh viên demo K67")
         self.assertEqual(self.profiles.get(K68), before_other)
         self.assertEqual(response.json()["audit"]["student_info"]["student_id"], K67)

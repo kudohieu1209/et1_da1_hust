@@ -2,6 +2,7 @@ from typing import Dict, List, Set, Any, Optional
 from app.services.data_loader import data_loader
 from app.engine.rule_engine import rule_engine
 from app.core.hust_rules import assess_academic_warning, credit_limits_for_warning
+from app.services.non_credit import declared_complete_course_codes
 
 
 LEGACY_TRACK_ALIASES = {
@@ -10,6 +11,44 @@ LEGACY_TRACK_ALIASES = {
     "BIOMEDICAL": "MOD3",
     "IC_DESIGN": "MOD6",
 }
+
+def graduation_needs(passed_codes: Set[str]) -> Dict[str, Set[str]]:
+    """Đối chiếu công thức tốt nghiệp với các môn đã qua.
+
+    - ``mandatory``: môn của khối phải học hết (danh mục = số TC yêu cầu, ví dụ
+      Thực tập, Đồ án tốt nghiệp), kể cả khi CTĐT không gắn cờ is_compulsory.
+    - ``satisfied``: môn tự chọn của khối/Module đã đủ tín chỉ; học thêm không
+      giúp tốt nghiệp nên không gợi ý.
+    - ``degree``: mọi môn thuộc lộ trình tốt nghiệp đang xét; môn của lộ trình
+      khác (ví dụ tích hợp Cử nhân – Thạc sĩ) không được gợi ý như môn tự chọn.
+    """
+    groups = {group["id"]: group for group in data_loader.get_groups()}
+    credits = {course["code"]: float(course.get("credits", 0) or 0) for course in data_loader.get_all_courses()}
+
+    def earned(group_id: str) -> float:
+        return sum(credits.get(code, 0.0) for code in groups[group_id]["course_codes"] if code in passed_codes)
+
+    mandatory: Set[str] = set()
+    satisfied: Set[str] = set()
+    degree: Set[str] = set()
+    for component in data_loader.get_graduation_path().get("components", []):
+        group_ids = [component["group_id"]] if component["type"] == "GROUP_CREDITS" else [
+            option["group_id"] for option in component["options"]
+        ]
+        for group_id in group_ids:
+            degree.update(groups[group_id]["course_codes"])
+        if component["type"] == "GROUP_CREDITS":
+            group = groups[component["group_id"]]
+            required = float(component["required_credits"])
+            if float(group["catalog_credits"]) <= required:
+                mandatory.update(group["course_codes"])
+            elif earned(group["id"]) >= required:
+                satisfied.update(group["course_codes"])
+        elif any(earned(option["group_id"]) >= float(option["required_credits"]) for option in component["options"]):
+            for option in component["options"]:
+                satisfied.update(groups[option["group_id"]]["course_codes"])
+    return {"mandatory": mandatory, "satisfied": satisfied - mandatory, "degree": degree}
+
 
 class CourseRecommender:
     def __init__(self):
@@ -42,7 +81,13 @@ class CourseRecommender:
         target_max_credits = min(max_credits or 20, allowed_max)
 
         all_courses = data_loader.get_all_courses()
-        unlearned_courses = [c for c in all_courses if c["code"] not in passed_codes]
+        # GDTC/GDQP/ngoại ngữ đã khai hoàn thành thì không gợi ý môn của nhóm đó,
+        # dù bảng điểm CTT không liệt kê các môn 0 TC này.
+        declared_done = declared_complete_course_codes(student_profile)
+        unlearned_courses = [
+            c for c in all_courses if c["code"] not in passed_codes and c["code"] not in declared_done
+        ]
+        needs = graduation_needs(passed_codes)
 
         recommended_items = []
         current_credits = 0.0
@@ -54,7 +99,7 @@ class CourseRecommender:
         track_info = tracks.get(normalized_track) if normalized_track else None
         if target_track and not track_info:
             raise ValueError(
-                f"Mô-đun {target_track} không tồn tại trong CTĐT đang chọn. "
+                f"Module {target_track} không tồn tại trong CTĐT đang chọn. "
                 f"Giá trị hợp lệ: {', '.join(tracks)}"
             )
         track_core_set = set(track_info["core_courses"]) if track_info else set()
@@ -84,8 +129,8 @@ class CourseRecommender:
 
         # Nhóm 2: Môn bắt buộc chưa học (Sắp xếp theo kỳ gợi ý từ thấp đến cao)
         compulsory_unlearned = [
-            c for c in unlearned_courses 
-            if c.get("is_compulsory") and c["code"] not in selected_codes
+            c for c in unlearned_courses
+            if (c.get("is_compulsory") or c["code"] in needs["mandatory"]) and c["code"] not in selected_codes
         ]
         compulsory_unlearned.sort(key=lambda x: (x.get("suggested_semester") or 99, x["code"]))
 
@@ -116,7 +161,7 @@ class CourseRecommender:
                     selected_codes.add(code)
 
         # Nhóm 3: Môn tự chọn theo định hướng chuyên ngành (Track)
-        if track_info:
+        if track_info and not set(track_info["core_courses"]) <= needs["satisfied"] | passed_codes:
             completed_track_credits = sum(
                 float(data_loader.get_course(code).get("credits", 0))
                 for code in passed_codes & track_core_set
@@ -156,8 +201,13 @@ class CourseRecommender:
         # Nhóm 4: Môn tự chọn chung / môn khác nếu còn chỉ tiêu tín chỉ
         if current_credits < target_max_credits:
             other_electives = [
-                c for c in unlearned_courses 
-                if not c.get("is_compulsory") and c["code"] not in selected_codes and not c["code"].startswith("PE")
+                c for c in unlearned_courses
+                if not c.get("is_compulsory")
+                and c["code"] not in selected_codes
+                and c["code"] not in needs["mandatory"]
+                and c["code"] not in needs["satisfied"]
+                and c["code"] in needs["degree"]
+                and not c["code"].startswith("PE")
             ]
             other_electives.sort(key=lambda x: (x.get("suggested_semester") or 99, x["code"]))
             for c in other_electives:
@@ -191,9 +241,10 @@ class CourseRecommender:
             advice_note += "Chưa xác định mức cảnh báo; tạm giới hạn kế hoạch ở 14 TC/kỳ chính. Hãy đối chiếu CTT trước khi đăng ký. "
         if track_info:
             advice_note += f"Ưu tiên theo định hướng: {track_info['name']}."
-        elif tracks:
+        elif tracks and not any(set(track["core_courses"]) <= needs["satisfied"] | passed_codes for track in tracks.values()):
+            # Chỉ nhắc chọn Module khi khối Module tự chọn chưa đủ tín chỉ.
             advice_note += (
-                f"Bạn có thể chọn một trong {len(tracks)} mô-đun chính thức "
+                f"Bạn có thể chọn một trong {len(tracks)} Module chính thức "
                 "để lọc môn tự chọn."
             )
 

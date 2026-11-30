@@ -127,7 +127,7 @@ class VersionedCurriculumTests(unittest.TestCase):
     def test_recommender_accepts_official_module_id(self):
         recommendation = course_recommender.recommend(target_track="MOD6", max_credits=20)
         self.assertEqual(recommendation["target_track"], "MOD6")
-        self.assertIn("Mô đun 6", recommendation["track_name"])
+        self.assertIn("Module 6", recommendation["track_name"])
 
     def test_general_recommendations_support_curricula_without_modules(self):
         for code, year in (("BF-E19", "2023"), ("BF-E19", "2025"), ("FL2", "2022"), ("TE-EP", "2023")):
@@ -141,7 +141,7 @@ class VersionedCurriculumTests(unittest.TestCase):
                     self.assertIsNone(recommendation["target_track"])
                     self.assertTrue(recommendation["recommended_courses"])
                     self.assertLessEqual(recommendation["total_credits_suggested"], 20)
-                    self.assertNotIn("0 mô-đun", recommendation["advice_note"])
+                    self.assertNotIn("0 Module", recommendation["advice_note"])
                 finally:
                     data_loader.exit_scope(token)
 

@@ -173,6 +173,8 @@ class ChatRequest(BaseModel):
 class ChatResponse(BaseModel):
     reply: str
     conversation_id: Optional[str] = None
+    conversation_title: Optional[str] = None
+    should_generate_title: bool = False
     intent: Optional[str] = None
     suggested_actions: Optional[List[str]] = []
     data_context: Optional[Dict[str, Any]] = None

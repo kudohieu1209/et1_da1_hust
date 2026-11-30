@@ -147,7 +147,11 @@ class ProgramCatalog:
         result = []
         for record in self.references.for_program(code):
             version = str(record.get("normalized_version") or record["curriculum_version"] or "")
-            result.append({**record, "curriculum_version": version if version in datasets else record["curriculum_version"],
+            total_credits = record.get("total_credits")
+            if total_credits is None and version in datasets:
+                total_credits = datasets[version].get("total_required_credits")
+            result.append({**record, "total_credits": total_credits,
+                           "curriculum_version": version if version in datasets else record["curriculum_version"],
                            "audit_available": version in datasets,
                            "usage": "audit_and_reference" if version in datasets else "reference",
                            "scope_note": None if version in datasets else

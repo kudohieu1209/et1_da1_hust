@@ -26,7 +26,7 @@ async def lifespan(app: FastAPI):
     yield
 
 app = FastAPI(
-    title="HUST Course Advisor & Degree Audit Engine",
+    title="AHUST",
     description="Hệ thống chatbot RAG và công cụ tư vấn học tập, chọn môn và rà soát tiến độ dựa trên chương trình đào tạo và điều kiện đăng ký của Đại học Bách Khoa Hà Nội.",
     version="2.0.0",
     lifespan=lifespan
@@ -85,7 +85,7 @@ app.include_router(programs_router)
 @app.get("/api/system")
 def root():
     return {
-        "system": "HUST Course Advisor & RAG AI Agent",
+        "system": "AHUST",
         "scope": "Sinh viên Đại học Bách Khoa Hà Nội",
         "data_scope": "Tra cứu CTĐT đang hỗ trợ tại /api/programs?supported_only=true; danh mục ngành không đồng nghĩa với CTĐT đã được hỗ trợ.",
         "storage": "mongodb",

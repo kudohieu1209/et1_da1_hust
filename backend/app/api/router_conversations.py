@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.auth.dependencies import current_student
 from app.models.schemas import ConversationCreateRequest, ConversationUpdateRequest
+from app.rag.gemini_service import gemini_service
 from app.services.conversation_service import (
     ConversationNotFoundError,
     conversation_service,
@@ -68,4 +69,23 @@ def delete_conversation(conversation_id: str, student_id: str = Depends(current_
     except ConversationNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     return {"success": True, "conversation_id": conversation_id}
+
+
+@router.post("/{conversation_id}/generate-title")
+def generate_conversation_title(conversation_id: str, student_id: str = Depends(current_student)):
+    """Sinh tiêu đề tiếng Việt ngắn gọn bằng Gemini cho lượt nội dung đầu tiên (chỉ đặt một lần)."""
+    try:
+        summary = conversation_service.get(conversation_id, student_id, include_messages=False)
+        if not conversation_service.needs_llm_title(conversation_id, student_id):
+            return summary
+        exchange = conversation_service.first_substantive_exchange(conversation_id, student_id)
+        if not exchange:
+            return summary
+        generated = gemini_service.generate_conversation_title(exchange[0], exchange[1])
+        if not generated:
+            return summary
+        updated = conversation_service.apply_generated_title(conversation_id, student_id, generated)
+        return updated or conversation_service.get(conversation_id, student_id, include_messages=False)
+    except ConversationNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 

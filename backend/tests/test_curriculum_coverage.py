@@ -6,6 +6,7 @@ from app.main import app
 from app.engine.recommender import course_recommender
 from app.engine.rule_engine import rule_engine
 from app.services.curriculum_repository import curriculum_repository
+from app.services.non_credit import non_credit_groups
 from app.services.data_loader import data_loader, _build_state
 from app.services.program_catalog import program_catalog
 from app.services.student_service import student_service
@@ -92,7 +93,7 @@ class CurriculumCoverageTests(unittest.TestCase):
                 total = sum(c["earned_credits"] for c in student_service._audit_graduation_components(all_completed))
                 self.assertEqual(total, curriculum["program"]["total_required_credits"])
                 self.assertFalse(any(g["id"] in {t["group_id"] for t in tracks}
-                                     for g in student_service._non_credit_groups()))
+                                     for g in non_credit_groups()))
             finally:
                 data_loader.exit_scope(token)
 

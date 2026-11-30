@@ -2,7 +2,11 @@ from fastapi import APIRouter, Depends, HTTPException
 from app.auth.dependencies import current_student, llm_rate_limit, student_scope
 from app.services.chatbot_service import chatbot_service
 from app.models.schemas import ChatRequest, ChatResponse
-from app.services.conversation_service import ConversationNotFoundError, conversation_service
+from app.services.conversation_service import (
+    ConversationNotFoundError,
+    conversation_service,
+    is_substantive_title_message,
+)
 from app.services.student_memory import student_memory
 from app.services.data_loader import data_loader
 
@@ -40,6 +44,9 @@ def chat_with_bot(req: ChatRequest, student_id: str = Depends(current_student)):
         # rỗng xuất hiện trong Sidebar nếu backend/LLM gặp lỗi.
         if conversation is None:
             conversation = conversation_service.create(student_id)
+            was_default_title = True
+        else:
+            was_default_title = conversation_service.has_default_title(conversation["id"], student_id)
         conversation_service.append_message(
             conversation["id"], student_id, "user", req.message
         )
@@ -48,13 +55,19 @@ def chat_with_bot(req: ChatRequest, student_id: str = Depends(current_student)):
             student_id,
             "assistant",
             result.get("reply", ""),
+            intent=result.get("intent"),
             suggested_actions=result.get("suggested_actions", []),
             data_context=result.get("data_context"),
             sources=result.get("sources", []),
             model_used=result.get("model_used"),
         )
+        summary = conversation_service.get(conversation["id"], student_id, include_messages=False)
     except (ConversationNotFoundError, ValueError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     result["conversation_id"] = conversation["id"]
+    result["conversation_title"] = summary["title"]
+    result["should_generate_title"] = bool(
+        was_default_title and is_substantive_title_message(req.message)
+    )
     return ChatResponse(**result)

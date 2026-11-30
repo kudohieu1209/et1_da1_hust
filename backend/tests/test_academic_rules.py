@@ -169,6 +169,64 @@ class AuditTests(ActiveProfileTestCase):
         self.assertLessEqual(rec["total_credits_suggested"], 14)
         self.assertEqual(student_service.audit_degree()["credit_limit"]["max"], 14)
 
+    def test_final_year_student_is_offered_the_project_not_extra_electives(self):
+        from app.engine.recommender import graduation_needs
+
+        groups = {group["id"]: group for group in data_loader.get_groups()}
+        path = data_loader.get_graduation_path()
+        passed = []
+        for component in path["components"]:
+            if component["type"] == "GROUP_CREDITS":
+                group = groups[component["group_id"]]
+                codes = group["course_codes"]
+                if float(group["catalog_credits"]) > float(component["required_credits"]):
+                    # Elective block: just enough courses to meet the requirement.
+                    picked, total = [], 0.0
+                    for code in codes:
+                        if total >= float(component["required_credits"]):
+                            break
+                        picked.append(code)
+                        total += float(data_loader.get_course(code)["credits"])
+                    codes = picked
+                passed += codes
+            else:
+                passed += groups[component["options"][0]["group_id"]]["course_codes"]
+        project = next(
+            code for component in path["components"] if component["type"] == "GROUP_CREDITS"
+            for code in groups[component["group_id"]]["course_codes"]
+            if float(groups[component["group_id"]]["catalog_credits"]) <= float(component["required_credits"])
+            and not data_loader.get_course(code).get("is_compulsory")
+        )
+        passed = [code for code in dict.fromkeys(passed) if code != project]
+
+        profile = copy.deepcopy(self.base_profile)
+        profile["transcript"] = [_course(code, data_loader.get_course(code)["credits"], "B", 3.0) for code in passed]
+        profile["passed_courses"] = profile["transcript"]
+        profile["failed_courses"] = []
+        profile["non_credit_status"] = {"220": "completed", "230": "completed", "240": "completed"}
+        self.activate(profile)
+
+        needs = graduation_needs(set(passed))
+        suggested = {item["code"] for item in course_recommender.recommend(max_credits=24)["recommended_courses"]}
+        self.assertIn(project, suggested)
+        self.assertFalse(suggested & needs["satisfied"])
+
+    def test_declared_complete_non_credit_groups_are_not_recommended(self):
+        from app.services.non_credit import DEFENSE_EDUCATION, PHYSICAL_EDUCATION, non_credit_groups
+
+        profile = copy.deepcopy(self.base_profile)
+        profile["non_credit_status"] = {PHYSICAL_EDUCATION: "completed", DEFENSE_EDUCATION: "completed"}
+        self.activate(profile)
+        done_codes = {
+            code
+            for group in non_credit_groups()
+            if group["requirement_id"] in (PHYSICAL_EDUCATION, DEFENSE_EDUCATION)
+            for code in group["course_codes"]
+        }
+        self.assertTrue(done_codes)
+        suggested = {item["code"] for item in course_recommender.recommend(max_credits=24)["recommended_courses"]}
+        self.assertFalse(suggested & done_codes)
+
 
 class ChatRoutingTests(ActiveProfileTestCase):
     def test_huong_dan_is_not_a_recommendation(self):

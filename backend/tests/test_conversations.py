@@ -2,9 +2,13 @@ import unittest
 
 import mongomock
 
+from app.rag.gemini_service import sanitize_conversation_title
 from app.services.conversation_service import (
+    DEFAULT_TITLE,
     ConversationNotFoundError,
     MongoConversationService,
+    fallback_title_from_message,
+    is_substantive_title_message,
 )
 
 
@@ -100,9 +104,56 @@ class ConversationContract:
 
     def test_title_comes_from_first_user_message_only(self):
         conversation = self.service.create("sv")
-        self.service.append_message(conversation["id"], "sv", "user", "Đầu tiên")
-        self.service.append_message(conversation["id"], "sv", "user", "Thứ hai")
-        self.assertEqual(self.service.get(conversation["id"], "sv")["title"], "Đầu tiên")
+        self.service.append_message(conversation["id"], "sv", "user", "Điều kiện môn ET4010")
+        self.service.append_message(conversation["id"], "sv", "user", "Gợi ý môn kỳ tới")
+        self.assertEqual(self.service.get(conversation["id"], "sv")["title"], "Điều kiện môn ET4010")
+
+    def test_greetings_are_skipped_until_first_substantive_message_and_truncated_cleanly(self):
+        conversation = self.service.create("sv")
+        for greeting in ("Hi", "hello", "chào", "alo", "xin chào", "ê", "xin chào bạn"):
+            self.service.append_message(conversation["id"], "sv", "user", greeting)
+            self.service.append_message(conversation["id"], "sv", "assistant", "Chào bạn!", intent="GENERAL_GREETING")
+            self.assertEqual(self.service.get(conversation["id"], "sv")["title"], "Cuộc trò chuyện mới")
+            self.assertFalse(self.service.needs_llm_title(conversation["id"], "sv"))
+
+        self.service.append_message(conversation["id"], "sv", "user", "bạn là ai?")
+        self.service.append_message(conversation["id"], "sv", "assistant", "Mình là AHUST.", intent="GENERAL_GREETING")
+        detail = self.service.get(conversation["id"], "sv")
+        self.assertEqual(detail["title"], "bạn là ai?")
+        self.assertEqual(detail["messages"][-1]["intent"], "GENERAL_GREETING")
+        self.assertTrue(self.service.needs_llm_title(conversation["id"], "sv"))
+        self.assertEqual(
+            self.service.first_substantive_exchange(conversation["id"], "sv"),
+            ("bạn là ai?", "Mình là AHUST."),
+        )
+
+        # Đặt tên bằng LLM chỉ áp dụng một lần và không bị ghi đè sau đó.
+        applied = self.service.apply_generated_title(conversation["id"], "sv", "Giới thiệu AHUST")
+        self.assertIsNotNone(applied)
+        self.assertEqual(applied["title"], "Giới thiệu AHUST")
+        self.assertFalse(self.service.needs_llm_title(conversation["id"], "sv"))
+        self.assertIsNone(self.service.apply_generated_title(conversation["id"], "sv", "Tiêu đề khác"))
+        self.service.append_message(conversation["id"], "sv", "user", "Điều kiện môn ET4230 là gì?")
+        self.assertEqual(self.service.get(conversation["id"], "sv")["title"], "Giới thiệu AHUST")
+
+    def test_fallback_truncates_on_word_boundary_and_sanitizer_enforces_rules(self):
+        long_msg = "Mình muốn hỏi điều kiện đăng ký đồ án tốt nghiệp kỳ này"
+        fallback = fallback_title_from_message(long_msg)
+        self.assertTrue(fallback.endswith("…"))
+        self.assertLessEqual(len(fallback), 41)
+        self.assertNotIn("đăn…", fallback)
+
+        self.assertFalse(is_substantive_title_message("Hi"))
+        self.assertFalse(is_substantive_title_message("hai từ"))
+        self.assertTrue(is_substantive_title_message("bạn là ai?"))
+        self.assertTrue(is_substantive_title_message("ET4010?"))
+
+        self.assertEqual(sanitize_conversation_title('"Giới thiệu trợ lý AHUST."'), "Giới thiệu trợ lý AHUST")
+        self.assertEqual(
+            sanitize_conversation_title("Tiêu đề: Một hai ba bốn năm sáu bảy tám."),
+            "Một hai ba bốn năm sáu",
+        )
+        self.assertEqual(DEFAULT_TITLE, "Cuộc trò chuyện mới")
 
     def test_invalid_input_is_rejected(self):
         conversation = self.service.create("sv")

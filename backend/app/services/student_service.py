@@ -1,4 +1,5 @@
 import math
+from datetime import datetime, timezone
 from typing import Any, Dict, List
 
 from app.core.hust_rules import (
@@ -10,31 +11,12 @@ from app.core.hust_rules import (
     parse_grade_from_line,
 )
 from app.services.data_loader import data_loader
+from app.services.non_credit import non_credit_groups as curriculum_non_credit_groups
 
 
 class StudentService:
     def get_profile(self) -> Dict[str, Any]:
         return data_loader.get_student_profile()
-
-    @staticmethod
-    def _non_credit_groups() -> List[Dict[str, Any]]:
-        # Source group numbers differ between the 2022 CTT and 2023 public snapshots.
-        groups = []
-        non_credit_ids = set(data_loader.get_curriculum().get("non_credit_group_ids", []))
-        for group in data_loader.get_groups():
-            if group["id"] not in non_credit_ids:
-                continue
-            name = group["name"].lower()
-            if "thể chất" in name:
-                requirement_id = "220"
-            elif "quốc phòng" in name:
-                requirement_id = "230"
-            elif "tiếng anh" in name or "ngoại ngữ" in name:
-                requirement_id = "240"
-            else:
-                continue
-            groups.append({**group, "requirement_id": requirement_id})
-        return groups
 
     @staticmethod
     def _credits_for_codes(codes, course_map) -> float:
@@ -76,7 +58,7 @@ class StudentService:
                 best = max(options, key=lambda item: (item["earned_credits"], -item["remaining_credits"]))
                 results.append({
                     "type": "ONE_OF_GROUPS",
-                    "name": "Một trong các mô-đun tự chọn",
+                    "name": "Module tự chọn",
                     "required_credits": component["required_credits"],
                     "earned_credits": best["earned_credits"],
                     "remaining_credits": best["remaining_credits"],
@@ -202,7 +184,7 @@ class StudentService:
                 "status": declared_requirements.get(group["requirement_id"], "unverified"),
                 "note": "Theo khai báo của sinh viên từ CTT; không thay thế xác nhận tốt nghiệp của nhà trường.",
             }
-            for group in self._non_credit_groups()
+            for group in curriculum_non_credit_groups()
         ]
         academic_requirements_met = not pending_reqs
         for requirement in non_credit_groups:
@@ -269,7 +251,7 @@ class StudentService:
         overrides = data.get("course_credit_overrides", {})
         non_credit_status = data.get("non_credit_status", {})
         valid_requirement_ids = {
-            group["requirement_id"] for group in self._non_credit_groups()
+            group["requirement_id"] for group in curriculum_non_credit_groups()
         }
         if set(non_credit_status) - valid_requirement_ids or any(
             status not in {"completed", "incomplete", "unverified"} for status in non_credit_status.values()
@@ -344,6 +326,8 @@ class StudentService:
             "passed_courses": [item for item in transcript if item["is_passed"]],
             "failed_courses": [item for item in transcript if not item["is_passed"]],
             "transcript": transcript,
+            # Mốc dữ liệu hiển thị cạnh nút "Cập nhật bảng điểm".
+            "transcript_updated_at": datetime.now(timezone.utc).isoformat(),
         }
         data_loader.save_profile_for(student_id, custom_profile)
         return {

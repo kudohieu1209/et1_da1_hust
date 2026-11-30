@@ -30,7 +30,7 @@ def get_advising_memory(student_id: str = Depends(current_student)):
 @router.put("/memory")
 def update_advising_memory(payload: AdvisingMemoryUpdate, student_id: str = Depends(current_student)):
     if payload.target_track and payload.target_track not in {track["id"] for track in data_loader.get_module_tracks()}:
-        raise HTTPException(status_code=422, detail="Mô-đun không thuộc CTĐT hiện tại của bạn.")
+        raise HTTPException(status_code=422, detail="Module không thuộc CTĐT hiện tại của bạn.")
     return student_memory.save(student_id, payload, data_loader.get_program())
 
 
@@ -67,7 +67,7 @@ def import_student_transcript(payload: TranscriptImportRequest, student_id: str 
 
 @router.get("/tracks")
 def get_available_tracks():
-    """Danh sách các mô-đun lấy từ CTĐT của sinh viên."""
+    """Danh sách các Module lấy từ CTĐT của sinh viên."""
     return {"tracks": data_loader.get_module_tracks()}
 
 @router.post("/recommend", response_model=RecommendationResponse)
