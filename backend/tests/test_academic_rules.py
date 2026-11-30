@@ -211,6 +211,11 @@ class AuditTests(ActiveProfileTestCase):
         self.assertIn(project, suggested)
         self.assertFalse(suggested & needs["satisfied"])
 
+        reply = chatbot_service.process_message("Gợi ý các môn nên đăng ký cho kỳ tới")["reply"]
+        self.assertIn("đáp ứng các điều kiện xét tốt nghiệp", reply)
+        self.assertNotIn("Ưu tiên", reply)
+        self.assertNotIn("đổi định hướng", reply)
+
     def test_declared_complete_non_credit_groups_are_not_recommended(self):
         from app.services.non_credit import DEFENSE_EDUCATION, PHYSICAL_EDUCATION, non_credit_groups
 
@@ -229,6 +234,14 @@ class AuditTests(ActiveProfileTestCase):
 
 
 class ChatRoutingTests(ActiveProfileTestCase):
+    def test_suggested_track_prompts_route_to_recommendation(self):
+        expected = {"Tư vấn hướng Vi mạch": "MOD6", "Tư vấn hướng Nhúng": "MOD1", "Tư vấn hướng Viễn thông": "MOD2"}
+        for prompt, track in expected.items():
+            with self.subTest(prompt=prompt):
+                result = chatbot_service.process_message(prompt)
+                self.assertEqual(result["intent"], "COURSE_RECOMMENDATION")
+                self.assertEqual(result["data_context"]["target_track"], track)
+
     def test_huong_dan_is_not_a_recommendation(self):
         result = chatbot_service.process_message("Hướng dẫn mình cách đăng ký học phần trên CTT với")
         self.assertNotEqual(result["intent"], "COURSE_RECOMMENDATION")

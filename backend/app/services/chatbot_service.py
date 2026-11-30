@@ -1,6 +1,8 @@
 import re
 import unicodedata
 from typing import Dict, List, Any, Optional
+
+from app.core.hust_rules import format_credits
 from app.services.data_loader import data_loader
 from app.services.student_service import student_service
 from app.engine.rule_engine import rule_engine
@@ -480,7 +482,10 @@ class ChatbotService:
             return self._handle_rag_query(effective_message, history)
 
         # 3. Xử lý câu hỏi đề xuất môn học / gợi ý kỳ tới / định hướng chuyên sâu
-        if self._has_any(msg_lower, ["nên học", "nên đăng ký", "gợi ý", "tư vấn môn", "kỳ tới", "kỳ sau", "kỳ 7", "kỳ 8", "chọn môn", "định hướng", "theo hướng", "chọn hướng", "hướng nào", "hướng chuyên"]):
+        # "Tư vấn hướng Nhúng" là câu AHUST tự gợi ý ở cuối câu trả lời; không để
+        # rơi sang RAG (Gemini từng trả lời nhầm sang chương trình Việt Nhật).
+        asks_track = re.search(r"\bhướng\s+(?:vi mạch|nhúng|viễn thông|y sinh)", msg_lower)
+        if asks_track or self._has_any(msg_lower, ["nên học", "nên đăng ký", "gợi ý", "tư vấn môn", "tư vấn hướng", "kỳ tới", "kỳ sau", "kỳ 7", "kỳ 8", "chọn môn", "định hướng", "theo hướng", "chọn hướng", "hướng nào", "hướng chuyên"]):
             target_track = None
             if self._has_any(msg_lower, ["vi mạch", "bán dẫn", "ic", "vlsi"]):
                 target_track = "IC_DESIGN"
@@ -594,7 +599,7 @@ class ChatbotService:
                 if check_res["status"] == "ALREADY_PASSED":
                     elig_note = f"\n\n---\n👤 **{header}:**\n⭐ Bạn đã hoàn thành môn học này ({code} - {c_name})."
                 elif check_res["is_eligible"]:
-                    elig_note = f"\n\n---\n👤 **{header}:**\n✅ **Bạn đã ĐỦ ĐIỀU KIỆN** để đăng ký học môn `{code}` ({c_name}) trong kỳ tới!"
+                    elig_note = f"\n\n---\n👤 **{header}:**\n✅ **Bạn đã ĐỦ ĐIỀU KIỆN** để đăng ký học môn **{code}** ({c_name}) trong kỳ tới!"
                 else:
                     alternatives = check_res.get("missing_alternative_branches", [])
                     if alternatives:
@@ -605,7 +610,7 @@ class ChatbotService:
                         )
                     else:
                         reason_text = "; ".join(check_res.get("reasons", []))
-                    elig_note = f"\n\n---\n👤 **{header}:**\n⚠️ **Hiện tại bạn CHƯA ĐỦ ĐIỀU KIỆN** đăng ký môn `{code}`: {reason_text}."
+                    elig_note = f"\n\n---\n👤 **{header}:**\n⚠️ **Hiện tại bạn CHƯA ĐỦ ĐIỀU KIỆN** đăng ký môn **{code}**: {reason_text}."
                 reply += elig_note
             except Exception as e:
                 print(f"[ChatbotService] Lỗi đối chiếu điều kiện môn học: {e}")
@@ -669,7 +674,7 @@ class ChatbotService:
         """Định dạng mã/tên môn mà không để lọt tên rỗng ra giao diện."""
         course = data_loader.get_course(code) or {}
         name = course.get("name", "")
-        code_markup = f"**{code}**" if bold else f"`{code}`"
+        code_markup = f"**{code}**"
         if name:
             return f"{code_markup} ({name})"
         # Một số điều kiện CTT tham chiếu học phần ngoài catalog của phiên bản
@@ -721,7 +726,7 @@ class ChatbotService:
             reply_lines.append(f"🔍 **Thông tin & Điều kiện đăng ký môn {code} - {c_name}:**\n")
             reply_lines.append(f"{status_header}\n")
             reply_lines.append("📋 **Thông tin học phần:**")
-            reply_lines.append(f"- **Mã HP:** `{code}` | **Số tín chỉ:** `{credits}` TC")
+            reply_lines.append(f"- **Mã HP:** {code} | **Số tín chỉ:** {format_credits(credits)} TC")
             if module_labels:
                 reply_lines.append(f"- **Module thuộc CTĐT:** {', '.join(module_labels)}")
                 if len(module_labels) > 1:
@@ -739,7 +744,7 @@ class ChatbotService:
             if not raw_cond:
                 reply_lines.append("- **Điều kiện CTT:** Không có ràng buộc điều kiện (Môn mở tự do).")
             else:
-                reply_lines.append(f"- **Công thức điều kiện trên CTT:** `{raw_cond}`")
+                reply_lines.append(f"- **Công thức điều kiện trên CTT:** {raw_cond}")
                 # Diễn giải điều kiện
                 condition_branches = rule.get("condition_tree", [])
                 if len(condition_branches) > 1:
@@ -853,11 +858,15 @@ class ChatbotService:
             rec["memory_used"] = memory_used
         courses = rec["recommended_courses"]
         
+        title = "📋 **Đề xuất môn học kỳ tới"
+        title += f" – {rec['track_name']}:**" if rec.get("track_name") else ":**"
+        total = format_credits(rec["total_credits_suggested"])
         reply_lines = [
-            f"📋 **Đề xuất kế hoạch chọn môn học kỳ tới ({rec['track_name']}):**\n",
-            f"💡 *{rec['advice_note']}*\n",
-            f"**Tổng số tín chỉ đề xuất:** `{rec['total_credits_suggested']}` / `{rec['max_allowed_credits']}` TC\n"
+            title + "\n",
+            f"**Tổng:** {total} TC · được đăng ký tối đa {format_credits(rec['regulation_max_credits'])} TC/kỳ\n",
         ]
+        if rec["advice_note"]:
+            reply_lines.append(f"💡 *{rec['advice_note']}*\n")
 
         if memory_used:
             reply_lines.append("🧠 Đã dùng mục tiêu bạn lưu trong **Cài đặt → Ghi nhớ học tập**. Hạn mức vẫn được kiểm tra theo hồ sơ hiện tại.\n")
@@ -865,24 +874,57 @@ class ChatbotService:
                 reply_lines.append(f"🎯 Mục tiêu CPA đã lưu: **{memory_used['target_cpa']:.2f}/4.0**. Danh sách này chưa mô phỏng điểm để đạt mục tiêu CPA.\n")
 
         for idx, c in enumerate(courses, 1):
-            comp_badge = "[Bắt buộc]" if c["is_compulsory"] else "[Tự chọn]"
-            reply_lines.append(f"{idx}. **{c['code']}** - {c['name']} ({c['credits']} TC) {comp_badge}")
+            kind = "Bắt buộc" if c["is_compulsory"] else "Tự chọn"
+            reply_lines.append(f"{idx}. **{c['code']}** – {c['name']} ({format_credits(c['credits'])} TC) · {kind}")
             reply_lines.append(f"   - *Lý do:* {c['priority_reason']}")
             reply_lines.append(f"   - *Điều kiện:* {c['prerequisite_summary']}")
 
-        reply_lines.append("\n👉 Bạn có thể đổi định hướng chuyên sâu khác bằng cách nhắn: *'Tư vấn hướng Vi mạch'*, *'Tư vấn hướng Nhúng'*, hoặc *'Tư vấn hướng Viễn thông'*.")
+        closing = self._graduation_outlook(courses)
+        if closing:
+            reply_lines.append(f"\n{closing}")
+        elif not rec.get("module_complete"):
+            reply_lines.append("\n👉 Bạn có thể đổi định hướng chuyên sâu khác bằng cách nhắn: *'Tư vấn hướng Vi mạch'*, *'Tư vấn hướng Nhúng'*, hoặc *'Tư vấn hướng Viễn thông'*.")
 
-        return {
-            "reply": "\n".join(reply_lines),
-            "intent": "COURSE_RECOMMENDATION",
-            "suggested_actions": [
+        if rec.get("module_complete"):
+            first = courses[0]["code"] if courses else None
+            suggested = ([f"Điều kiện học {first}?"] if first else []) + ["Kiểm tra tiến độ tốt nghiệp"]
+        else:
+            suggested = [
                 "Xem theo hướng Thiết kế Vi mạch",
                 "Xem theo hướng Hệ thống nhúng",
                 "Xem theo hướng Mạng & Viễn thông",
-                "Kiểm tra tiến độ tốt nghiệp"
-            ],
+                "Kiểm tra tiến độ tốt nghiệp",
+            ]
+        return {
+            "reply": "\n".join(reply_lines),
+            "intent": "COURSE_RECOMMENDATION",
+            "suggested_actions": suggested,
             "data_context": rec
         }
+
+    @staticmethod
+    def _graduation_outlook(courses: List[Dict[str, Any]]) -> str:
+        """Câu kết khi học đạt các môn được gợi ý là đủ điều kiện xét tốt nghiệp."""
+        audit = student_service.audit_degree()
+        suggested = {c["code"]: float(c.get("credits") or 0) for c in courses}
+        missing_compulsory = {c["code"] for c in audit.get("unlearned_compulsory_courses", [])}
+        credits_after = float(audit["total_credits_accumulated"]) + sum(
+            credits for code, credits in suggested.items() if code in missing_compulsory
+        )
+        ready = (
+            courses
+            and missing_compulsory <= set(suggested)
+            and credits_after >= float(audit["total_credits_required"])
+            and audit["cpa"] >= 2.0
+            and all(item["status"] == "completed" for item in audit.get("non_credit_requirements", []))
+        )
+        if not ready:
+            return ""
+        required = format_credits(audit["total_credits_required"])
+        return (
+            f"🎓 Nếu đạt cả {len(courses)} môn này, bạn đủ **{required}/{required} TC** và đáp ứng các điều kiện "
+            "xét tốt nghiệp còn lại (CPA ≥ 2.00, chuẩn ngoại ngữ, GDTC, GDQP-AN)."
+        )
 
     def _handle_audit(self) -> Dict[str, Any]:
         audit = student_service.audit_degree()
@@ -893,17 +935,17 @@ class ChatbotService:
         reply_lines = [
             f"📊 **Báo cáo Tiến độ Học tập (Degree Audit) - {info.get('student_name', 'Sinh viên')} ({info.get('student_id', '')}):**\n",
             f"- **Chương trình:** {info.get('program_name', 'Chương trình đang hoạt động')}",
-            f"- **Điểm CPA hiện tại:** `{audit['cpa']:.2f}` / 4.0",
+            f"- **Điểm CPA hiện tại:** **{audit['cpa']:.2f}** / 4.0",
             f"- **Xếp loại học lực hiện tại:** **{classification.get('rank', 'Trung bình')}** ({classification.get('desc', 'Đạt chuẩn tốt nghiệp')})",
             f"- **Tình trạng học tập:** {audit['warning_description']} ({'Hạn mức kế hoạch tạm thời' if audit['credit_limit'].get('is_provisional') else 'Giới hạn đăng ký'}: {audit['credit_limit']['max']} TC/kỳ chính)",
             f"  - *Căn cứ:* {audit.get('warning_basis', '')}",
-            f"- **Tín chỉ tích lũy:** `{audit['total_credits_accumulated']:.1f}` / `{audit['total_credits_required']}` TC (**{audit['completion_percentage']}%** hoàn thành)",
+            f"- **Tín chỉ tích lũy:** **{format_credits(audit['total_credits_accumulated'])}** / {format_credits(audit['total_credits_required'])} TC (**{audit['completion_percentage']}%** hoàn thành)",
             f"- **Số môn đã qua:** {audit['passed_count']} môn | **Số môn chưa đạt:** {audit['failed_count']} môn\n",
             "📌 **Các môn bắt buộc cốt lõi còn lại cần hoàn thành:**"
         ]
 
         for c in audit["unlearned_compulsory_courses"][:6]:
-            reply_lines.append(f"  - **{c['code']}** - {c['name']} ({c['credits']} TC - Kỳ gợi ý: {c.get('suggested_semester', 'N/A')})")
+            reply_lines.append(f"  - **{c['code']}** - {c['name']} ({format_credits(c['credits'])} TC - Kỳ gợi ý: {c.get('suggested_semester', 'N/A')})")
 
         if audit["pending_requirements"]:
             reply_lines.append("\n⚠️ **Điều kiện cần hoàn thiện để xét tốt nghiệp:**")
@@ -912,7 +954,7 @@ class ChatbotService:
 
         if audit['cpa'] < 2.50 and kha_advice:
             reply_lines.append(f"\n🎯 **Mục tiêu tốt nghiệp bằng KHÁ (CPA ≥ 2.50):**")
-            reply_lines.append(f"- Điểm CPA hiện tại là **{audit['cpa']}** (loại {classification.get('rank', 'Trung bình')}). Trong {kha_advice.get('remaining_credits', 0):g} TC còn lại:")
+            reply_lines.append(f"- Điểm CPA hiện tại là **{audit['cpa']}** (loại {classification.get('rank', 'Trung bình')}). Trong {format_credits(kha_advice.get('remaining_credits', 0))} TC còn lại:")
             if not kha_advice.get("remaining_credits"):
                 reply_lines.append("  - Đã đủ khối lượng tín chỉ; cần xem phương án **học cải thiện điểm** để nâng CPA. Không còn tín chỉ mới để phân bổ GPA mục tiêu.")
             elif kha_advice.get("is_achievable"):
@@ -946,7 +988,7 @@ class ChatbotService:
         if sim["direct_blocked_courses"]:
             reply_lines.append("🚫 **Các môn sẽ bị CHẶN TRỰC TIẾP không thể đăng ký ngay kỳ sau:**")
             for c in sim["direct_blocked_courses"]:
-                reply_lines.append(f"  - **{c['code']}** - {c['name']} ({c['credits']} TC)")
+                reply_lines.append(f"  - **{c['code']}** - {c['name']} ({format_credits(c['credits'])} TC)")
 
         if sim["indirect_blocked_courses"]:
             reply_lines.append("\n⏳ **Các môn bị ảnh hưởng dây chuyền tiếp theo:**")

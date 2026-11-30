@@ -1,4 +1,6 @@
 from typing import Dict, List, Set, Tuple, Optional, Any
+
+from app.core.hust_rules import format_credits
 from app.services.data_loader import data_loader
 
 class RuleEngine:
@@ -106,7 +108,7 @@ class RuleEngine:
                 "is_eligible": False,
                 "status": "BLOCKED",
                 "reasons": [
-                    f"Chưa đủ điều kiện số tín chỉ tích lũy tối thiểu: Yêu cầu {min_credits} TC, hiện tại bạn mới tích lũy được {total_credits_accumulated:.1f} TC."
+                    f"Chưa đủ điều kiện số tín chỉ tích lũy tối thiểu: Yêu cầu {min_credits} TC, hiện tại bạn mới tích lũy được {format_credits(total_credits_accumulated)} TC."
                 ],
                 "missing_prerequisites": [],
                 "missing_prior_courses": [],

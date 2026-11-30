@@ -328,7 +328,7 @@ class DataLoader:
             ]
             description = max(descriptions, key=len) if descriptions else ""
             description = description.removeprefix("Mô đun:").strip()
-            display_name = f"Module {index}" if description else group["name"]
+            display_name = f"Module {index}"
             if description:
                 display_name += f" - {description}"
             tracks.append({

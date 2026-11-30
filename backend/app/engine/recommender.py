@@ -1,7 +1,7 @@
 from typing import Dict, List, Set, Any, Optional
 from app.services.data_loader import data_loader
 from app.engine.rule_engine import rule_engine
-from app.core.hust_rules import assess_academic_warning, credit_limits_for_warning
+from app.core.hust_rules import assess_academic_warning, credit_limits_for_warning, format_credits
 from app.services.non_credit import declared_complete_course_codes
 
 
@@ -31,6 +31,7 @@ def graduation_needs(passed_codes: Set[str]) -> Dict[str, Set[str]]:
     mandatory: Set[str] = set()
     satisfied: Set[str] = set()
     degree: Set[str] = set()
+    mandatory_blocks: Dict[str, Dict[str, Any]] = {}
     for component in data_loader.get_graduation_path().get("components", []):
         group_ids = [component["group_id"]] if component["type"] == "GROUP_CREDITS" else [
             option["group_id"] for option in component["options"]
@@ -42,12 +43,33 @@ def graduation_needs(passed_codes: Set[str]) -> Dict[str, Set[str]]:
             required = float(component["required_credits"])
             if float(group["catalog_credits"]) <= required:
                 mandatory.update(group["course_codes"])
+                block = {"name": group["name"], "remaining": max(0.0, required - earned(group["id"]))}
+                mandatory_blocks.update({code: block for code in group["course_codes"]})
             elif earned(group["id"]) >= required:
                 satisfied.update(group["course_codes"])
         elif any(earned(option["group_id"]) >= float(option["required_credits"]) for option in component["options"]):
             for option in component["options"]:
                 satisfied.update(groups[option["group_id"]]["course_codes"])
-    return {"mandatory": mandatory, "satisfied": satisfied - mandatory, "degree": degree}
+    return {
+        "mandatory": mandatory,
+        "satisfied": satisfied - mandatory,
+        "degree": degree,
+        "mandatory_blocks": mandatory_blocks,
+    }
+
+
+REQUIREMENT_KINDS = {"PREREQUISITE": "tiên quyết", "COREQUISITE": "song hành", "PRIOR": "học trước"}
+
+
+def condition_summary(eligibility: Dict[str, Any]) -> str:
+    """Nhánh điều kiện đã thoả, gọn: "Đã đủ: ET4033, ET4340 (tiên quyết); ET3290 (học trước)"."""
+    branch = eligibility.get("satisfied_branch") or []
+    if not branch:
+        return "Không có điều kiện đăng ký"
+    by_kind: Dict[str, List[str]] = {}
+    for item in branch:
+        by_kind.setdefault(REQUIREMENT_KINDS.get(item.get("type"), "học trước"), []).append(item["code"])
+    return "Đã đủ: " + "; ".join(f"{', '.join(codes)} ({kind})" for kind, codes in by_kind.items())
 
 
 class CourseRecommender:
@@ -121,7 +143,7 @@ class CourseRecommender:
                             "suggested_semester": c.get("suggested_semester"),
                             "is_compulsory": c.get("is_compulsory", False),
                             "category": c.get("category", ""),
-                            "priority_reason": "Ưu tiên 1: Học lại môn chưa đạt để gỡ nợ và cải thiện CPA",
+                            "priority_reason": "Học lại môn bị điểm F để gỡ nợ và cải thiện CPA",
                             "prerequisite_summary": "Đủ điều kiện đăng ký lại"
                         })
                         current_credits += c_credits
@@ -145,8 +167,13 @@ class CourseRecommender:
                     concurrent_codes=list(selected_codes)
                 )
                 if elig["is_eligible"] and elig["status"] != "ALREADY_PASSED":
-                    rule_info = data_loader.get_rule(code)
-                    cond_str = rule_info.get("raw_condition", "") if rule_info else ""
+                    block = needs["mandatory_blocks"].get(code)
+                    if block and not c.get("is_compulsory"):
+                        reason = f"Khối {block['name']} bắt buộc, còn thiếu {format_credits(block['remaining'])} TC"
+                    elif c.get("suggested_semester"):
+                        reason = f"Môn bắt buộc của CTĐT (kỳ gợi ý {c['suggested_semester']})"
+                    else:
+                        reason = "Môn bắt buộc của CTĐT"
                     recommended_items.append({
                         "code": code,
                         "name": c["name"],
@@ -154,8 +181,9 @@ class CourseRecommender:
                         "suggested_semester": c.get("suggested_semester"),
                         "is_compulsory": True,
                         "category": c.get("category", "Bắt buộc"),
-                        "priority_reason": f"Ưu tiên 2: Môn bắt buộc thuộc khung kỳ {c.get('suggested_semester', 'tiếp theo')}",
-                        "prerequisite_summary": f"Đủ điều kiện (ĐK gốc: '{cond_str}')" if cond_str else "Không ràng buộc"
+                        "priority_reason": reason,
+                        # Chỉ nhánh đã thoả; công thức gốc có thể dài hàng trăm nhánh.
+                        "prerequisite_summary": condition_summary(elig)
                     })
                     current_credits += c_credits
                     selected_codes.add(code)
@@ -189,8 +217,8 @@ class CourseRecommender:
                             "suggested_semester": c.get("suggested_semester"),
                             "is_compulsory": False,
                             "category": f"Tự chọn - {track_info['name']}",
-                            "priority_reason": f"Ưu tiên 3: Tự chọn cốt lõi theo định hướng {track_info['name']}",
-                            "prerequisite_summary": "Đủ điều kiện đăng ký"
+                            "priority_reason": f"Tự chọn theo định hướng {track_info['name']}",
+                            "prerequisite_summary": condition_summary(elig)
                         })
                         current_credits += c_credits
                         selected_track_credits += c_credits
@@ -227,32 +255,33 @@ class CourseRecommender:
                             "suggested_semester": c.get("suggested_semester"),
                             "is_compulsory": False,
                             "category": c.get("category", "Tự chọn"),
-                            "priority_reason": "Ưu tiên 4: Môn tự chọn bổ sung kiến thức tích lũy",
-                            "prerequisite_summary": "Đủ điều kiện đăng ký"
+                            "priority_reason": "Tự chọn để đủ tín chỉ của khối còn thiếu",
+                            "prerequisite_summary": condition_summary(elig)
                         })
                         current_credits += c_credits
                         selected_codes.add(code)
 
-        advice_note = (
-            f"Hệ thống đã đề xuất {len(recommended_items)} môn học với tổng cộng {current_credits:.1f} tín chỉ "
-            f"(hạn mức lập kế hoạch {target_max_credits} TC). "
+        module_complete = bool(tracks) and any(
+            set(track["core_courses"]) <= needs["satisfied"] | passed_codes for track in tracks.values()
         )
+        notes = []
         if limit_info["is_provisional"]:
-            advice_note += "Chưa xác định mức cảnh báo; tạm giới hạn kế hoạch ở 14 TC/kỳ chính. Hãy đối chiếu CTT trước khi đăng ký. "
+            notes.append("Chưa xác định mức cảnh báo; tạm giới hạn kế hoạch ở 14 TC/kỳ chính. Hãy đối chiếu CTT trước khi đăng ký.")
         if track_info:
-            advice_note += f"Ưu tiên theo định hướng: {track_info['name']}."
-        elif tracks and not any(set(track["core_courses"]) <= needs["satisfied"] | passed_codes for track in tracks.values()):
+            notes.append(f"Ưu tiên theo định hướng: {track_info['name']}.")
+        elif tracks and not module_complete:
             # Chỉ nhắc chọn Module khi khối Module tự chọn chưa đủ tín chỉ.
-            advice_note += (
-                f"Bạn có thể chọn một trong {len(tracks)} Module chính thức "
-                "để lọc môn tự chọn."
-            )
+            notes.append(f"Bạn có thể chọn một trong {len(tracks)} Module chính thức để lọc môn tự chọn.")
+        advice_note = " ".join(notes)
 
         return {
             "target_track": normalized_track,
-            "track_name": track_info["name"] if track_info else "Mặc định (Chung)",
+            "track_name": track_info["name"] if track_info else None,
             "total_credits_suggested": current_credits,
             "max_allowed_credits": target_max_credits,
+            # Giới hạn đăng ký theo quy chế (mức cảnh báo), khác hạn mức lập kế hoạch.
+            "regulation_max_credits": allowed_max,
+            "module_complete": module_complete,
             "recommended_courses": recommended_items,
             "advice_note": advice_note
         }

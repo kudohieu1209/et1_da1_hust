@@ -7,6 +7,7 @@ from app.core.hust_rules import (
     MIN_GRADUATION_CPA,
     assess_academic_warning,
     credit_limits_for_warning,
+    format_credits,
     get_academic_classification,
     parse_grade_from_line,
 )
@@ -169,7 +170,7 @@ class StudentService:
         for component in group_audit:
             if not component["is_complete"]:
                 pending_reqs.append(
-                    f"{component['name']}: còn thiếu {component['remaining_credits']:.1f} tín chỉ"
+                    f"{component['name']}: còn thiếu {format_credits(component['remaining_credits'])} tín chỉ"
                 )
         if cpa < MIN_GRADUATION_CPA:
             pending_reqs.append(f"CPA cần đạt tối thiểu {MIN_GRADUATION_CPA:.1f} (hiện tại: {cpa})")

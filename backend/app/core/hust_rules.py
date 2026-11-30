@@ -18,6 +18,12 @@ GRADE_TO_SCALE4 = {
     "F": 0.0
 }
 
+def format_credits(value: Any) -> str:
+    """Số tín chỉ để hiển thị: 6 thay vì 6.0, giữ một chữ số lẻ khi có (2.5)."""
+    number = float(value or 0)
+    return str(int(number)) if number.is_integer() else f"{number:.1f}"
+
+
 PASSING_GRADES = {"A+", "A", "B+", "B", "C+", "C", "D+", "D"}
 
 # QĐ 5445/QĐ-ĐHBK (Quy chế đào tạo 2025):
