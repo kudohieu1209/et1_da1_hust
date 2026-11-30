@@ -549,44 +549,6 @@ body.light-theme .apple-modal-window {
   }
 }
 
-/* Apple Siri Wave / Dynamic Indicator */
-.apple-siri-indicator {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 6px;
-}
-
-.apple-siri-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--hust-red);
-  animation: appleDotBounce 1.25s infinite ease-in-out;
-}
-
-.apple-siri-dot:nth-child(2) {
-  animation-delay: 0.16s;
-  background: var(--brand-gold);
-}
-
-.apple-siri-dot:nth-child(3) {
-  animation-delay: 0.32s;
-  background: var(--text-secondary);
-}
-
-@keyframes appleDotBounce {
-  0%, 80%, 100% {
-    transform: scale(0.7);
-    opacity: 0.32;
-  }
-  40% {
-    transform: scale(1.28);
-    opacity: 1;
-    box-shadow: 0 0 8px currentColor;
-  }
-}
-
 /* Apple Capsule Chips */
 .apple-chip {
   transition: transform var(--dur-fast) var(--ease-apple),
@@ -635,8 +597,7 @@ input[type="checkbox"], input[type="radio"], input[type="range"] {
   .apple-modal-window,
   .apple-view-transition,
   .apple-bubble-user,
-  .apple-bubble-ai,
-  .apple-siri-dot {
+  .apple-bubble-ai {
     animation: none !important;
   }
 }

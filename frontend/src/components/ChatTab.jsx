@@ -4,7 +4,6 @@ import {
   Copy,
   Check,
   Plus,
-  BookOpen,
   Mic,
   MicOff,
   ThumbsUp,
@@ -15,6 +14,7 @@ import { apiFetch, apiUrl, isBackendUnreachableResponse, isNetworkError, readErr
 import BrandLogo from './BrandLogo';
 import StudentWelcome from './StudentWelcome';
 import StudentState from './StudentState';
+import SourceChip from './SourceChip';
 import QuickPromptChips from './QuickPromptChips';
 import './ChatTab.css';
 
@@ -343,13 +343,17 @@ export default function ChatTab({
   };
 
   // Render text with Markdown bold, code, lists, and headings
-  const renderFormattedText = (text) => {
+  // `trailing` (vd. viên nguồn trích dẫn) được nối ngay sau chữ cuối của dòng
+  // cuối cùng, cùng dòng với câu văn như ChatGPT.
+  const renderFormattedText = (text, trailing = null) => {
     if (!text) return null;
     const trimmed = String(text).trim();
     if (!trimmed) return null;
     const lines = trimmed.split('\n');
+    const lastIndex = lines.length - 1;
 
     return lines.map((rawLine, i) => {
+      const tail = i === lastIndex ? trailing : null;
       // 1. Blank line
       if (!rawLine.trim()) {
         return <div key={i} style={{ height: '8px' }} />;
@@ -366,14 +370,14 @@ export default function ChatTab({
             alignItems: 'center',
             gap: '6px'
           }}>
-            {parseInlineTokens(rawLine.slice(4))}
+            {parseInlineTokens(rawLine.slice(4))}{tail}
           </h4>
         );
       }
       if (rawLine.startsWith('#### ')) {
         return (
           <h5 key={i} style={{ margin: '10px 0 4px', fontSize: '0.95rem', color: 'var(--text-secondary)' }}>
-            {parseInlineTokens(rawLine.slice(5))}
+            {parseInlineTokens(rawLine.slice(5))}{tail}
           </h5>
         );
       }
@@ -390,7 +394,7 @@ export default function ChatTab({
             lineHeight: '1.5'
           }}>
             <span style={{ color: 'var(--brand-accent)', fontWeight: 'bold', fontSize: '0.9em', flexShrink: 0 }}>–</span>
-            <div style={{ color: 'var(--text-secondary)', flex: 1 }}>{parseInlineTokens(subBulletMatch[1])}</div>
+            <div style={{ color: 'var(--text-secondary)', flex: 1 }}>{parseInlineTokens(subBulletMatch[1])}{tail}</div>
           </div>
         );
       }
@@ -407,7 +411,7 @@ export default function ChatTab({
             lineHeight: '1.55'
           }}>
             <span style={{ color: 'var(--brand-accent)', fontWeight: 'bold', fontSize: '1.1em', lineHeight: 1, flexShrink: 0 }}>•</span>
-            <div style={{ color: 'var(--text-primary)', flex: 1 }}>{parseInlineTokens(rootBulletMatch[1])}</div>
+            <div style={{ color: 'var(--text-primary)', flex: 1 }}>{parseInlineTokens(rootBulletMatch[1])}{tail}</div>
           </div>
         );
       }
@@ -425,7 +429,7 @@ export default function ChatTab({
             lineHeight: '1.55'
           }}>
             <span style={{ color: 'var(--brand-accent)', fontWeight: '700', minWidth: '18px', flexShrink: 0 }}>{numMatch[2]}.</span>
-            <div style={{ color: 'var(--text-primary)', flex: 1 }}>{parseInlineTokens(numMatch[3])}</div>
+            <div style={{ color: 'var(--text-primary)', flex: 1 }}>{parseInlineTokens(numMatch[3])}{tail}</div>
           </div>
         );
       }
@@ -433,7 +437,7 @@ export default function ChatTab({
       // 6. Normal paragraph
       return (
         <p key={i} style={{ margin: '4px 0', lineHeight: '1.6', color: 'var(--text-primary)' }}>
-          {parseInlineTokens(rawLine)}
+          {parseInlineTokens(rawLine)}{tail}
         </p>
       );
     });
@@ -749,72 +753,9 @@ export default function ChatTab({
                 </div>
                 {/* AI Text Content */}
                 <div className="chat-ai-content">
-                  {renderFormattedText(msg.content)}
-
-                  {/* RAG Document Sources Badge */}
-                  {msg.sources && msg.sources.length > 0 && (
-                    <div style={{
-                      marginTop: '14px',
-                      paddingTop: '10px',
-                      borderTop: '1px dashed var(--border-subtle)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '6px'
-                    }}>
-                      <div style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        color: 'var(--gold-ink)',
-                        fontSize: '0.78rem',
-                        fontWeight: '700'
-                      }}>
-                        <BookOpen size={13} />
-                        <span>{language === 'vi' ? 'Nguồn tài liệu trích dẫn:' : 'Cited Documents:'}</span>
-                        {msg.model_used && (
-                          <span style={{
-                            marginLeft: 'auto',
-                            fontSize: '0.7rem',
-                            color: 'var(--text-muted)',
-                            background: 'var(--sidebar-hover)',
-                            padding: '2px 7px',
-                            borderRadius: '6px',
-                            fontFamily: 'monospace'
-                          }}>
-                            {msg.model_used}
-                          </span>
-                        )}
-                      </div>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                        {msg.sources.map((s, idx) => {
-                          const rawName = s.source || s.title || 'Quy chế HUST';
-                          const cleanName = String(rawName).replace(/\.(md|txt|pdf)$/i, '').replace(/_/g, ' ');
-                          const SourceTag = /^https?:\/\//i.test(s.source_url || '') ? 'a' : 'span';
-                          return (
-                            <SourceTag
-                              key={idx}
-                              {...(SourceTag === 'a' ? { href: s.source_url, target: '_blank', rel: 'noopener noreferrer' } : {})}
-                              title={s.title || cleanName}
-                              style={{
-                                fontSize: '0.74rem',
-                                background: 'var(--gold-soft)',
-                                color: 'var(--gold-ink)',
-                                border: '1px solid var(--gold-border)',
-                                padding: '4px 10px',
-                                borderRadius: '999px',
-                                fontWeight: '600',
-                                textDecoration: 'none',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '4px'
-                              }}
-                            >
-                              📜 {cleanName}{s.effective_period ? ` · ${s.effective_period}` : ''}
-                            </SourceTag>
-                          );
-                        })}
-                      </div>
-                    </div>
+                  {renderFormattedText(
+                    msg.content,
+                    msg.sources?.length > 0 ? <SourceChip sources={msg.sources} language={language} /> : null,
                   )}
                 </div>
 
@@ -870,35 +811,13 @@ export default function ChatTab({
             </div>
           )}
 
-          {/* Loading Indicator with Apple Siri Fluid Wave */}
+          {/* Đang trả lời: dòng chữ ánh sáng chạy qua, giống ChatGPT, không có khung. */}
           {loading && (
-            <div className={`apple-bubble-ai${messages.length > 0 ? ' chat-status-row' : ''}`} style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%' }}>
-              <BrandLogo size={32} />
-              <div style={{
-                padding: '10px 18px',
-                borderRadius: '20px',
-                background: 'var(--bg-surface)',
-                backdropFilter: 'blur(20px) saturate(180%)',
-                WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-                border: '1px solid var(--border-subtle)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '10px',
-                color: 'var(--text-secondary)',
-                fontSize: '0.85rem',
-                boxShadow: 'var(--shadow-sm)'
-              }}>
-                <div className="apple-siri-indicator">
-                  <span className="apple-siri-dot" />
-                  <span className="apple-siri-dot" />
-                  <span className="apple-siri-dot" />
-                </div>
-                <span style={{ fontWeight: '500' }}>
-                  {language === 'vi'
-                    ? 'AI đang đối chiếu CTĐT & quy chế Bách Khoa...'
-                    : 'AI is evaluating HUST regulations and student transcript...'}
-                </span>
-              </div>
+            <div className={`apple-bubble-ai chat-thinking-row${messages.length > 0 ? ' chat-status-row' : ''}`}>
+              <BrandLogo size={32} decorative />
+              <span className="chat-thinking" role="status" aria-live="polite">
+                {language === 'vi' ? 'Đang suy nghĩ' : 'Thinking'}
+              </span>
             </div>
           )}
 
@@ -929,8 +848,8 @@ export default function ChatTab({
             letterSpacing: '0.01em'
           }}>
             {language === 'vi'
-              ? 'AHUST có thể đưa ra câu trả lời cần kiểm chứng. Hãy đối chiếu với trang đào tạo CTT Bách Khoa.'
-              : 'AHUST may make mistakes. Verify important information with HUST CTT portal.'}
+              ? 'AHUST có thể mắc lỗi. Hãy kiểm tra thông tin quan trọng.'
+              : 'AHUST can make mistakes. Check important info.'}
           </div>
         </div>
       </div>
