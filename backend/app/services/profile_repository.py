@@ -70,5 +70,26 @@ class MongoProfileRepository:
         )
 
 
+    def rename_student(self, old_student_id: str, new_student_id: str) -> None:
+        """Chuyển hồ sơ sang MSSV mới (khóa hồ sơ = MSSV thì đổi luôn khóa)."""
+        key = self.find_key(old_student_id)
+        if key is None:
+            return
+        document = self._collection.find_one({"_id": key})
+        profile = document["profile"]
+        profile.setdefault("info", {})["student_id"] = new_student_id
+        now = datetime.now(timezone.utc).isoformat()
+        if key == old_student_id:
+            self._collection.insert_one(
+                {"_id": _require_valid_key(new_student_id), "student_id": new_student_id, "profile": profile, "updated_at": now}
+            )
+            self._collection.delete_one({"_id": key})
+        else:
+            self._collection.update_one(
+                {"_id": key},
+                {"$set": {"student_id": new_student_id, "profile.info.student_id": new_student_id, "updated_at": now}},
+            )
+
+
 def create_profile_repository():
     return MongoProfileRepository(get_mongo_database())

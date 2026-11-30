@@ -5,7 +5,10 @@ from app.engine.recommender import course_recommender
 from app.services.data_loader import data_loader
 from app.services.curriculum_repository import CurriculumNotFoundError
 from app.services.student_memory import student_memory
+from app.auth.service import RegistrationError
+from app.services.account_identity import update_academic_info
 from app.models.schemas import (
+    AcademicInfoUpdate,
     AdvisingMemoryUpdate,
     DegreeAuditResponse,
     ProfileDisplayUpdate,
@@ -45,11 +48,20 @@ def get_student_profile():
 
 @router.post("/profile/update")
 def update_student_profile(payload: ProfileDisplayUpdate, student_id: str = Depends(current_student)):
-    """Cập nhật tên hiển thị và ảnh đại diện. MSSV/lớp/CTĐT không sửa tay được."""
+    """Cập nhật tên hiển thị và ảnh đại diện."""
     try:
         return student_service.update_profile(payload.model_dump(exclude_unset=True), student_id)
     except CurriculumNotFoundError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+@router.post("/profile/academic")
+def update_student_academic_info(payload: AcademicInfoUpdate, student_id: str = Depends(current_student)):
+    """Sửa lớp và mã ngành nhập nhầm lúc đăng ký; CTĐT được suy lại theo khóa mới."""
+    try:
+        profile = update_academic_info(student_id, payload.class_name, payload.program_code)
+    except (RegistrationError, CurriculumNotFoundError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"status": "success", "profile": profile, "audit": student_service.audit_degree()}
 
 @router.get("/audit", response_model=DegreeAuditResponse)
 def get_degree_audit():

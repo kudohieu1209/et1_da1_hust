@@ -342,9 +342,9 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-width: 660px;
+  max-width: 760px;
   /* Chiều cao cố định: đổi tab không làm hộp thoại co giãn. */
-  height: min(600px, 90vh);
+  height: min(680px, 90vh);
   overflow: hidden;
   border: 1px solid var(--border-subtle);
   border-radius: 22px;
@@ -502,6 +502,80 @@
 
 .settings-segment button[aria-checked='true'] svg {
   color: var(--brand-accent);
+}
+
+/* Tab Hồ sơ */
+.settings-profile-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  padding: 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  background: var(--bg-card);
+}
+
+.settings-profile-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.settings-profile-card .settings-avatar-actions {
+  align-items: center;
+}
+
+.settings-profile-card .settings-swatches {
+  margin-top: 0;
+}
+
+.settings-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.settings-grid-note {
+  display: block;
+  margin-top: 8px;
+}
+
+.settings-actions--split {
+  justify-content: space-between;
+}
+
+.settings-actions__end {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.settings-subform {
+  margin-top: 12px;
+}
+
+.settings-mono {
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  color: var(--text-primary);
+}
+
+@media (max-width: 560px) {
+  .settings-profile-card {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .settings-profile-card__body {
+    width: 100%;
+  }
+
+  .settings-grid-2 {
+    grid-template-columns: 1fr;
+  }
 }
 
 .settings-avatar-row {

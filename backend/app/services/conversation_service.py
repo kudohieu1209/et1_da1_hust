@@ -188,6 +188,12 @@ class MongoConversationService:
         )
         return [self._message(item) for item in cursor]
 
+    def reassign_owner(self, old_student_id: str, new_student_id: str) -> int:
+        """Chuyển toàn bộ hội thoại sang MSSV mới khi sinh viên đổi MSSV."""
+        return self._conversations.update_many(
+            {"student_id": str(old_student_id)}, {"$set": {"student_id": _require_student_id(new_student_id)}}
+        ).modified_count
+
     def create(self, student_id: str, title: Optional[str] = None) -> Dict[str, Any]:
         now = _now()
         explicit_title = (title or "").strip()

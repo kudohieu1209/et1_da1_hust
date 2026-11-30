@@ -249,6 +249,18 @@ class AuthService:
         self.store.record_successful_login(student_id, now)
         return self._start_session(student_id)
 
+    def verify_current_password(self, student_id: str, password: str) -> None:
+        """Xác nhận mật khẩu trước thao tác nhạy cảm (đổi MSSV); giới hạn số lần sai."""
+        now = self.clock()
+        wait = self._password_change_failures.retry_after(student_id, now)
+        if wait is not None:
+            raise TooManyAttemptsError(wait)
+        user = self.store.get_user(student_id)
+        if user is None or not verify_password(password or "", user["password_hash"]):
+            self._password_change_failures.record(student_id, now)
+            raise InvalidCredentialsError("Mật khẩu hiện tại không đúng.")
+        self._password_change_failures.reset(student_id)
+
     def change_password(self, student_id: str, current_password: str, new_password: str) -> None:
         now = self.clock()
         # Phiên bị đánh cắp không được dùng để dò mật khẩu hiện tại không giới hạn.

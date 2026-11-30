@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Camera, Loader2, RotateCcw, Upload } from 'lucide-react';
+import { Camera, Loader2, RotateCcw } from 'lucide-react';
 import { apiFetch, apiUrl } from '../../api';
 import Avatar from './Avatar';
+import AcademicInfoForm from './AcademicInfoForm';
+import StudentIdForm from './StudentIdForm';
 import { ACCEPTED_AVATAR_TYPES, resizeAvatar } from './imageResize';
-import { AVATAR_GRADIENTS, buildStudentSummary, getInitials, programLabel } from './studentSummary';
+import { AVATAR_GRADIENTS, buildStudentSummary, getInitials } from './studentSummary';
 
 /** Chuỗi lỗi đọc được từ phản hồi FastAPI (detail dạng chuỗi hoặc danh sách lỗi Pydantic). */
 async function readErrorDetail(response, fallback) {
@@ -18,10 +20,18 @@ async function readErrorDetail(response, fallback) {
 }
 
 /**
- * Tab "Hồ sơ": chỉ sửa tên hiển thị và ảnh đại diện. MSSV/lớp/CTĐT đến từ hồ
- * sơ hoặc bảng điểm nên chỉ hiển thị, kèm lối tắt sang "Nhập lại bảng điểm".
+ * Tab "Hồ sơ": ảnh và tên hiển thị; lớp, CTĐT và MSSV sửa được khi lỡ nhập
+ * nhầm lúc đăng ký (mỗi phần lưu riêng vì đi qua API riêng).
  */
-export default function ProfileSettings({ studentProfile, auditData, language, onProfileUpdated, onImportTranscript, onShowToast }) {
+export default function ProfileSettings({
+  studentProfile,
+  auditData,
+  language,
+  onProfileUpdated,
+  onImportTranscript,
+  onShowToast,
+  onStudentIdChanged,
+}) {
   const t = (vi, en) => (language === 'vi' ? vi : en);
   const summary = buildStudentSummary(studentProfile, auditData);
   const [name, setName] = useState(summary.name);
@@ -91,18 +101,25 @@ export default function ProfileSettings({ studentProfile, auditData, language, o
     }
   };
 
-  const program = programLabel(summary);
-
   return (
-    <form onSubmit={handleSave}>
-      <section className="settings-section">
-        <h3>{t('Ảnh đại diện', 'Avatar')}</h3>
-        <p className="settings-hint">
-          {t('Ảnh được cắt vuông và thu về 256px trước khi lưu.', 'Images are cropped square and resized to 256px before saving.')}
-        </p>
-        <div className="settings-avatar-row">
-          <Avatar avatar={avatar} initial={getInitials(trimmedName)} size={64} />
-          <div>
+    <>
+      {/* Ảnh + tên hiển thị trên cùng một thẻ */}
+      <form className="settings-section" onSubmit={handleSave}>
+        <h3>{t('Thông tin cá nhân', 'Personal info')}</h3>
+        <div className="settings-profile-card">
+          <Avatar avatar={avatar} initial={getInitials(trimmedName)} size={72} />
+          <div className="settings-profile-card__body">
+            <div className="settings-field">
+              <label htmlFor="settings-display-name">{t('Tên hiển thị', 'Display name')}</label>
+              <input
+                id="settings-display-name"
+                className="settings-input"
+                value={name}
+                maxLength={80}
+                autoComplete="name"
+                onChange={(event) => setName(event.target.value)}
+              />
+            </div>
             <div className="settings-avatar-actions">
               <button type="button" className="settings-button" onClick={() => fileInputRef.current?.click()}>
                 <Camera size={15} aria-hidden="true" />
@@ -118,24 +135,24 @@ export default function ProfileSettings({ studentProfile, auditData, language, o
                   {t('Dùng chữ cái đầu', 'Use initial')}
                 </button>
               )}
+              {!avatar.url && (
+                <div className="settings-swatches" role="radiogroup" aria-label={t('Màu nền', 'Background colour')}>
+                  {AVATAR_GRADIENTS.map((option) => (
+                    <button
+                      key={option.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={avatar.gradient === option.value}
+                      aria-label={t(option.vi, option.en)}
+                      title={t(option.vi, option.en)}
+                      className="settings-swatch"
+                      style={{ background: option.value }}
+                      onClick={() => setAvatar((current) => ({ ...current, gradient: option.value }))}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
-            {!avatar.url && (
-              <div className="settings-swatches" role="radiogroup" aria-label={t('Màu nền', 'Background colour')}>
-                {AVATAR_GRADIENTS.map((option) => (
-                  <button
-                    key={option.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={avatar.gradient === option.value}
-                    aria-label={t(option.vi, option.en)}
-                    title={t(option.vi, option.en)}
-                    className="settings-swatch"
-                    style={{ background: option.value }}
-                    onClick={() => setAvatar((current) => ({ ...current, gradient: option.value }))}
-                  />
-                ))}
-              </div>
-            )}
           </div>
           <input
             ref={fileInputRef}
@@ -145,57 +162,28 @@ export default function ProfileSettings({ studentProfile, auditData, language, o
             onChange={handleFile}
           />
         </div>
-      </section>
-
-      <section className="settings-section">
-        <div className="settings-field">
-          <label htmlFor="settings-display-name">{t('Tên hiển thị', 'Display name')}</label>
-          <input
-            id="settings-display-name"
-            className="settings-input"
-            value={name}
-            maxLength={80}
-            autoComplete="name"
-            onChange={(event) => setName(event.target.value)}
-          />
-        </div>
-      </section>
-
-      <section className="settings-section">
-        <h3>{t('Thông tin đào tạo', 'Academic record')}</h3>
-        <p className="settings-hint">
-          {t(
-            'Lấy từ tài khoản và bảng điểm nên không sửa tay ở đây. Muốn cập nhật tiến độ, hãy nhập lại bảng điểm.',
-            'Comes from your account and transcript, so it cannot be edited here. Re-import the transcript to update it.',
+        <div className="settings-actions">
+          {status.message && (
+            <span className={`settings-status${status.state === 'error' ? ' is-error' : ''}`} role="status">
+              {status.message}
+            </span>
           )}
-        </p>
-        <dl className="settings-readonly">
-          <dt>MSSV</dt>
-          <dd>{summary.studentId || '—'}</dd>
-          <dt>{t('Lớp', 'Class')}</dt>
-          <dd>{summary.className || '—'}</dd>
-          <dt>{t('CTĐT', 'Program')}</dt>
-          <dd>{[summary.programName, program && `(${program})`].filter(Boolean).join(' ') || '—'}</dd>
-        </dl>
-        <div className="settings-actions" style={{ justifyContent: 'flex-start', marginTop: 10 }}>
-          <button type="button" className="settings-button" onClick={onImportTranscript}>
-            <Upload size={15} aria-hidden="true" />
-            {t('Nhập lại bảng điểm', 'Re-import transcript')}
+          <button type="submit" className="settings-button settings-button--primary" disabled={!isDirty || isSaving}>
+            {isSaving && <Loader2 size={15} className="spin" aria-hidden="true" />}
+            {isSaving ? t('Đang lưu…', 'Saving…') : t('Lưu', 'Save')}
           </button>
         </div>
-      </section>
+      </form>
 
-      <div className="settings-actions">
-        {status.message && (
-          <span className={`settings-status${status.state === 'error' ? ' is-error' : ''}`} role="status">
-            {status.message}
-          </span>
-        )}
-        <button type="submit" className="settings-button settings-button--primary" disabled={!isDirty || isSaving}>
-          {isSaving && <Loader2 size={15} className="spin" aria-hidden="true" />}
-          {isSaving ? t('Đang lưu…', 'Saving…') : t('Lưu thay đổi', 'Save changes')}
-        </button>
-      </div>
-    </form>
+      <AcademicInfoForm
+        summary={summary}
+        language={language}
+        onProfileUpdated={onProfileUpdated}
+        onImportTranscript={onImportTranscript}
+        onShowToast={onShowToast}
+      />
+
+      <StudentIdForm studentId={summary.studentId} language={language} onStudentIdChanged={onStudentIdChanged} />
+    </>
   );
 }

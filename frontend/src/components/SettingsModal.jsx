@@ -50,6 +50,7 @@ export default function SettingsModal({
   onImportTranscript,
   account,
   onPasswordChanged,
+  onStudentIdChanged,
   onLogout,
   onShowToast,
 }) {
@@ -176,6 +177,7 @@ export default function SettingsModal({
                 onProfileUpdated={onProfileUpdated}
                 onImportTranscript={onImportTranscript}
                 onShowToast={onShowToast}
+                onStudentIdChanged={onStudentIdChanged}
               />
             )}
 

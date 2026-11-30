@@ -93,6 +93,16 @@ class MongoAuthStore:
             {"_id": student_id}, {"$set": {"failed_attempts": 0, "locked_until": None, "last_login_at": now}}
         )
 
+    def copy_user(self, old_student_id: str, new_student_id: str) -> None:
+        """Tạo tài khoản MSSV mới với cùng mật khẩu/quyền; _id trùng thì báo UserExistsError."""
+        document = self._users.find_one({"_id": old_student_id})
+        if document is None:
+            raise LookupError(old_student_id)
+        try:
+            self._users.insert_one({**document, "_id": new_student_id})
+        except DuplicateKeyError as exc:
+            raise UserExistsError(new_student_id) from exc
+
     def delete_user(self, student_id: str) -> None:
         self._users.delete_one({"_id": student_id})
 

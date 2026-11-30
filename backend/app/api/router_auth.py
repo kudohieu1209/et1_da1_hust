@@ -22,7 +22,10 @@ from app.auth.service import (
 )
 from app.auth.store import UserExistsError
 from app.core.config import COOKIE_SECURE, SESSION_COOKIE_NAME
+from app.services.account_identity import change_student_id
+from app.services.conversation_service import conversation_service
 from app.services.curriculum_repository import CurriculumNotFoundError
+from app.services.student_memory import student_memory
 
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 
@@ -47,6 +50,11 @@ class LoginRequest(_Strict):
 class ChangePasswordRequest(_Strict):
     current_password: str = Field(..., max_length=256)
     new_password: str = Field(..., max_length=256)
+
+
+class ChangeStudentIdRequest(_Strict):
+    new_student_id: str = Field(..., max_length=16)
+    password: str = Field(..., max_length=256)
 
 
 def _set_session_cookie(response: Response, token: str) -> None:
@@ -144,6 +152,35 @@ async def change_password(payload: ChangePasswordRequest, response: Response, st
     except PasswordPolicyError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     # Mọi phiên (kể cả phiên này) đã bị thu hồi: xóa cookie để giao diện về màn đăng nhập.
+    _clear_session_cookie(response)
+    response.status_code = 204
+    return response
+
+
+@router.post("/student-id", status_code=204)
+async def change_own_student_id(
+    payload: ChangeStudentIdRequest, response: Response, student_id: str = Depends(current_student)
+):
+    """Đổi MSSV nhập nhầm lúc đăng ký. Cần mật khẩu; mọi phiên bị thu hồi để đăng nhập lại bằng MSSV mới."""
+    try:
+        await run_in_threadpool(
+            change_student_id, runtime.auth_service, conversation_service, student_memory,
+            student_id, payload.new_student_id, payload.password,
+        )
+    except InvalidCredentialsError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except TooManyAttemptsError as exc:
+        raise HTTPException(
+            status_code=429, detail=str(exc), headers={"Retry-After": str(exc.retry_after_seconds)}
+        ) from exc
+    except UserExistsError as exc:
+        raise HTTPException(status_code=409, detail="MSSV này đã có tài khoản hoặc hồ sơ trong hệ thống.") from exc
+    except PasswordPolicyError as exc:
+        raise HTTPException(
+            status_code=422, detail=f"{exc} Hãy đổi mật khẩu trước rồi đổi MSSV."
+        ) from exc
+    except RegistrationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     _clear_session_cookie(response)
     response.status_code = 204
     return response

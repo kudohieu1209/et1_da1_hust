@@ -7,7 +7,6 @@ import {
   Pin,
   Archive,
   Trash2,
-  FileText,
   WifiOff,
   RefreshCw
 } from 'lucide-react';
@@ -247,6 +246,10 @@ export default function App() {
 
   const handlePasswordChanged = () => {
     resetSession('Đã đổi mật khẩu. Vui lòng đăng nhập lại bằng mật khẩu mới.');
+  };
+
+  const handleStudentIdChanged = (newStudentId) => {
+    resetSession(`Đã đổi MSSV thành ${newStudentId}. Vui lòng đăng nhập lại bằng MSSV mới.`);
   };
 
   const [chatKey, setChatKey] = useState(0);
@@ -666,36 +669,7 @@ export default function App() {
                   gap: '2px',
                   animation: 'appleMenuScale 0.14s var(--ease-apple)'
                 }}>
-                  {/* 1. Xem các tệp trong đoạn chat */}
-                  <button
-                    onClick={() => {
-                      setIsChatMenuOpen(false);
-                      handleOpenImport();
-                    }}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '10px',
-                      padding: '9px 12px',
-                      borderRadius: '8px',
-                      border: 'none',
-                      background: 'transparent',
-                      color: 'var(--text-primary)',
-                      fontSize: '0.85rem',
-                      fontWeight: '500',
-                      cursor: 'pointer',
-                      width: '100%',
-                      textAlign: 'left',
-                      transition: 'background 0.15s ease'
-                    }}
-                    onMouseEnter={e => e.currentTarget.style.background = 'var(--sidebar-hover)'}
-                    onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                  >
-                    <FileText size={16} color="var(--text-muted)" />
-                    <span>{language === 'vi' ? 'Xem các tệp trong đoạn chat' : 'View files in chat'}</span>
-                  </button>
-
-                  {/* 2. Ghim đoạn chat */}
+                  {/* 1. Ghim đoạn chat */}
                   <button
                     onClick={() => {
                       setIsChatMenuOpen(false);
@@ -728,7 +702,7 @@ export default function App() {
                     </span>
                   </button>
 
-                  {/* 3. Lưu trữ */}
+                  {/* 2. Lưu trữ */}
                   <button
                     onClick={() => {
                       setIsChatMenuOpen(false);
@@ -757,7 +731,7 @@ export default function App() {
                     <span>{language === 'vi' ? 'Lưu trữ' : 'Archive'}</span>
                   </button>
 
-                  {/* 4. Xóa */}
+                  {/* 3. Xóa */}
                   <button
                     onClick={() => {
                       setIsChatMenuOpen(false);
@@ -937,6 +911,7 @@ export default function App() {
         onImportTranscript={handleOpenImport}
         account={account}
         onPasswordChanged={handlePasswordChanged}
+        onStudentIdChanged={handleStudentIdChanged}
         onLogout={handleLogout}
         onShowToast={showToast}
       />

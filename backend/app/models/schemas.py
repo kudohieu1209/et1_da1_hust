@@ -41,6 +41,17 @@ class ProfileDisplayUpdate(BaseModel):
     def _collapse_inner_spaces(cls, value: Optional[str]) -> Optional[str]:
         return " ".join(value.split()) if value is not None else value
 
+class AcademicInfoUpdate(BaseModel):
+    """Lớp và mã ngành sinh viên tự sửa khi lỡ nhập nhầm lúc đăng ký.
+
+    Phiên bản CTĐT không gửi lên: backend suy từ khóa trong tên lớp.
+    """
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    class_name: str = Field(..., min_length=1, max_length=120)
+    program_code: str = Field(..., min_length=2, max_length=16)
+
 class CourseConditionItem(BaseModel):
     code: str
     type: str # PREREQUISITE | COREQUISITE | PRIOR

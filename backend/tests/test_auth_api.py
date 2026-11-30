@@ -9,7 +9,7 @@ from unittest import mock
 
 from fastapi.testclient import TestClient
 
-from app.api import router_chat, router_conversations, router_student
+from app.api import router_auth, router_chat, router_conversations, router_student
 from app.auth import dependencies, runtime
 from app.auth.passwords import hash_password
 from app.auth.service import PER_IP_FAILURE_LIMIT, AuthService, SlidingWindowLimiter
@@ -44,6 +44,8 @@ class AuthApiTests(unittest.TestCase):
             mock.patch.object(runtime, "auth_service", AuthService(self.store, self.profiles)),
             mock.patch.object(router_chat, "conversation_service", conversations),
             mock.patch.object(router_conversations, "conversation_service", conversations),
+            mock.patch.object(router_auth, "conversation_service", conversations),
+            mock.patch.object(router_auth, "student_memory", memory),
             mock.patch.object(router_chat, "student_memory", memory),
             mock.patch.object(router_student, "student_memory", memory),
             mock.patch.object(
@@ -270,6 +272,69 @@ class AuthApiTests(unittest.TestCase):
         self.assertEqual(response.json()["audit"]["warning_level"], 2)
         response = client.post("/api/student/import", json={"raw_text": "ET3220 Điện tử số A", "warning_level": None})
         self.assertIsNone(response.json()["audit"]["warning_level"])
+
+    # --- Sửa thông tin nhập nhầm lúc đăng ký --------------------------------
+    def test_academic_info_update_rederives_curriculum_from_cohort(self):
+        client = self._client(K67)
+        response = client.post("/api/student/profile/academic",
+                               json={"class_name": "Điện tử 02 - K68", "program_code": "et1"})
+        self.assertEqual(response.status_code, 200, response.text)
+        info = self.profiles.get(K67)["info"]
+        self.assertEqual(info["class_name"], "Điện tử 02 - K68")
+        self.assertEqual(info["program_code"], "ET1")
+        self.assertEqual(info["curriculum_version"], "2023")
+        self.assertEqual(response.json()["audit"]["curriculum"]["curriculum_version"], "2023")
+
+    def test_academic_info_update_rejects_bad_input_without_saving(self):
+        client = self._client(K67)
+        before = self.profiles.get(K67)
+        for payload in ({"class_name": "Điện tử 02", "program_code": "ET1"},
+                        {"class_name": "Điện tử 02 - K67", "program_code": "ZZ9"},
+                        {"class_name": "Điện tử 02 - K67", "program_code": "ET1", "student_id": K68}):
+            with self.subTest(payload=payload):
+                self.assertEqual(client.post("/api/student/profile/academic", json=payload).status_code, 422)
+        self.assertEqual(self.profiles.get(K67), before)
+
+    def test_student_id_change_moves_account_profile_and_chats(self):
+        new_id = "20229998"
+        client = self._client(K67)
+        conversation_id = client.post("/api/chat", json={"message": "Điều kiện ET3300?"}).json()["conversation_id"]
+        response = client.post("/api/auth/student-id", json={"new_student_id": new_id, "password": PASSWORD})
+        self.assertEqual(response.status_code, 204, response.text)
+
+        # Phiên cũ bị thu hồi; MSSV cũ không đăng nhập được nữa.
+        self.assertEqual(client.get("/api/auth/me").status_code, 401)
+        old = TestClient(app).post("/api/auth/login", json={"student_id": K67, "password": PASSWORD})
+        self.assertEqual(old.status_code, 401)
+
+        renamed = self._client(new_id)
+        self.assertEqual(renamed.get("/api/auth/me").json()["student_id"], new_id)
+        self.assertIsNone(self.profiles.get(K67))
+        self.assertEqual(self.profiles.get(new_id)["info"]["student_id"], new_id)
+        self.assertEqual(renamed.get(f"/api/conversations/{conversation_id}").status_code, 200)
+
+    def test_student_id_change_is_refused_safely(self):
+        client = self._client(K67)
+        cases = [
+            ({"new_student_id": "20229998", "password": "sai-mat-khau-1"}, 400),
+            ({"new_student_id": K68, "password": PASSWORD}, 409),
+            ({"new_student_id": "2022999", "password": PASSWORD}, 422),
+            ({"new_student_id": K67, "password": PASSWORD}, 422),
+        ]
+        for payload, status in cases:
+            with self.subTest(payload=payload):
+                self.assertEqual(client.post("/api/auth/student-id", json=payload).status_code, status)
+        self.assertIsNotNone(self.store.get_user(K67))
+        self.assertEqual(client.get("/api/auth/me").status_code, 200)
+
+    def test_password_containing_new_student_id_must_be_changed_first(self):
+        new_id = "20229997"
+        self.store.set_password(K67, hash_password(f"mk{new_id}x"))
+        client = TestClient(app)
+        self.assertEqual(client.post("/api/auth/login", json={"student_id": K67, "password": f"mk{new_id}x"}).status_code, 200)
+        response = client.post("/api/auth/student-id", json={"new_student_id": new_id, "password": f"mk{new_id}x"})
+        self.assertEqual(response.status_code, 422)
+        self.assertIsNone(self.store.get_user(new_id))
 
     # --- Endpoint đã bỏ / quản trị / CSRF -----------------------------------
     def test_global_profile_switching_endpoints_are_gone(self):

@@ -28,6 +28,13 @@ class StudentMemoryRepository:
     def delete(self, student_id):
         self.collection.delete_one({"_id": str(student_id)})
 
+    def rename(self, old_student_id, new_student_id):
+        document = self.collection.find_one({"_id": str(old_student_id)})
+        if document is None:
+            return
+        self.collection.insert_one({**document, "_id": str(new_student_id)})
+        self.collection.delete_one({"_id": str(old_student_id)})
+
     def for_advising(self, student_id, curriculum, tracks):
         memory = self.get(student_id)
         if not memory.get("enabled") or any(
