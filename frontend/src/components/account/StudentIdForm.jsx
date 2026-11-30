@@ -50,10 +50,12 @@ export default function StudentIdForm({ studentId, language, onStudentIdChanged 
   };
 
   return (
-    <section className="settings-section">
-      <h3>MSSV</h3>
-      <div className="settings-account-card">
-        <strong className="settings-mono">{studentId || '—'}</strong>
+    <section className="settings-id-card" aria-label={t('Mã số sinh viên', 'Student ID')}>
+      <div className="settings-id-card__row">
+        <div className="settings-id-card__meta">
+          <span className="settings-id-card__label">{t('Mã số sinh viên', 'Student ID')}</span>
+          <strong className="settings-mono">{studentId || '—'}</strong>
+        </div>
         {!open && (
           <button type="button" className="settings-button" onClick={() => setOpen(true)}>
             {t('Đổi MSSV', 'Change ID')}
@@ -62,7 +64,7 @@ export default function StudentIdForm({ studentId, language, onStudentIdChanged 
       </div>
 
       {open && (
-        <form className="settings-subform" onSubmit={handleSubmit}>
+        <form className="settings-id-card__form" onSubmit={handleSubmit}>
           <p className="settings-hint">
             {t(
               'Chỉ dùng khi nhập nhầm MSSV lúc đăng ký. Hồ sơ, bảng điểm và lịch sử chat được chuyển sang MSSV mới; bạn sẽ được đăng xuất và đăng nhập lại bằng MSSV mới.',

@@ -134,39 +134,45 @@ export default function SettingsModal({
             aria-labelledby={`settings-tab-${activeTab}`}
           >
             {activeTab === 'general' && (
-              <>
-                <section className="settings-section">
-                  <h3>{t('Giao diện', 'Appearance')}</h3>
-                  <p className="settings-hint">{t('Lưu trên trình duyệt này.', 'Saved in this browser.')}</p>
-                  <Segmented
-                    label={t('Giao diện', 'Appearance')}
-                    value={theme}
-                    onChange={setTheme}
-                    options={[
-                      { value: 'light', label: t('Sáng', 'Light'), icon: <Sun size={15} aria-hidden="true" /> },
-                      { value: 'dark', label: t('Tối', 'Dark'), icon: <Moon size={15} aria-hidden="true" /> },
-                    ]}
-                  />
-                </section>
-                <section className="settings-section">
-                  <h3>{t('Ngôn ngữ', 'Language')}</h3>
-                  <p className="settings-hint">
-                    {t('Chỉ áp dụng cho giao diện; câu trả lời của trợ lý hiện bằng tiếng Việt.', 'Interface only; the assistant currently answers in Vietnamese.')}
-                  </p>
-                  <Segmented
-                    label={t('Ngôn ngữ', 'Language')}
-                    value={language}
-                    onChange={setLanguage}
-                    options={[
-                      { value: 'vi', label: 'Tiếng Việt' },
-                      { value: 'en', label: 'English' },
-                    ]}
-                  />
-                </section>
+              <div className="settings-general-stack">
+                <div className="settings-pref-card">
+                  <div className="settings-pref-row">
+                    <div className="settings-pref-row__info">
+                      <h3>{t('Giao diện', 'Appearance')}</h3>
+                      <p className="settings-hint">{t('Lưu trên trình duyệt này.', 'Saved in this browser.')}</p>
+                    </div>
+                    <Segmented
+                      label={t('Giao diện', 'Appearance')}
+                      value={theme}
+                      onChange={setTheme}
+                      options={[
+                        { value: 'light', label: t('Sáng', 'Light'), icon: <Sun size={15} aria-hidden="true" /> },
+                        { value: 'dark', label: t('Tối', 'Dark'), icon: <Moon size={15} aria-hidden="true" /> },
+                      ]}
+                    />
+                  </div>
+                  <div className="settings-pref-row">
+                    <div className="settings-pref-row__info">
+                      <h3>{t('Ngôn ngữ', 'Language')}</h3>
+                      <p className="settings-hint">
+                        {t('Chỉ áp dụng cho giao diện; câu trả lời của trợ lý hiện bằng tiếng Việt.', 'Interface only; the assistant currently answers in Vietnamese.')}
+                      </p>
+                    </div>
+                    <Segmented
+                      label={t('Ngôn ngữ', 'Language')}
+                      value={language}
+                      onChange={setLanguage}
+                      options={[
+                        { value: 'vi', label: 'Tiếng Việt' },
+                        { value: 'en', label: 'English' },
+                      ]}
+                    />
+                  </div>
+                </div>
                 <section className="settings-section">
                   <MascotPicker language={language} />
                 </section>
-              </>
+              </div>
             )}
 
             {activeTab === 'profile' && (

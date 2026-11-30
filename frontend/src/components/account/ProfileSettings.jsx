@@ -1,27 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Camera, Loader2, RotateCcw } from 'lucide-react';
-import { apiFetch, apiUrl } from '../../api';
+import { Loader2, Plus, RotateCcw, Upload } from 'lucide-react';
+import { apiFetch, apiUrl, readError } from '../../api';
 import Avatar from './Avatar';
 import AcademicInfoForm from './AcademicInfoForm';
 import StudentIdForm from './StudentIdForm';
 import { ACCEPTED_AVATAR_TYPES, resizeAvatar } from './imageResize';
-import { AVATAR_GRADIENTS, buildStudentSummary, getInitials } from './studentSummary';
-
-/** Chuỗi lỗi đọc được từ phản hồi FastAPI (detail dạng chuỗi hoặc danh sách lỗi Pydantic). */
-async function readErrorDetail(response, fallback) {
-  try {
-    const body = await response.json();
-    if (typeof body.detail === 'string') return body.detail;
-    if (Array.isArray(body.detail)) return body.detail.map((item) => item.msg).join('; ');
-  } catch {
-    // Phản hồi không phải JSON: dùng thông báo mặc định.
-  }
-  return fallback;
-}
+import { DEFAULT_AVATAR_GRADIENT, buildStudentSummary, getInitials } from './studentSummary';
 
 /**
- * Tab "Hồ sơ": ảnh và tên hiển thị; lớp, CTĐT và MSSV sửa được khi lỡ nhập
- * nhầm lúc đăng ký (mỗi phần lưu riêng vì đi qua API riêng).
+ * Tab "Hồ sơ": ảnh đại diện, tên hiển thị, lớp và CTĐT dùng chung một nút Lưu;
+ * phần đổi MSSV giữ riêng vì yêu cầu xác thực mật khẩu và đăng xuất toàn bộ phiên.
  */
 export default function ProfileSettings({
   studentProfile,
@@ -35,26 +23,38 @@ export default function ProfileSettings({
   const t = (vi, en) => (language === 'vi' ? vi : en);
   const summary = buildStudentSummary(studentProfile, auditData);
   const [name, setName] = useState(summary.name);
-  const [avatar, setAvatar] = useState(summary.avatar);
+  const [avatar, setAvatar] = useState({ ...summary.avatar, gradient: DEFAULT_AVATAR_GRADIENT });
+  const [academic, setAcademic] = useState({
+    className: summary.className,
+    programCode: summary.programCode,
+  });
   const [status, setStatus] = useState({ state: 'idle', message: '' });
   const fileInputRef = useRef(null);
 
   useEffect(() => {
     const fresh = buildStudentSummary(studentProfile, auditData);
     setName(fresh.name);
-    setAvatar(fresh.avatar);
+    setAvatar({ ...fresh.avatar, gradient: DEFAULT_AVATAR_GRADIENT });
+    setAcademic({ className: fresh.className, programCode: fresh.programCode });
     setStatus({ state: 'idle', message: '' });
     // Chỉ đặt lại form khi đổi sang hồ sơ khác hoặc hồ sơ vừa được lưu.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [studentProfile]);
 
-  const changes = {};
+  const personalChanges = {};
   const trimmedName = name.trim().replace(/\s+/g, ' ');
-  if (trimmedName !== summary.name) changes.student_name = trimmedName;
-  if (avatar.url !== summary.avatar.url) changes.avatar_url = avatar.url;
-  if (avatar.emoji !== summary.avatar.emoji) changes.avatar_emoji = avatar.emoji;
-  if (avatar.gradient !== summary.avatar.gradient) changes.avatar_gradient = avatar.gradient;
-  const isDirty = Object.keys(changes).length > 0;
+  if (trimmedName !== summary.name) personalChanges.student_name = trimmedName;
+  if (avatar.url !== summary.avatar.url) {
+    personalChanges.avatar_url = avatar.url;
+    personalChanges.avatar_gradient = DEFAULT_AVATAR_GRADIENT;
+  }
+  if (avatar.emoji !== summary.avatar.emoji) personalChanges.avatar_emoji = avatar.emoji;
+
+  const trimmedClassName = academic.className.trim().replace(/\s+/g, ' ');
+  const hasPersonalChanges = Object.keys(personalChanges).length > 0;
+  const hasAcademicChanges =
+    trimmedClassName !== summary.className || academic.programCode !== summary.programCode;
+  const isDirty = hasPersonalChanges || hasAcademicChanges;
   const isSaving = status.state === 'saving';
 
   const handleFile = async (event) => {
@@ -63,7 +63,7 @@ export default function ProfileSettings({
     if (!file) return;
     try {
       const url = await resizeAvatar(file);
-      setAvatar((current) => ({ ...current, url, emoji: '' }));
+      setAvatar((current) => ({ ...current, url, emoji: '', gradient: DEFAULT_AVATAR_GRADIENT }));
       setStatus({ state: 'idle', message: '' });
     } catch (error) {
       const message =
@@ -78,23 +78,58 @@ export default function ProfileSettings({
 
   const handleSave = async (event) => {
     event.preventDefault();
-    if (!trimmedName) {
-      setStatus({ state: 'error', message: t('Tên hiển thị không được để trống.', 'Display name cannot be empty.') });
+    if (!isDirty || isSaving) return;
+
+    if (hasPersonalChanges && !trimmedName) {
+      setStatus({
+        state: 'error',
+        message: t('Tên hiển thị không được để trống.', 'Display name cannot be empty.'),
+      });
       return;
     }
+
+    if (hasAcademicChanges && !/\bK\d{2}\b/i.test(trimmedClassName)) {
+      setStatus({
+        state: 'error',
+        message: t(
+          'Tên lớp cần có khóa, ví dụ: Điện tử 03 - K68.',
+          'Class must include the cohort, e.g. Điện tử 03 - K68.',
+        ),
+      });
+      return;
+    }
+
     setStatus({ state: 'saving', message: '' });
     try {
-      const response = await apiFetch(apiUrl('/api/student/profile/update'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(changes),
-      });
-      if (!response.ok) {
-        const message = await readErrorDetail(response, t('Không lưu được hồ sơ.', 'Could not save the profile.'));
-        setStatus({ state: 'error', message });
-        return;
+      if (hasPersonalChanges) {
+        const response = await apiFetch(apiUrl('/api/student/profile/update'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(personalChanges),
+        });
+        if (!response.ok) {
+          const message = await readError(response, t('Không lưu được hồ sơ.', 'Could not save the profile.'));
+          setStatus({ state: 'error', message });
+          return;
+        }
+        onProfileUpdated?.(await response.json());
       }
-      onProfileUpdated?.(await response.json());
+
+      if (hasAcademicChanges) {
+        const response = await apiFetch(apiUrl('/api/student/profile/academic'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ class_name: trimmedClassName, program_code: academic.programCode }),
+        });
+        if (!response.ok) {
+          const message = await readError(response, t('Không lưu được thông tin đào tạo.', 'Could not save academic info.'));
+          setStatus({ state: 'error', message });
+          return;
+        }
+        onProfileUpdated?.(await response.json());
+      }
+
+      setStatus({ state: 'idle', message: '' });
       onShowToast?.(t('Đã lưu hồ sơ', 'Profile saved'));
     } catch {
       setStatus({ state: 'error', message: t('Không kết nối được máy chủ.', 'Could not reach the server.') });
@@ -102,13 +137,23 @@ export default function ProfileSettings({
   };
 
   return (
-    <>
-      {/* Ảnh + tên hiển thị trên cùng một thẻ */}
-      <form className="settings-section" onSubmit={handleSave}>
-        <h3>{t('Thông tin cá nhân', 'Personal info')}</h3>
-        <div className="settings-profile-card">
-          <Avatar avatar={avatar} initial={getInitials(trimmedName)} size={72} />
-          <div className="settings-profile-card__body">
+    <div className="settings-profile-stack">
+      <form className="settings-profile-shell" onSubmit={handleSave}>
+        <div className="settings-profile-shell__section settings-profile-identity">
+          <div className="settings-avatar-picker">
+            <Avatar avatar={avatar} initial={getInitials(trimmedName)} size={68} />
+            <button
+              type="button"
+              className="settings-avatar-plus"
+              onClick={() => fileInputRef.current?.click()}
+              title={t('Tải ảnh lên', 'Upload photo')}
+              aria-label={t('Tải ảnh lên', 'Upload photo')}
+            >
+              <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
+            </button>
+          </div>
+
+          <div className="settings-profile-identity__body">
             <div className="settings-field">
               <label htmlFor="settings-display-name">{t('Tên hiển thị', 'Display name')}</label>
               <input
@@ -120,40 +165,20 @@ export default function ProfileSettings({
                 onChange={(event) => setName(event.target.value)}
               />
             </div>
-            <div className="settings-avatar-actions">
-              <button type="button" className="settings-button" onClick={() => fileInputRef.current?.click()}>
-                <Camera size={15} aria-hidden="true" />
-                {t('Tải ảnh lên', 'Upload photo')}
+            {(avatar.url || avatar.emoji) && (
+              <button
+                type="button"
+                className="settings-avatar-reset"
+                onClick={() =>
+                  setAvatar((current) => ({ ...current, url: '', emoji: '', gradient: DEFAULT_AVATAR_GRADIENT }))
+                }
+              >
+                <RotateCcw size={13} aria-hidden="true" />
+                <span>{t('Dùng chữ cái đầu', 'Use initial')}</span>
               </button>
-              {(avatar.url || avatar.emoji) && (
-                <button
-                  type="button"
-                  className="settings-button"
-                  onClick={() => setAvatar((current) => ({ ...current, url: '', emoji: '' }))}
-                >
-                  <RotateCcw size={15} aria-hidden="true" />
-                  {t('Dùng chữ cái đầu', 'Use initial')}
-                </button>
-              )}
-              {!avatar.url && (
-                <div className="settings-swatches" role="radiogroup" aria-label={t('Màu nền', 'Background colour')}>
-                  {AVATAR_GRADIENTS.map((option) => (
-                    <button
-                      key={option.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={avatar.gradient === option.value}
-                      aria-label={t(option.vi, option.en)}
-                      title={t(option.vi, option.en)}
-                      className="settings-swatch"
-                      style={{ background: option.value }}
-                      onClick={() => setAvatar((current) => ({ ...current, gradient: option.value }))}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
+            )}
           </div>
+
           <input
             ref={fileInputRef}
             type="file"
@@ -162,28 +187,38 @@ export default function ProfileSettings({
             onChange={handleFile}
           />
         </div>
-        <div className="settings-actions">
-          {status.message && (
-            <span className={`settings-status${status.state === 'error' ? ' is-error' : ''}`} role="status">
-              {status.message}
-            </span>
-          )}
-          <button type="submit" className="settings-button settings-button--primary" disabled={!isDirty || isSaving}>
-            {isSaving && <Loader2 size={15} className="spin" aria-hidden="true" />}
-            {isSaving ? t('Đang lưu…', 'Saving…') : t('Lưu', 'Save')}
+
+        <AcademicInfoForm
+          summary={summary}
+          value={academic}
+          onChange={setAcademic}
+          language={language}
+        />
+
+        <div className="settings-profile-shell__footer">
+          <button type="button" className="settings-button" onClick={onImportTranscript}>
+            <Upload size={15} aria-hidden="true" />
+            {t('Nhập lại bảng điểm', 'Re-import transcript')}
           </button>
+          <div className="settings-profile-shell__actions">
+            {status.message && (
+              <span className={`settings-status${status.state === 'error' ? ' is-error' : ''}`} role="status">
+                {status.message}
+              </span>
+            )}
+            <button
+              type="submit"
+              className="settings-button settings-button--primary settings-profile-save"
+              disabled={!isDirty || isSaving}
+            >
+              {isSaving && <Loader2 size={15} className="spin" aria-hidden="true" />}
+              {isSaving ? t('Đang lưu…', 'Saving…') : t('Lưu', 'Save')}
+            </button>
+          </div>
         </div>
       </form>
 
-      <AcademicInfoForm
-        summary={summary}
-        language={language}
-        onProfileUpdated={onProfileUpdated}
-        onImportTranscript={onImportTranscript}
-        onShowToast={onShowToast}
-      />
-
       <StudentIdForm studentId={summary.studentId} language={language} onStudentIdChanged={onStudentIdChanged} />
-    </>
+    </div>
   );
 }

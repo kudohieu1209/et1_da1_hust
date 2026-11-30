@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, Loader2, UploadCloud, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ChevronDown, Info, Loader2, UploadCloud, X } from 'lucide-react';
 import { apiFetch, apiUrl, readError } from '../api';
 import { TranscriptEmptyState } from './StudentState';
+import './TranscriptImportModal.css';
 
 const SAMPLE_TRANSCRIPT = `MI1111  Giải tích I                 4   A
 MI1121  Giải tích II                3   B+
@@ -16,19 +17,6 @@ ET3220  Điện tử số                  3   B+
 ET3230  Điện tử tương tự I          3   B
 ET3300  Kỹ thuật vi xử lý           3   B+
 ET3260  Kỹ thuật phần mềm ứng dụng 2   A`;
-
-const fieldStyle = {
-  width: '100%',
-  padding: '10px 13px',
-  borderRadius: '12px',
-  border: '1px solid var(--border-subtle)',
-  background: 'var(--bg-card)',
-  color: 'var(--text-primary)',
-  fontSize: '0.82rem',
-  fontFamily: 'monospace',
-  lineHeight: 1.45,
-  resize: 'vertical',
-};
 
 /** Nhập bảng điểm copy từ CTT cho tài khoản đang đăng nhập (thay toàn bộ bảng điểm cũ). */
 export default function TranscriptImportModal({ isOpen, onClose, onImported, hasTranscript, auditData, language = 'vi' }) {
@@ -55,7 +43,27 @@ export default function TranscriptImportModal({ isOpen, onClose, onImported, has
     wasOpen.current = isOpen;
   }, [isOpen, auditData]);
 
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape' && !importing) {
+        onClose?.();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, importing, onClose]);
+
   if (!isOpen) return null;
+
+  const lineCount = text.split(/\r?\n/).filter((line) => line.trim()).length;
+  const nonCreditItems = auditData?.non_credit_requirements || [];
+
+  const handleTextChange = (nextText) => {
+    setText(nextText);
+    setUnresolved([]);
+    setCreditOverrides({});
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -99,182 +107,207 @@ export default function TranscriptImportModal({ isOpen, onClose, onImported, has
   };
 
   return (
-    <div
-      className="apple-modal-backdrop"
-      onClick={onClose}
-      style={{ position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '20px' }}
-    >
+    <div className="apple-modal-backdrop tim-backdrop" onClick={() => { if (!importing) onClose?.(); }}>
       <div
-        className="apple-modal-window"
+        className="apple-modal-window tim-window"
         role="dialog"
         aria-modal="true"
         aria-labelledby="transcript-import-title"
         onClick={(e) => e.stopPropagation()}
-        style={{
-          background: 'var(--bg-surface)',
-          backdropFilter: 'blur(28px) saturate(180%)',
-          WebkitBackdropFilter: 'blur(28px) saturate(180%)',
-          border: '1px solid var(--border-subtle)',
-          borderRadius: '22px',
-          width: '100%',
-          maxWidth: '640px',
-          maxHeight: '90vh',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-        }}
       >
-        <div style={{
-          padding: '18px 24px',
-          borderBottom: '1px solid var(--border-subtle)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          background: 'transparent',
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <div style={{
-              width: '36px', height: '36px', borderRadius: '10px', background: 'var(--brand-gradient)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff',
-            }}>
-              <UploadCloud size={20} />
+        <header className="tim-header">
+          <div className="tim-header__lead">
+            <div className="tim-header__icon" aria-hidden="true">
+              <UploadCloud size={18} />
             </div>
             <div>
-              <h2 id="transcript-import-title" style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
+              <h2 id="transcript-import-title" className="tim-header__title">
                 {t('Nhập bảng điểm từ CTT', 'Import CTT transcript')}
               </h2>
-              <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '2px 0 0' }}>
+              <p className="tim-header__sub">
                 {t('Hệ thống tính lại tiến độ, CPA và gợi ý môn theo bảng điểm này', 'Progress, CPA and suggestions are recalculated')}
               </p>
             </div>
           </div>
           <button
             type="button"
+            className="tim-close"
             onClick={onClose}
+            disabled={importing}
             aria-label={t('Đóng', 'Close')}
-            style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '6px', borderRadius: '6px', display: 'flex' }}
           >
-            <X size={20} />
+            <X size={18} />
           </button>
-        </div>
+        </header>
 
-        <form onSubmit={handleSubmit} style={{ padding: '20px 24px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          {!hasTranscript && !text.trim() && <TranscriptEmptyState compact language={language} />}
-          <div style={{
-            background: 'linear-gradient(135deg, var(--brand-soft), var(--gold-soft))',
-            border: '1px solid var(--gold-border)',
-            borderRadius: '14px',
-            padding: '12px 14px',
-            fontSize: '0.8rem',
-            color: 'var(--text-primary)',
-            lineHeight: 1.45,
-          }}>
-            <strong>{t('Cách làm:', 'How to:')}</strong>{' '}
-            {t(
-              'Đăng nhập ctt.hust.edu.vn → Bảng điểm cá nhân, quét chọn các dòng có mã học phần và điểm chữ (ví dụ "ET2040 … B+"), copy rồi dán vào ô dưới.',
-              'Open ctt.hust.edu.vn → personal transcript, copy the rows with course codes and letter grades, and paste them below.',
+        <form className="tim-form" onSubmit={handleSubmit}>
+          <div className="tim-body">
+            {!hasTranscript && !text.trim() && <TranscriptEmptyState compact language={language} />}
+
+            <section className="tim-card">
+              <div className="tim-card__head">
+                <div className="tim-card__title-group">
+                  <label htmlFor="transcript-text" className="tim-card__title">
+                    {t('Nội dung bảng điểm', 'Transcript text')}
+                  </label>
+                  {lineCount > 0 && (
+                    <span className="tim-line-pill">{t(`${lineCount} dòng`, `${lineCount} lines`)}</span>
+                  )}
+                </div>
+                <div className="tim-card__tools">
+                  {text.trim() && (
+                    <button
+                      type="button"
+                      className="tim-link-btn tim-link-btn--muted"
+                      onClick={() => handleTextChange('')}
+                    >
+                      {t('Xóa', 'Clear')}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="tim-link-btn"
+                    onClick={() => handleTextChange(SAMPLE_TRANSCRIPT)}
+                  >
+                    {t('Điền bảng điểm mẫu', 'Use sample')}
+                  </button>
+                </div>
+              </div>
+
+              <div className="tim-card__body">
+                <p className="tim-guide">
+                  {language === 'vi' ? (
+                    <>
+                      Vào <strong>ctt.hust.edu.vn</strong> → Bảng điểm cá nhân, quét chọn các dòng có mã học phần và điểm chữ (ví dụ <code>ET2040 … B+</code>) rồi dán vào bên dưới.
+                    </>
+                  ) : (
+                    <>
+                      Open <strong>ctt.hust.edu.vn</strong> → personal transcript, copy rows with course codes and letter grades (e.g. <code>ET2040 … B+</code>) and paste them below.
+                    </>
+                  )}
+                </p>
+                <textarea
+                  id="transcript-text"
+                  className="tim-textarea"
+                  rows={5}
+                  value={text}
+                  onChange={(e) => handleTextChange(e.target.value)}
+                  placeholder={t('Dán các dòng bảng điểm từ CTT vào đây… (ví dụ: ET2040 Cấu kiện điện tử 3 B+)', 'Paste transcript rows here…')}
+                />
+              </div>
+            </section>
+
+            {unresolved.length > 0 && (
+              <section className="tim-card tim-unresolved">
+                <div className="tim-card__head">
+                  <h3 className="tim-card__title">
+                    {t('Xác nhận học phần ngoài danh mục', 'Confirm courses outside the curriculum')}
+                  </h3>
+                </div>
+                <div className="tim-card__body">
+                  <p className="tim-unresolved__hint">
+                    {t(
+                      'Đối chiếu mã môn, điểm chữ và nhập số tín chỉ từ CTT. Bảng điểm cũ chưa bị thay đổi.',
+                      'Check codes, grades and credits against CTT. Your previous transcript has not changed.',
+                    )}
+                  </p>
+                  <div className="tim-unresolved__list">
+                    {[...new Set(unresolved.map((item) => item.code))].map((code) => (
+                      <label key={code} className="tim-unresolved__row">
+                        <span className="tim-unresolved__code">
+                          {code} · {unresolved.filter((item) => item.code === code).map((item) => item.letter_grade).join(', ')}
+                        </span>
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.5"
+                          required
+                          aria-label={`${code} ${t('số tín chỉ', 'credits')}`}
+                          value={creditOverrides[code] ?? ''}
+                          className="tim-input tim-unresolved__input"
+                          onChange={(e) => setCreditOverrides((previous) => ({ ...previous, [code]: e.target.value }))}
+                        />
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              </section>
             )}
-            {hasTranscript && (
-              <div style={{ marginTop: '6px', color: 'var(--warning)' }}>
-                {t('Bảng điểm mới sẽ thay thế toàn bộ bảng điểm hiện tại.', 'The new transcript replaces the current one.')}
+
+            <section className="tim-card">
+              <div className="tim-card__head">
+                <h3 className="tim-card__title">{t('Thông tin bổ sung từ CTT', 'Additional CTT status')}</h3>
+                <span className="tim-card__subtitle">{t('Theo hồ sơ CTT hiện tại', 'Per your current CTT record')}</span>
+              </div>
+              <div className="tim-meta-grid">
+                <div className="tim-field">
+                  <label htmlFor="tim-warning-level">{t('Mức cảnh báo học tập', 'Academic warning level')}</label>
+                  <div className="tim-select-wrap">
+                    <select
+                      id="tim-warning-level"
+                      className="tim-select"
+                      value={warningLevel}
+                      onChange={(e) => setWarningLevel(e.target.value)}
+                    >
+                      <option value="">{t('Chưa có thông tin', 'Unknown')}</option>
+                      {[0, 1, 2, 3].map((level) => (
+                        <option key={level} value={level}>{t('Mức', 'Level')} {level}</option>
+                      ))}
+                    </select>
+                    <ChevronDown size={15} className="tim-select-chevron" aria-hidden="true" />
+                  </div>
+                </div>
+
+                {nonCreditItems.map((item) => (
+                  <div key={item.requirement_id} className="tim-field">
+                    <label htmlFor={`tim-req-${item.requirement_id}`}>{item.name}</label>
+                    <div className="tim-select-wrap">
+                      <select
+                        id={`tim-req-${item.requirement_id}`}
+                        className="tim-select"
+                        value={requirementStatuses[item.requirement_id] || 'unverified'}
+                        onChange={(e) => setRequirementStatuses((previous) => ({ ...previous, [item.requirement_id]: e.target.value }))}
+                      >
+                        <option value="unverified">{t('Chưa xác minh', 'Unverified')}</option>
+                        <option value="completed">{t('Đã hoàn thành', 'Completed')}</option>
+                        <option value="incomplete">{t('Chưa hoàn thành', 'Incomplete')}</option>
+                      </select>
+                      <ChevronDown size={15} className="tim-select-chevron" aria-hidden="true" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {message && (
+              <div
+                role={message.type === 'error' ? 'alert' : 'status'}
+                className={`tim-message ${message.type === 'success' ? 'is-success' : 'is-error'}`}
+              >
+                {message.type === 'success' ? <CheckCircle2 size={16} aria-hidden="true" /> : <AlertCircle size={16} aria-hidden="true" />}
+                <span>{message.text}</span>
               </div>
             )}
           </div>
 
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-              <label htmlFor="transcript-text" style={{ fontSize: '0.78rem', color: 'var(--text-primary)', fontWeight: 600 }}>
-                {t('Nội dung bảng điểm', 'Transcript text')}
-              </label>
-              <button
-                type="button"
-                onClick={() => { setText(SAMPLE_TRANSCRIPT); setUnresolved([]); setCreditOverrides({}); }}
-                style={{ background: 'transparent', border: 'none', color: 'var(--brand-accent)', fontSize: '0.76rem', cursor: 'pointer', textDecoration: 'underline' }}
-              >
-                {t('Điền bảng điểm mẫu', 'Use sample')}
+          <footer className="tim-footer">
+            {hasTranscript ? (
+              <span className="tim-footer__note">
+                <Info size={14} aria-hidden="true" />
+                <span>{t('Sẽ thay thế bảng điểm hiện tại', 'Replaces current transcript')}</span>
+              </span>
+            ) : <span />}
+
+            <div className="tim-footer__actions">
+              <button type="button" className="tim-btn" onClick={onClose} disabled={importing}>
+                {t('Hủy', 'Cancel')}
+              </button>
+              <button type="submit" className="tim-btn tim-btn--primary" disabled={importing}>
+                {importing ? <Loader2 size={15} className="spin" aria-hidden="true" /> : <UploadCloud size={15} aria-hidden="true" />}
+                <span>{importing ? t('Đang phân tích…', 'Analyzing…') : t('Phân tích & lưu', 'Analyze & save')}</span>
               </button>
             </div>
-            <textarea
-              id="transcript-text"
-              rows={10}
-              value={text}
-              onChange={(e) => { setText(e.target.value); setUnresolved([]); setCreditOverrides({}); }}
-              placeholder={t('Dán các dòng bảng điểm từ CTT vào đây… (ví dụ: ET2040 Cấu kiện điện tử 3 B+)', 'Paste transcript rows here…')}
-              style={fieldStyle}
-            />
-          </div>
-
-          {unresolved.length > 0 && (
-            <fieldset style={{ border: '1px solid var(--border-subtle)', borderRadius: '8px', padding: '12px' }}>
-              <legend>{t('Xác nhận học phần ngoài danh mục', 'Confirm courses outside the curriculum')}</legend>
-              <p style={{ fontSize: '0.8rem' }}>{t('Đối chiếu mã môn, điểm chữ và nhập số tín chỉ từ CTT. Bảng điểm cũ chưa bị thay đổi.', 'Check codes, grades and credits against CTT. Your previous transcript has not changed.')}</p>
-              {[...new Set(unresolved.map((item) => item.code))].map((code) => (
-                <label key={code} style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '8px' }}>
-                  <span style={{ flex: 1, fontSize: '0.8rem' }}>{code} · {unresolved.filter((item) => item.code === code).map((item) => item.letter_grade).join(', ')}</span>
-                  <input type="number" min="0" step="0.5" required aria-label={`${code} ${t('số tín chỉ', 'credits')}`}
-                    value={creditOverrides[code] ?? ''} style={{ ...fieldStyle, width: '100px' }}
-                    onChange={(e) => setCreditOverrides((previous) => ({ ...previous, [code]: e.target.value }))} />
-                </label>
-              ))}
-            </fieldset>
-          )}
-
-          <label style={{ fontSize: '0.8rem' }}>
-            {t('Mức cảnh báo học tập hiện tại trên CTT', 'Current academic warning level on CTT')}
-            <select value={warningLevel} onChange={(e) => setWarningLevel(e.target.value)} style={{ ...fieldStyle, marginTop: '6px' }}>
-              <option value="">{t('Chưa có thông tin', 'Unknown')}</option>
-              {[0, 1, 2, 3].map((level) => <option key={level} value={level}>{t('Mức', 'Level')} {level}</option>)}
-            </select>
-          </label>
-          {(auditData?.non_credit_requirements || []).map((item) => (
-            <label key={item.requirement_id} style={{ fontSize: '0.8rem' }}>
-              {item.name} · {t('theo hồ sơ CTT của bạn', 'according to your CTT record')}
-              <select value={requirementStatuses[item.requirement_id] || 'unverified'}
-                onChange={(e) => setRequirementStatuses((previous) => ({ ...previous, [item.requirement_id]: e.target.value }))}
-                style={{ ...fieldStyle, marginTop: '6px' }}>
-                <option value="unverified">{t('Chưa xác minh', 'Unverified')}</option>
-                <option value="completed">{t('Đã hoàn thành', 'Completed')}</option>
-                <option value="incomplete">{t('Chưa hoàn thành', 'Incomplete')}</option>
-              </select>
-            </label>
-          ))}
-
-          {message && (
-            <div
-              role={message.type === 'error' ? 'alert' : 'status'}
-              style={{
-                display: 'flex', alignItems: 'center', gap: '6px',
-                padding: '8px 12px', borderRadius: '6px', fontSize: '0.8rem',
-                background: message.type === 'success' ? 'var(--success-bg)' : 'var(--danger-bg)',
-                color: message.type === 'success' ? 'var(--success)' : 'var(--danger)',
-              }}
-            >
-              {message.type === 'success' && <CheckCircle2 size={15} />}
-              <span>{message.text}</span>
-            </div>
-          )}
-
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
-            <button
-              type="button"
-              onClick={onClose}
-              style={{ padding: '9px 16px', borderRadius: '12px', border: '1px solid var(--border-subtle)', background: 'var(--bg-card)', color: 'var(--text-primary)', fontSize: '0.84rem', fontWeight: 500, cursor: 'pointer' }}
-            >
-              {t('Hủy', 'Cancel')}
-            </button>
-            <button
-              type="submit"
-              disabled={importing}
-              style={{
-                display: 'flex', alignItems: 'center', gap: '6px', padding: '9px 18px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.18)',
-                background: 'var(--brand-gradient)', color: '#fff', fontSize: '0.84rem', fontWeight: 600, cursor: 'pointer',
-                boxShadow: '0 4px 14px rgba(200, 16, 46, 0.28)',
-              }}
-            >
-              {importing ? <Loader2 size={16} className="spin" /> : <UploadCloud size={16} />}
-              <span>{importing ? t('Đang phân tích…', 'Analyzing…') : t('Phân tích & lưu', 'Analyze & save')}</span>
-            </button>
-          </div>
+          </footer>
         </form>
       </div>
     </div>

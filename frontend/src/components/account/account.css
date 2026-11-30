@@ -179,7 +179,6 @@
 .account-menu__item:focus-visible,
 .settings-tab:focus-visible,
 .settings-segment button:focus-visible,
-.settings-swatch:focus-visible,
 .settings-button:focus-visible,
 .settings-close:focus-visible {
   outline: 2px solid var(--brand-accent);
@@ -343,8 +342,8 @@
   flex-direction: column;
   width: 100%;
   max-width: 760px;
-  /* Chiều cao cố định: đổi tab không làm hộp thoại co giãn. */
-  height: min(680px, 90vh);
+  /* Chiều cao cố định vừa vặn các tab: đổi tab không làm hộp thoại co giãn. */
+  height: min(528px, 88vh);
   overflow: hidden;
   border: 1px solid var(--border-subtle);
   border-radius: 22px;
@@ -504,31 +503,153 @@
   color: var(--brand-accent);
 }
 
-/* Tab Hồ sơ */
-.settings-profile-card {
+/* Tab Chung: nhóm Giao diện và Ngôn ngữ trong một thẻ hai hàng gọn */
+.settings-general-stack {
   display: flex;
-  align-items: flex-start;
+  flex-direction: column;
   gap: 18px;
-  padding: 14px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 14px;
-  background: var(--bg-card);
 }
 
-.settings-profile-card__body {
+.settings-pref-card {
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  background: var(--bg-card);
+  overflow: hidden;
+}
+
+.settings-pref-row {
   display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+}
+
+.settings-pref-row + .settings-pref-row {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.settings-pref-row__info {
   min-width: 0;
 }
 
-.settings-profile-card .settings-avatar-actions {
-  align-items: center;
+.settings-pref-row__info h3 {
+  margin: 0 0 2px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-primary);
 }
 
-.settings-profile-card .settings-swatches {
-  margin-top: 0;
+.settings-pref-row__info .settings-hint {
+  margin: 0;
+}
+
+.settings-pref-row .settings-segment {
+  flex-shrink: 0;
+}
+
+.settings-pref-row .settings-segment button {
+  white-space: nowrap;
+}
+
+/* Tab Hồ sơ: hai thẻ thống nhất (Hồ sơ hợp nhất + Định danh MSSV) */
+.settings-profile-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.settings-profile-shell,
+.settings-id-card {
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  background: var(--bg-card);
+  overflow: hidden;
+}
+
+.settings-profile-shell__section {
+  padding: 18px 20px;
+}
+
+.settings-profile-shell__section + .settings-profile-shell__section {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.settings-profile-identity {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.settings-avatar-picker {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  flex-shrink: 0;
+}
+
+.settings-avatar-plus {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1.5px solid var(--border-subtle);
+  border-radius: 50%;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.settings-avatar-plus:hover {
+  border-color: var(--border-hust);
+  color: var(--brand-accent);
+  background: var(--bg-card-hover);
+}
+
+.settings-avatar-plus:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+}
+
+.settings-avatar-reset {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 0;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.settings-avatar-reset:hover {
+  color: var(--brand-accent);
+}
+
+.settings-profile-identity__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.settings-card-heading {
+  margin: 0 0 12px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-primary);
 }
 
 .settings-grid-2 {
@@ -537,23 +658,72 @@
   gap: 12px;
 }
 
+.settings-grid-academic {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  gap: 12px;
+}
+
 .settings-grid-note {
-  display: block;
-  margin-top: 8px;
+  margin: 10px 0 0;
 }
 
-.settings-actions--split {
+.settings-inline-strong {
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.settings-profile-shell__footer {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--sidebar-hover) 55%, transparent);
 }
 
-.settings-actions__end {
+.settings-profile-shell__actions {
   display: flex;
   align-items: center;
   gap: 10px;
+  margin-left: auto;
 }
 
-.settings-subform {
-  margin-top: 12px;
+.settings-profile-save {
+  min-width: 78px;
+  justify-content: center;
+}
+
+.settings-id-card__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+}
+
+.settings-id-card__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.settings-id-card__label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.settings-id-card__form {
+  padding: 14px 20px 16px;
+  border-top: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--sidebar-hover) 35%, transparent);
+}
+
+.settings-id-card__form .settings-actions {
+  margin-top: 14px;
 }
 
 .settings-mono {
@@ -564,50 +734,31 @@
 }
 
 @media (max-width: 560px) {
-  .settings-profile-card {
+  .settings-profile-shell__section,
+  .settings-profile-shell__footer,
+  .settings-id-card__row,
+  .settings-id-card__form {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .settings-profile-identity {
     flex-direction: column;
     align-items: center;
   }
 
-  .settings-profile-card__body {
+  .settings-profile-identity__body {
     width: 100%;
   }
 
-  .settings-grid-2 {
+  .settings-grid-2,
+  .settings-grid-academic {
     grid-template-columns: 1fr;
   }
-}
 
-.settings-avatar-row {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.settings-avatar-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.settings-swatches {
-  display: flex;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-.settings-swatch {
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border: 2px solid transparent;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1px var(--border-subtle);
-  cursor: pointer;
-}
-
-.settings-swatch[aria-checked='true'] {
-  border-color: var(--text-primary);
+  .settings-profile-shell__footer {
+    flex-wrap: wrap;
+  }
 }
 
 .settings-fields {
@@ -716,19 +867,44 @@
 }
 
 .settings-input {
-  padding: 10px 12px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 12px;
   border: 1px solid var(--border-subtle);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--bg-card);
   color: var(--text-primary);
   font: inherit;
   font-size: 0.88rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .settings-input:focus {
   outline: none;
   border-color: var(--border-focus, var(--brand-accent));
   box-shadow: 0 0 0 3.5px var(--hust-red-glow);
+}
+
+.settings-select-wrap {
+  position: relative;
+}
+
+.settings-select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 34px;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+
+.settings-select-chevron {
+  position: absolute;
+  right: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--text-muted);
 }
 
 .settings-readonly {
@@ -832,8 +1008,20 @@
 }
 
 @media (max-width: 560px) {
+  .settings-window {
+    height: auto;
+    max-height: 90vh;
+  }
+
   .settings-body {
     grid-template-columns: 1fr;
+  }
+
+  .settings-pref-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
   }
 
   .settings-fields--password {
