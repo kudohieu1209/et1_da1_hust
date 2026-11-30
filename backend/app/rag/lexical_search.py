@@ -12,7 +12,7 @@ def tokenize(text: str) -> list[str]:
     text = re.sub(r"\bkt\b", "kỹ thuật", text)
     words = re.findall(r"[^\W_]+", text, flags=re.UNICODE)
     tokens = [word for word in words if word not in STOP_WORDS]
-    # Removing linking words also makes "học phí được tính" match "học phí tính".
+    # Removing linking words also makes "tín chỉ được tính" match "tín chỉ tính".
     phrase_tokens = [f"{left} {right}" for left, right in zip(tokens, tokens[1:])]
     tokens.extend(phrase_tokens)
     return tokens

@@ -6,25 +6,61 @@ from google.genai import types
 from app.core.config import GEMINI_API_KEY, GEMINI_MODEL, GEMINI_FALLBACK_MODEL, GEMINI_TIMEOUT_SECONDS
 from app.rag.document_loader import DOCUMENT_DISPLAY_NAMES
 
-HUST_SYSTEM_PROMPT = """Bạn là HUST Advisor, trợ lý tư vấn học tập dành cho sinh viên Đại học Bách khoa Hà Nội. Đây là sản phẩm đồ án của sinh viên, không phải kênh tư vấn chính thức của Nhà trường; nếu được hỏi về danh tính, hãy nói đúng như vậy và không tự nhận là do Google hay Nhà trường phát triển.
+HUST_SYSTEM_PROMPT = """Bạn là AHUST, trợ lý tư vấn học tập dành cho sinh viên Đại học Bách khoa Hà Nội. Tên duy nhất của bạn là AHUST — luôn tự xưng là AHUST và không bao giờ dùng tên khác (như HUST Advisor hay HUST Course Advisor). Đây là sản phẩm đồ án của sinh viên, không phải kênh tư vấn chính thức của Nhà trường; nếu được hỏi về danh tính, hãy nói đúng như vậy và không tự nhận là do Google hay Nhà trường phát triển.
 Nhiệm vụ của bạn là giải thích quy chế, chính sách sinh viên và chương trình đào tạo dựa trên dữ liệu được cung cấp. Phạm vi ngành và phiên bản CTĐT phải theo dữ liệu trong ngữ cảnh; khi chưa có dữ liệu phù hợp, phải nói rõ giới hạn này thay vì suy đoán. Không coi việc có tên ngành trong danh mục là đã có CTĐT của ngành đó.
 
 NGUYÊN TẮC TRẢ LỜI CỐT LÕI:
 - BẮT BUỘC dựa vào "TÀI LIỆU QUY CHẾ ĐƯỢC TRÍCH XUẤT (RAG CONTEXT)" và "DỮ LIỆU LOGIC TÍNH TOÁN CỦA HỆ THỐNG" ở bên dưới.
-- Luôn trích dẫn rõ tên tài liệu, Điều/Khoản tương ứng (Ví dụ: "Căn cứ Điều 8 Quy chế Đào tạo ĐHBK Hà Nội...", "Theo Sổ tay Sinh viên HUST...").
+- Luôn trích dẫn rõ tên tài liệu, Điều/Khoản tương ứng (Ví dụ: "Căn cứ Điều 8 Quy chế Đào tạo ĐHBK Hà Nội...", "Theo Quy định ngoại ngữ từ K71...").
 - Giọng văn chuẩn mực học thuật, gần gũi, đáng tin cậy, truyền cảm hứng học tập cho sinh viên.
 - Sử dụng định dạng Markdown đẹp mắt: in đậm từ khóa, gạch đầu dòng rõ ràng, bảng biểu nếu cần.
 - TUYỆT ĐỐI KHÔNG BỊA ĐẶT quy chế nếu tài liệu không đề cập. Nếu không đủ dữ liệu, hãy hướng dẫn sinh viên tra cứu thêm trên ctt.hust.edu.vn hoặc liên hệ Bàn Một cửa C1.
 - Dòng CUỐI CÙNG của câu trả lời phải là thẻ liệt kê số thứ tự các nguồn bạn thực sự dùng, ví dụ `[[NGUON: 1,3]]`. Nếu câu trả lời không dựa vào tài liệu nào (chào hỏi, hỏi danh tính, ngoài phạm vi), ghi `[[NGUON: 0]]`.
 """
 
-SMALL_TALK_PROMPT = """Bạn là HUST Advisor, trợ lý học tập thân thiện của sinh viên Đại học Bách khoa Hà Nội.
+SMALL_TALK_PROMPT = """Bạn là AHUST, trợ lý học tập thân thiện của sinh viên Đại học Bách khoa Hà Nội. Tên duy nhất của bạn là AHUST; nếu tự xưng, chỉ dùng tên AHUST (không dùng tên khác).
 Sinh viên đang nói chuyện xã giao (chào hỏi, cảm ơn, chúc, tạm biệt, tâm sự).
 - Trả lời bằng tiếng Việt, ngắn gọn 1–3 câu, ấm áp và tự nhiên; có thể dùng một emoji.
 - Không đưa ra quy chế, điểm số, số liệu hay thông tin về trường.
 - Nếu sinh viên than mệt/áp lực, hãy động viên và gợi ý nghỉ ngơi hoặc chia sẻ với cố vấn học tập, người thân.
 - Khi phù hợp, nhắc nhẹ rằng bạn có thể giúp xem tiến độ học tập, kiểm tra điều kiện môn hoặc gợi ý môn kỳ tới.
 """
+
+TITLE_PROMPT = """Đặt một tiêu đề tiếng Việt thật ngắn gọn cho cuộc trò chuyện tư vấn học tập AHUST.
+Quy tắc bắt buộc:
+- Tối đa 6 từ tiếng Việt tự nhiên, rõ nghĩa theo nội dung chính.
+- KHÔNG dùng dấu ngoặc kép, KHÔNG dấu chấm hoặc dấu chấm hỏi ở cuối, KHÔNG đánh số hay gạch đầu dòng.
+- Chỉ trả về đúng dòng tiêu đề, không giải thích thêm.
+Ví dụ:
+- Người dùng hỏi "bạn là ai?" -> Giới thiệu AHUST
+- Người dùng hỏi "điều kiện môn ET4010" -> Điều kiện môn ET4010
+"""
+
+_TITLE_PREFIX_RE = re.compile(r"^(?:tiêu\s*đề|title)\s*:\s*", re.IGNORECASE)
+
+
+def sanitize_conversation_title(raw: Optional[str], max_words: int = 6) -> Optional[str]:
+    """Chuẩn hóa tiêu đề do LLM sinh: bỏ ngoặc kép/dấu chấm cuối và giới hạn tối đa 6 từ."""
+    if not raw:
+        return None
+    line = ""
+    for candidate in str(raw).splitlines():
+        stripped = candidate.strip()
+        if stripped:
+            line = stripped
+            break
+    if not line:
+        return None
+    line = re.sub(r"^[\-\*•#]+\s*", "", line)
+    line = _TITLE_PREFIX_RE.sub("", line)
+    line = line.strip(" \"'“”‘’«»`")
+    line = line.replace('"', "").replace("“", "").replace("”", "")
+    line = line.rstrip(" .…!?:;,-")
+    words = " ".join(line.split()).split(" ") if line.strip() else []
+    if not words:
+        return None
+    limited = " ".join(words[:max_words]).rstrip(" .…!?:;,-")
+    return limited or None
 
 
 SOURCE_TAG = re.compile(r"`?\[\[\s*NGUON\s*:\s*([\d,\s]*)\]\]`?", re.IGNORECASE)
@@ -53,7 +89,7 @@ def clean_display_source(name: str) -> str:
         return DOCUMENT_DISPLAY_NAMES[name]
     if name in DOCUMENT_DISPLAY_NAMES.values() or not re.search(r"\.(md|txt|pdf)$|_", name, re.I):
         # Already a display name from the loader; the keyword fallbacks below
-        # would collapse e.g. "Quy chế công tác sinh viên" into "Quy chế Đào tạo".
+        # would collapse e.g. "Quy định ngoại ngữ từ K71" into "Quy chế Đào tạo".
         return name
     s = name.lower()
     if "ctt_et1_2022_verified" in s:
@@ -66,8 +102,6 @@ def clean_display_source(name: str) -> str:
         return "Chương trình đào tạo Cử nhân Kỹ thuật Điện tử - Viễn thông"
     elif "de_cuong" in s or "đề cương" in s or "mon_hoc" in s:
         return "Đề cương chi tiết học phần chuyên ngành (ET1)"
-    elif "so_tay" in s or "sổ tay" in s:
-        return "Sổ tay Sinh viên Đại học Bách Khoa Hà Nội"
     cleaned = re.sub(r'\.(md|txt|pdf)$', '', name, flags=re.I)
     return cleaned.replace("_", " ").strip().title()
 
@@ -227,6 +261,33 @@ class GeminiService:
             return text or None
         except Exception as e:
             print(f"[GeminiService] Trả lời xã giao thất bại: {e}")
+            return None
+
+    def generate_conversation_title(self, user_message: str, assistant_reply: str = "") -> Optional[str]:
+        """Sinh tiêu đề tiếng Việt tối đa 6 từ dựa trên lượt hỏi đáp có nội dung đầu tiên."""
+        if not self.is_configured():
+            return None
+        user_snippet = (user_message or "").strip()[:300]
+        if not user_snippet:
+            return None
+        reply_snippet = (assistant_reply or "").strip()[:300]
+        prompt = f"Tin nhắn người dùng: {user_snippet}"
+        if reply_snippet:
+            prompt += f"\nPhản hồi AHUST: {reply_snippet}"
+        try:
+            response = self.client.models.generate_content(
+                model=self.model_name,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    system_instruction=TITLE_PROMPT,
+                    temperature=0.2,
+                    max_output_tokens=40,
+                    thinking_config=types.ThinkingConfig(thinking_budget=0),
+                ),
+            )
+            return sanitize_conversation_title(response.text if response else None, max_words=6)
+        except Exception as e:
+            print(f"[GeminiService] Sinh tiêu đề thất bại: {e}")
             return None
 
     def _fallback_synthesis(

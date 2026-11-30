@@ -25,12 +25,12 @@ effective_period: CTĐT ET1 2023
 - Thực tập & tốt nghiệp: yêu cầu 8 TC (danh mục 16 TC).
 - Lý luận chính trị & Pháp luật: yêu cầu 13 TC (danh mục 13 TC).
 - Kiến thức bổ trợ: yêu cầu 9 TC (danh mục 19 TC).
-- Chọn 1 trong 5 mô-đun, mỗi mô-đun yêu cầu tối thiểu 21 TC:
-  - Mô-đun 1: danh mục 21 TC; ET4291 (Hệ điều hành, 3 TC), ET4070 (Cơ sở truyền số liệu, 3 TC), ET4361 (Hệ thống nhúng và thiết kế giao tiếp nhúng, 3 TC), ET3161 (Phân tích thiết kế hệ thống phần mềm, 3 TC), ET4230 (Mạng máy tính, 3 TC), ET4040 (Kiến trúc máy tính, 3 TC), ET4245 (Trí tuệ nhân tạo và ứng dụng, 3 TC).
-  - Mô-đun 2: danh mục 21 TC; ET3312 (Mã hóa bảo mật và ứng dụng, 3 TC), ET3180 (Thông tin vô tuyến, 3 TC), ET4770 (Lập trình xử lý tín hiệu trên hệ thống nhúng, 3 TC), ET4093 (Thiết kế hệ thống tần số vô tuyến, 3 TC), ET4331 (Thông tin di động, 3 TC), ET4245 (Trí tuệ nhân tạo và ứng dụng, 3 TC), ET4231 (Mạng máy tính và IoT, 3 TC).
-  - Mô-đun 3: danh mục 21 TC; ET4070 (Cơ sở truyền số liệu, 3 TC), ET4291 (Hệ điều hành, 3 TC), ET3312 (Mã hóa bảo mật và ứng dụng, 3 TC), ET4331 (Thông tin di động, 3 TC), ET4230 (Mạng máy tính, 3 TC), ET4660 (Lập trình hệ thống, 3 TC), ET4245 (Trí tuệ nhân tạo và ứng dụng, 3 TC).
-  - Mô-đun 4: danh mục 21 TC; ET4070 (Cơ sở truyền số liệu, 3 TC), ET3312 (Mã hóa bảo mật và ứng dụng, 3 TC), ET4263 (Nén và mã hóa dữ liệu đa phương tiện, 3 TC), ET4230 (Mạng máy tính, 3 TC), ET4364 (Hệ thống nhúng đa phương tiện, 3 TC), ET4768 (Truyền thông đa phương tiện, 3 TC), ET4245 (Trí tuệ nhân tạo và ứng dụng, 3 TC).
-  - Mô-đun 5: danh mục 21 TC; ET4358 (Cơ sở công nghệ vi điện tử, 3 TC), ET4040 (Kiến trúc máy tính, 3 TC), ET4361 (Hệ thống nhúng và thiết kế giao tiếp nhúng, 3 TC), ET4340 (Thiết kế VLSI, 3 TC), ET4033 (Thiết kế IC tương tự, 3 TC), ET4034 (Thiết kế, tổng hợp hệ thống số, 3 TC), ET4245 (Trí tuệ nhân tạo và ứng dụng, 3 TC).
+- Chọn 1 trong 5 Module, mỗi Module yêu cầu tối thiểu 21 TC:
+  - Module 1: danh mục 21 TC; ET4291 (Hệ điều hành, 3 TC), ET4070 (Cơ sở truyền số liệu, 3 TC), ET4361 (Hệ thống nhúng và thiết kế giao tiếp nhúng, 3 TC), ET3161 (Phân tích thiết kế hệ thống phần mềm, 3 TC), ET4230 (Mạng máy tính, 3 TC), ET4040 (Kiến trúc máy tính, 3 TC), ET4245 (Trí tuệ nhân tạo và ứng dụng, 3 TC).
+  - Module 2: danh mục 21 TC; ET3312 (Mã hóa bảo mật và ứng dụng, 3 TC), ET3180 (Thông tin vô tuyến, 3 TC), ET4770 (Lập trình xử lý tín hiệu trên hệ thống nhúng, 3 TC), ET4093 (Thiết kế hệ thống tần số vô tuyến, 3 TC), ET4331 (Thông tin di động, 3 TC), ET4245 (Trí tuệ nhân tạo và ứng dụng, 3 TC), ET4231 (Mạng máy tính và IoT, 3 TC).
+  - Module 3: danh mục 21 TC; ET4070 (Cơ sở truyền số liệu, 3 TC), ET4291 (Hệ điều hành, 3 TC), ET3312 (Mã hóa bảo mật và ứng dụng, 3 TC), ET4331 (Thông tin di động, 3 TC), ET4230 (Mạng máy tính, 3 TC), ET4660 (Lập trình hệ thống, 3 TC), ET4245 (Trí tuệ nhân tạo và ứng dụng, 3 TC).
+  - Module 4: danh mục 21 TC; ET4070 (Cơ sở truyền số liệu, 3 TC), ET3312 (Mã hóa bảo mật và ứng dụng, 3 TC), ET4263 (Nén và mã hóa dữ liệu đa phương tiện, 3 TC), ET4230 (Mạng máy tính, 3 TC), ET4364 (Hệ thống nhúng đa phương tiện, 3 TC), ET4768 (Truyền thông đa phương tiện, 3 TC), ET4245 (Trí tuệ nhân tạo và ứng dụng, 3 TC).
+  - Module 5: danh mục 21 TC; ET4358 (Cơ sở công nghệ vi điện tử, 3 TC), ET4040 (Kiến trúc máy tính, 3 TC), ET4361 (Hệ thống nhúng và thiết kế giao tiếp nhúng, 3 TC), ET4340 (Thiết kế VLSI, 3 TC), ET4033 (Thiết kế IC tương tự, 3 TC), ET4034 (Thiết kế, tổng hợp hệ thống số, 3 TC), ET4245 (Trí tuệ nhân tạo và ứng dụng, 3 TC).
 
 ## Nguồn và truy vết
 

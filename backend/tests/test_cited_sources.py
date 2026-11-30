@@ -18,7 +18,7 @@ def _service_replying(text):
     return service
 
 
-CHUNKS = [_chunk("quy_che_dao_tao_2025_verified.md"), _chunk("hoc_phi_2025_2026_verified.md")]
+CHUNKS = [_chunk("quy_che_dao_tao_2025_verified.md"), _chunk("quy_dinh_ngoai_ngu_k71_verified.md")]
 
 
 class SplitCitedSourcesTests(unittest.TestCase):
@@ -34,25 +34,25 @@ class SplitCitedSourcesTests(unittest.TestCase):
 
 class GenerateResponseSourceTests(unittest.TestCase):
     def test_answer_without_documents_has_no_sources(self):
-        result = _service_replying("Mình là HUST Advisor.\n[[NGUON: 0]]").generate_response("bạn là gì", CHUNKS)
+        result = _service_replying("Mình là AHUST.\n[[NGUON: 0]]").generate_response("bạn là gì", CHUNKS)
         self.assertEqual(result["sources"], [])
         self.assertNotIn("NGUON", result["reply"])
 
     def test_only_cited_sources_are_returned(self):
-        result = _service_replying("Theo quyết định học phí...\n[[NGUON: 2]]").generate_response("học phí", CHUNKS)
+        result = _service_replying("Theo quy định ngoại ngữ...\n[[NGUON: 2]]").generate_response("chuẩn ngoại ngữ", CHUNKS)
         self.assertEqual(len(result["sources"]), 1)
         self.assertNotIn("Quy chế", result["sources"][0]["source"])
 
     def test_untagged_answer_keeps_all_sources(self):
-        result = _service_replying("Căn cứ Điều 9...").generate_response("học phí", CHUNKS)
+        result = _service_replying("Căn cứ Điều 9...").generate_response("chuẩn ngoại ngữ", CHUNKS)
         self.assertEqual(len(result["sources"]), 2)
 
 
 class RagSuggestionTests(unittest.TestCase):
-    def test_tuition_question_gets_tuition_suggestions(self):
-        suggestions = rag_suggestions("học phí ngành ET1 bao nhiêu")
+    def test_graduation_question_gets_graduation_suggestions(self):
+        suggestions = rag_suggestions("điều kiện tốt nghiệp ngành ET1")
         self.assertTrue(all("Vi mạch" not in item for item in suggestions))
-        self.assertIn("Không nộp học phí đúng hạn bị xử lý thế nào?", suggestions)
+        self.assertIn("Hạng tốt nghiệp tính theo CPA thế nào?", suggestions)
 
     def test_current_question_is_not_suggested_again(self):
         suggestions = rag_suggestions("Khi nào bị cảnh báo học tập?")

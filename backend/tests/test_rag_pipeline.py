@@ -28,10 +28,6 @@ class RagPipelineTests(unittest.TestCase):
     def test_vector_store_contains_chunks(self):
         self.assertGreater(self.sync["total_chunks"], 0)
 
-    def test_scholarship_query_retrieves_scholarship_text(self):
-        chunks = vector_store.similarity_search("Tiêu chuẩn xét học bổng khuyến khích học tập loại Xuất sắc", k=2)
-        self.assertIn("học bổng", chunks[0]["text"].lower())
-
     def test_old_warning_term_retrieves_level_two_limit(self):
         chunks = vector_store.similarity_search(
             "Sinh viên bị cảnh cáo học tập mức 2 được đăng ký tối đa bao nhiêu tín chỉ?", k=2
@@ -52,10 +48,6 @@ class RouterRegressionTests(unittest.TestCase):
         response = chatbot_service.process_message("Điều kiện để nhận Đồ án tốt nghiệp Cử nhân tại Bách Khoa là gì?")
         self.assertEqual(response["intent"], "RAG_HUST_KNOWLEDGE")
         self.assertTrue(response.get("sources"))
-
-    def test_scholarship_question_uses_rag(self):
-        response = chatbot_service.process_message("Sinh viên cần đạt điều kiện gì để được học bổng loại A?")
-        self.assertEqual(response["intent"], "RAG_HUST_KNOWLEDGE")
 
     def test_design_projects_question_uses_rule_engine(self):
         response = chatbot_service.process_message("Kỳ này mình học đồ án 1 và đồ án 2 cùng lúc được không?")

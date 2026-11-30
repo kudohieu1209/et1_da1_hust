@@ -1,7 +1,6 @@
 import os
 import json
 import re
-from datetime import date
 from pathlib import Path
 from typing import List, Dict, Any, Optional
 import chromadb
@@ -11,21 +10,15 @@ from app.core.config import VECTOR_DB_DIR
 from app.rag.document_loader import document_loader, DocumentChunk
 from app.rag.lexical_search import bm25_scores, tokenize
 
-# Strong enough that a topical document (e.g. a fee table) outranks another
-# document type that merely repeats the programme names in the question.
+# Strong enough that a topical document (e.g. a language standard) outranks
+# another document type that merely repeats the programme names in the question.
 PREFERRED_TYPE_BOOST = 1.5
 HEADING_INTENT_BOOST = 1.6
 
 # Topic keywords -> document types whose chunks get a ranking boost. Several
-# topics may match one question (e.g. scholarship conditions on conduct score).
+# topics may match one question.
 TOPIC_DOCUMENT_TYPES = (
-    (("miễn giảm", "miễn, giảm", "giảm học phí", "hỗ trợ chi phí học tập"), {"tuition_support_regulation"}),
-    (("học phí",), {"tuition_decision"}),
-    (("khuyến khích học tập", "kkht"), {"student_handbook"}),
     (("ngoại ngữ", "tiếng anh", "toeic", "ielts", "toefl", "vstep", "aptis"), {"language_regulation"}),
-    (("rèn luyện", "drl"), {"conduct_regulation"}),
-    (("kỷ luật", "khen thưởng", "công tác sinh viên", "nghĩa vụ của sinh viên", "quyền của sinh viên"),
-     {"student_affairs_regulation"}),
     (("kế hoạch năm học", "lịch năm học", "rút học phần", "rút bớt", "nghỉ tết", "tuần thi",
       "khai giảng", "bắt đầu học kỳ", "kết thúc học kỳ", "lịch thi"), {"academic_calendar"}),
 )
@@ -53,29 +46,7 @@ def preferred_document_types(query: str) -> set:
     for keywords, document_types in TOPIC_DOCUMENT_TYPES:
         if any(re.search(rf"\b{re.escape(keyword)}\b", lowered) for keyword in keywords):
             types |= document_types
-    if "tuition_support_regulation" in types:
-        # "miễn giảm học phí" is about exemptions, not the fee schedule.
-        types.discard("tuition_decision")
-    if re.search(r"\bhọc bổng\b", lowered):
-        # The handbook summarises every scholarship and governs KKHT, the one
-        # meant when none is named; dedicated rules hold the named ones.
-        types.add("student_handbook")
-        if re.search(r"\b(trần đại nghĩa|tđn|trao đổi)\b", lowered):
-            types.add("scholarship_regulation")
-        # Discipline or conduct terms here are eligibility conditions, which
-        # the scholarship documents themselves state.
-        types -= {"student_affairs_regulation", "conduct_regulation"}
     return types or {"academic_regulation"}
-
-
-def requested_academic_year(query: str, today: Optional[date] = None) -> str:
-    """The academic year named in the query, else the one in progress (starts in August)."""
-    match = re.search(r"\b(20\d{2})\s*[-–/]\s*(20\d{2})\b", query)
-    if match:
-        return f"{match.group(1)}-{match.group(2)}"
-    today = today or date.today()
-    start = today.year if today.month >= 8 else today.year - 1
-    return f"{start}-{start + 1}"
 
 
 def heading_intent_boost(query: str, metadata: Dict[str, Any]) -> float:
@@ -114,7 +85,7 @@ class VectorStoreManager:
             )
             self.collection = self.client.get_or_create_collection(
                 name=self.collection_name,
-                metadata={"description": "Kho tri thức quy chế đào tạo và sổ tay sinh viên HUST"}
+                metadata={"description": "Kho tri thức quy chế đào tạo HUST"}
             )
             print(f"[VectorStoreManager] Đã kết nối ChromaDB tại {self.persist_dir}. Tổng chunks hiện có: {self.collection.count()}")
         except Exception as e:
@@ -253,9 +224,8 @@ class VectorStoreManager:
         years = set(re.findall(r"\b20\d{2}\b", query))
         codes = set(re.findall(r"\b[A-Z]{2,3}\d{4}[A-Z]?\b", query.upper()))
         articles = set(re.findall(r"điều\s+(\d+)\b", query.lower()))
-        is_curriculum = bool(re.search(r"\bET\d\b|mô[ -]đun|mô đun|ctđt", query, re.I))
+        is_curriculum = bool(re.search(r"\bET\d\b|mô[ -]đun|mô đun|module|ctđt", query, re.I))
         preferred_types = preferred_document_types(query)
-        academic_year = requested_academic_year(query)
         if preferred_types != {"academic_regulation"}:
             # A programme code identifies the student, not the document type.
             is_curriculum = False
@@ -279,9 +249,6 @@ class VectorStoreManager:
             if metadata.get("document_type") in preferred_types:
                 score *= PREFERRED_TYPE_BOOST
             score *= heading_intent_boost(query, metadata)
-            if metadata.get("document_type") == "tuition_decision" and academic_year in metadata.get("effective_period", ""):
-                # Fee decisions differ only by year; prefer the requested one.
-                score *= 1.15
             if metadata.get("document_type") == "curriculum" and years:
                 if not any(year in metadata.get("effective_period", "") for year in years):
                     continue

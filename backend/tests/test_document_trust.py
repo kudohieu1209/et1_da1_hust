@@ -59,20 +59,20 @@ class DocumentTrustTests(unittest.TestCase):
         self.assertEqual([row["id"] for row in manager.similarity_search("Sinh viên bị buộc thôi học khi nào?")], ["student"])
         self.assertEqual([row["id"] for row in manager.similarity_search("Học viên thạc sĩ bị buộc thôi học khi nào?")], ["master"])
 
-    def test_programme_code_does_not_force_fee_questions_into_curriculum_documents(self):
+    def test_programme_code_does_not_force_topic_questions_into_curriculum_documents(self):
         from unittest import mock
         from app.rag.vector_store import VectorStoreManager
         manager = object.__new__(VectorStoreManager)
         manager.collection = mock.Mock()
         manager.collection.count.return_value = 2
         manager.collection.get.return_value = {
-            "ids": ["curriculum", "fee"],
-            "documents": ["CTĐT ET1 năm 2023 có tổng 132 tín chỉ.", "Học phí ET1 năm 2025-2026 là 630 nghìn đồng/TCHP."],
+            "ids": ["curriculum", "language"],
+            "documents": ["CTĐT ET1 năm 2023 có tổng 132 tín chỉ.", "Sinh viên ET1 K71 cần TOEIC 500 để tốt nghiệp."],
             "metadatas": [{"document_type": "curriculum", "effective_period": "2023"},
-                          {"document_type": "tuition_decision", "effective_period": "2025-2026"}],
+                          {"document_type": "language_regulation", "effective_period": "Từ K71"}],
         }
-        manager.collection.query.return_value = {"ids": [["curriculum", "fee"]]}
-        self.assertEqual(manager.similarity_search("Học phí ET1 năm 2025-2026 là bao nhiêu?")[0]["id"], "fee")
+        manager.collection.query.return_value = {"ids": [["curriculum", "language"]]}
+        self.assertEqual(manager.similarity_search("Sinh viên ET1 K71 cần TOEIC bao nhiêu?")[0]["id"], "language")
 
     def test_retrieved_points_expand_to_complete_clause_and_keep_page_range(self):
         from unittest import mock

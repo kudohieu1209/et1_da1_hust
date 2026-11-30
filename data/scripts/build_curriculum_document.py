@@ -55,8 +55,8 @@ def render_curriculum_document(data: dict[str, Any]) -> str:
             continue
 
         lines.append(
-            f"- Chọn 1 trong {len(component['options'])} mô-đun, "
-            f"mỗi mô-đun yêu cầu tối thiểu {component['required_credits']} TC:"
+            f"- Chọn 1 trong {len(component['options'])} Module, "
+            f"mỗi Module yêu cầu tối thiểu {component['required_credits']} TC:"
         )
         for index, option in enumerate(component["options"], 1):
             group = groups[option["group_id"]]
@@ -65,7 +65,7 @@ def render_curriculum_document(data: dict[str, Any]) -> str:
                 for code in group["course_codes"]
             )
             lines.append(
-                f"  - Mô-đun {index}: danh mục {group['catalog_credits']} TC; {course_text}."
+                f"  - Module {index}: danh mục {group['catalog_credits']} TC; {course_text}."
             )
 
     lines.extend(["", "## Nguồn và truy vết", ""])

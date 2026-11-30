@@ -24,13 +24,13 @@ effective_period: CTĐT ET1 2022
 - Khối kiến thức Toán và Khoa học cơ bản: yêu cầu 32 TC (danh mục 32 TC).
 - Cơ sở và cốt lõi ngành: yêu cầu 52 TC (danh mục 52 TC).
 - Khối kiến thức bổ trợ: yêu cầu 6 TC (danh mục 16 TC).
-- Chọn 1 trong 6 mô-đun, mỗi mô-đun yêu cầu tối thiểu 15 TC:
-  - Mô-đun 1: danh mục 15 TC; ET3310 (Lý thuyết mật mã, 3 TC), ET4230 (Mạng máy tính, 3 TC), ET4250 (Hệ thống viễn thông, 3 TC), ET4070 (Cơ sở truyền số liệu, 3 TC), ET4291 (Hệ điều hành, 3 TC).
-  - Mô-đun 2: danh mục 15 TC; ET3310 (Lý thuyết mật mã, 3 TC), ET4230 (Mạng máy tính, 3 TC), ET4250 (Hệ thống viễn thông, 3 TC), ET4070 (Cơ sở truyền số liệu, 3 TC), ET3180 (Thông tin vô tuyến, 3 TC).
-  - Mô-đun 3: danh mục 15 TC; ET4100 (Cơ sở điện sinh học, 2 TC), ET4471 (Mạch xử lý tín hiệu y sinh, 3 TC), ET4450 (Giải phẫu và sinh lý học, 2 TC), ET4110 (Cảm biến và KT đo lường y sinh, 3 TC), ET4480 (Công nghệ chẩn đoán hình ảnh I, 3 TC), ET4120 (Thiết bị điện tử y sinh I, 2 TC).
-  - Mô-đun 4: danh mục 15 TC; ET4130 (Truyền số liệu và chuyển tiếp điện văn, 3 TC), ET3310 (Lý thuyết mật mã, 3 TC), ET4250 (Hệ thống viễn thông, 3 TC), ET3180 (Thông tin vô tuyến, 3 TC), ET4140 (Định vị và dẫn đường điện tử, 3 TC).
-  - Mô-đun 5: danh mục 16 TC; ET3310 (Lý thuyết mật mã, 3 TC), ET4230 (Mạng máy tính, 3 TC), ET4250 (Hệ thống viễn thông, 3 TC), ET4070 (Cơ sở truyền số liệu, 3 TC), ET4260 (Đa phương tiện, 2 TC), ET4370 (Kỹ thuật truyền hình, 2 TC).
-  - Mô-đun 6: danh mục 15 TC; ET4361 (Hệ thống nhúng và thiết kế giao tiếp nhúng, 3 TC), ET4358 (Cơ sở công nghệ vi điện tử, 3 TC), ET4340 (Thiết kế VLSI, 3 TC), ET4033 (Thiết kế IC tương tự, 3 TC), ET4356 (Kiểm chứng và kiểm tra vi mạch, 3 TC).
+- Chọn 1 trong 6 Module, mỗi Module yêu cầu tối thiểu 15 TC:
+  - Module 1: danh mục 15 TC; ET3310 (Lý thuyết mật mã, 3 TC), ET4230 (Mạng máy tính, 3 TC), ET4250 (Hệ thống viễn thông, 3 TC), ET4070 (Cơ sở truyền số liệu, 3 TC), ET4291 (Hệ điều hành, 3 TC).
+  - Module 2: danh mục 15 TC; ET3310 (Lý thuyết mật mã, 3 TC), ET4230 (Mạng máy tính, 3 TC), ET4250 (Hệ thống viễn thông, 3 TC), ET4070 (Cơ sở truyền số liệu, 3 TC), ET3180 (Thông tin vô tuyến, 3 TC).
+  - Module 3: danh mục 15 TC; ET4100 (Cơ sở điện sinh học, 2 TC), ET4471 (Mạch xử lý tín hiệu y sinh, 3 TC), ET4450 (Giải phẫu và sinh lý học, 2 TC), ET4110 (Cảm biến và KT đo lường y sinh, 3 TC), ET4480 (Công nghệ chẩn đoán hình ảnh I, 3 TC), ET4120 (Thiết bị điện tử y sinh I, 2 TC).
+  - Module 4: danh mục 15 TC; ET4130 (Truyền số liệu và chuyển tiếp điện văn, 3 TC), ET3310 (Lý thuyết mật mã, 3 TC), ET4250 (Hệ thống viễn thông, 3 TC), ET3180 (Thông tin vô tuyến, 3 TC), ET4140 (Định vị và dẫn đường điện tử, 3 TC).
+  - Module 5: danh mục 16 TC; ET3310 (Lý thuyết mật mã, 3 TC), ET4230 (Mạng máy tính, 3 TC), ET4250 (Hệ thống viễn thông, 3 TC), ET4070 (Cơ sở truyền số liệu, 3 TC), ET4260 (Đa phương tiện, 2 TC), ET4370 (Kỹ thuật truyền hình, 2 TC).
+  - Module 6: danh mục 15 TC; ET4361 (Hệ thống nhúng và thiết kế giao tiếp nhúng, 3 TC), ET4358 (Cơ sở công nghệ vi điện tử, 3 TC), ET4340 (Thiết kế VLSI, 3 TC), ET4033 (Thiết kế IC tương tự, 3 TC), ET4356 (Kiểm chứng và kiểm tra vi mạch, 3 TC).
 - Thực tập: yêu cầu 2 TC (danh mục 2 TC).
 - Đồ án/Khóa luận Tốt nghiệp: yêu cầu 6 TC (danh mục 6 TC).
 
