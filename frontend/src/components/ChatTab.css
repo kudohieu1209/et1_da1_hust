@@ -1,0 +1,128 @@
+.chat-message-list {
+  max-width: 820px;
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.chat-message-item {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  display: flex;
+}
+
+.chat-message-item--user {
+  justify-content: flex-end;
+}
+
+.chat-message-item--ai {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* Khoảng cách giữa các lượt khác vai (24px) và cùng vai (8px), không cộng dồn margin */
+.chat-message-item + .chat-message-item {
+  margin-top: var(--chat-space-turn);
+}
+
+.chat-message-item--user + .chat-message-item--user,
+.chat-message-item--ai + .chat-message-item--ai {
+  margin-top: var(--chat-space-same-role);
+}
+
+.chat-status-row {
+  margin-top: var(--chat-space-turn);
+}
+
+/* Bong bóng tin nhắn user: không viền, đuôi bo 6px góc dưới phải */
+.chat-user-bubble {
+  max-width: 75%;
+  padding: 10px 16px;
+  border-radius: 18px 18px 6px 18px;
+  background: var(--chat-user-bubble);
+  border: none;
+  color: var(--chat-user-bubble-text);
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  white-space: pre-wrap;
+  box-shadow: none;
+}
+
+/* Dòng avatar + tên AHUST -> nội dung: 8px */
+.chat-ai-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 var(--chat-space-bot-header) 0;
+}
+
+.chat-ai-content {
+  width: 100%;
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.chat-ai-content > :first-child {
+  margin-top: 0 !important;
+}
+
+.chat-ai-content > :last-child {
+  margin-bottom: 0 !important;
+}
+
+/* Hàng icon hành động dưới tin bot: giữ chỗ sẵn để không layout shift */
+.chat-msg-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: var(--chat-space-bot-actions) 0 0 0;
+  padding: 0;
+  color: var(--text-muted);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease;
+}
+
+.chat-message-item--last-ai .chat-msg-actions,
+.chat-message-item--ai:hover .chat-msg-actions,
+.chat-message-item--ai:focus-within .chat-msg-actions,
+.chat-msg-actions--visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (hover: none) {
+  .chat-msg-actions {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.chat-action-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 6px;
+  margin: 0;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.chat-action-btn:hover,
+.chat-action-btn:focus-visible {
+  color: var(--text-primary);
+  background: var(--sidebar-hover);
+}

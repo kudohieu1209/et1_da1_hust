@@ -1,9 +1,37 @@
 import React, { useState } from 'react';
-import { Loader2, LogOut } from 'lucide-react';
+import { Eye, EyeOff, Loader2, LogOut } from 'lucide-react';
 import { apiFetch, apiUrl, readError } from '../../api';
 
 const MIN_PASSWORD_LENGTH = 8;
 const EMPTY = { current: '', next: '', confirm: '' };
+
+function PasswordField({ id, value, onChange, autoComplete, language }) {
+  const [visible, setVisible] = useState(false);
+  const toggleLabel = language === 'vi'
+    ? (visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu')
+    : (visible ? 'Hide password' : 'Show password');
+  return (
+    <div className="settings-password">
+      <input
+        id={id}
+        type={visible ? 'text' : 'password'}
+        className="settings-input"
+        autoComplete={autoComplete}
+        value={value}
+        onChange={onChange}
+        required
+      />
+      <button
+        type="button"
+        className="settings-password__toggle"
+        onClick={() => setVisible((v) => !v)}
+        aria-label={toggleLabel}
+      >
+        {visible ? <EyeOff size={15} /> : <Eye size={15} />}
+      </button>
+    </div>
+  );
+}
 
 /** Tab "Tài khoản": đổi mật khẩu và đăng xuất. */
 export default function AccountSecurity({ account, language, onPasswordChanged, onLogout }) {
@@ -45,18 +73,19 @@ export default function AccountSecurity({ account, language, onPasswordChanged, 
 
   return (
     <>
+      {/* Danh tính và đăng xuất trên cùng một thẻ: hai việc của cùng một phiên. */}
       <section className="settings-section">
-        <h3>{t('Tài khoản', 'Account')}</h3>
-        <dl className="settings-readonly">
-          <dt>MSSV</dt>
-          <dd>{account?.student_id || '—'}</dd>
-          {account?.is_demo && (
-            <>
-              <dt>{t('Loại', 'Type')}</dt>
-              <dd>{t('Tài khoản demo', 'Demo account')}</dd>
-            </>
-          )}
-        </dl>
+        <div className="settings-account-card">
+          <div className="settings-account-card__id">
+            <span className="settings-account-card__label">MSSV</span>
+            <strong>{account?.student_id || '—'}</strong>
+            {account?.is_demo && <span className="settings-account-card__tag">{t('Demo', 'Demo')}</span>}
+          </div>
+          <button type="button" className="settings-button settings-button--danger" onClick={onLogout}>
+            <LogOut size={15} aria-hidden="true" />
+            {t('Đăng xuất', 'Log out')}
+          </button>
+        </div>
       </section>
 
       <form className="settings-section" onSubmit={handleSubmit}>
@@ -64,17 +93,22 @@ export default function AccountSecurity({ account, language, onPasswordChanged, 
         <p className="settings-hint">
           {t('Sau khi đổi, mọi thiết bị đều bị đăng xuất và bạn cần đăng nhập lại.', 'All devices are signed out after the change.')}
         </p>
-        <div className="settings-field">
-          <label htmlFor="password-current">{t('Mật khẩu hiện tại', 'Current password')}</label>
-          <input id="password-current" type="password" className="settings-input" autoComplete="current-password" value={form.current} onChange={setField('current')} required />
-        </div>
-        <div className="settings-field">
-          <label htmlFor="password-new">{t('Mật khẩu mới', 'New password')}</label>
-          <input id="password-new" type="password" className="settings-input" autoComplete="new-password" value={form.next} onChange={setField('next')} required />
-        </div>
-        <div className="settings-field">
-          <label htmlFor="password-confirm">{t('Nhập lại mật khẩu mới', 'Confirm new password')}</label>
-          <input id="password-confirm" type="password" className="settings-input" autoComplete="new-password" value={form.confirm} onChange={setField('confirm')} required />
+        <div className="settings-fields settings-fields--password">
+          <div className="settings-field settings-field--full">
+            <label htmlFor="password-current">{t('Mật khẩu hiện tại', 'Current password')}</label>
+            <PasswordField id="password-current" autoComplete="current-password" value={form.current} onChange={setField('current')} language={language} />
+          </div>
+          <div className="settings-field">
+            <label htmlFor="password-new">{t('Mật khẩu mới', 'New password')}</label>
+            <PasswordField id="password-new" autoComplete="new-password" value={form.next} onChange={setField('next')} language={language} />
+          </div>
+          <div className="settings-field">
+            <label htmlFor="password-confirm">{t('Nhập lại mật khẩu mới', 'Confirm new password')}</label>
+            <PasswordField id="password-confirm" autoComplete="new-password" value={form.confirm} onChange={setField('confirm')} language={language} />
+          </div>
+          <small className="settings-field__hint settings-field--full">
+            {t('Tối thiểu 8 ký tự, không chứa MSSV và tránh mật khẩu phổ biến.', 'At least 8 characters, without your student ID or common passwords.')}
+          </small>
         </div>
         <div className="settings-actions">
           {status.message && (
@@ -88,16 +122,6 @@ export default function AccountSecurity({ account, language, onPasswordChanged, 
           </button>
         </div>
       </form>
-
-      <section className="settings-section">
-        <h3>{t('Đăng xuất', 'Log out')}</h3>
-        <div className="settings-actions" style={{ justifyContent: 'flex-start' }}>
-          <button type="button" className="settings-button" onClick={onLogout}>
-            <LogOut size={15} aria-hidden="true" />
-            {t('Đăng xuất khỏi thiết bị này', 'Log out of this device')}
-          </button>
-        </div>
-      </section>
     </>
   );
 }

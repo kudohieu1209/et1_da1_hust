@@ -5,11 +5,11 @@ import { apiFetch, apiUrl, readError } from '../api';
 const RECOMMEND_DEBOUNCE_MS = 300;
 
 const TRACK_VISUALS = [
-  { icon: Radio, color: 'var(--brand-accent)', bg: 'rgba(213, 19, 42, 0.08)' },
-  { icon: Wifi, color: 'var(--gold-ink)', bg: 'rgba(246, 196, 0, 0.08)' },
-  { icon: HeartPulse, color: 'var(--brand-accent)', bg: 'rgba(213, 19, 42, 0.08)' },
-  { icon: Radio, color: 'var(--brand-accent)', bg: 'rgba(213, 19, 42, 0.08)' },
-  { icon: Wifi, color: 'var(--gold-ink)', bg: 'rgba(246, 196, 0, 0.08)' },
+  { icon: Radio, color: 'var(--brand-accent)', bg: 'var(--brand-soft)' },
+  { icon: Wifi, color: 'var(--gold-ink)', bg: 'var(--gold-soft)' },
+  { icon: HeartPulse, color: 'var(--brand-accent)', bg: 'var(--brand-soft)' },
+  { icon: Radio, color: 'var(--brand-accent)', bg: 'var(--brand-soft)' },
+  { icon: Wifi, color: 'var(--gold-ink)', bg: 'var(--gold-soft)' },
   { icon: Cpu, color: 'var(--gold-ink)', bg: 'var(--gold-soft)' }
 ];
 
@@ -101,8 +101,8 @@ export default function RecommendTab() {
               {tracks === null
                 ? 'Đang tải thông tin chương trình đào tạo...'
                 : tracks.length
-                  ? 'Chọn mô-đun để ưu tiên môn học; yêu cầu tín chỉ được ghi riêng ở từng mô-đun.'
-                  : 'Chương trình không chia mô-đun tự chọn. Hệ thống gợi ý môn học theo tiến độ và điều kiện đăng ký của bạn.'}
+                  ? 'Chọn Module để ưu tiên môn học; yêu cầu tín chỉ được ghi riêng ở từng Module.'
+                  : 'Chương trình không chia Module tự chọn. Hệ thống gợi ý môn học theo tiến độ và điều kiện đăng ký của bạn.'}
             </p>
           </div>
         </div>
@@ -119,22 +119,23 @@ export default function RecommendTab() {
               <div
                 key={t.id}
                 onClick={() => setSelectedTrack(t.id)}
+                className="apple-press"
                 style={{
-                  background: isSelected ? t.bg : 'var(--bg-card)',
+                  background: isSelected ? 'linear-gradient(145deg, var(--bg-card), var(--brand-soft))' : 'var(--bg-card)',
                   border: isSelected ? '2px solid var(--hust-red)' : '1px solid var(--border-subtle)',
                   borderRadius: 'var(--radius-lg)',
                   padding: '18px',
                   cursor: 'pointer',
-                  transition: 'all 0.2s ease',
-                  boxShadow: isSelected ? `0 6px 24px rgba(0, 0, 0, 0.1)` : 'var(--shadow-sm)'
+                  transition: 'all 0.2s var(--ease-apple)',
+                  boxShadow: isSelected ? 'var(--shadow-hust)' : 'var(--shadow-sm)'
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <div style={{
                     width: '40px',
                     height: '40px',
-                    borderRadius: '10px',
-                    background: isSelected ? 'var(--hust-red)' : t.bg,
+                    borderRadius: '12px',
+                    background: isSelected ? 'var(--brand-gradient)' : t.bg,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -142,7 +143,7 @@ export default function RecommendTab() {
                   }}>
                     <Icon size={22} />
                   </div>
-                  {isSelected && <CheckCircle size={20} color={t.color} />}
+                  {isSelected && <CheckCircle size={20} color="var(--hust-red)" />}
                 </div>
 
                 <h3 style={{ fontSize: '1.05rem', color: 'var(--text-primary)', marginTop: '14px' }}>
@@ -250,9 +251,10 @@ export default function RecommendTab() {
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   padding: '16px 20px',
-                  background: 'var(--bg-card-hover)',
+                  background: 'var(--bg-card)',
                   border: '1px solid var(--border-subtle)',
                   borderRadius: 'var(--radius-md)',
+                  boxShadow: 'var(--shadow-sm)',
                   flexWrap: 'wrap',
                   gap: '12px'
                 }}
@@ -261,8 +263,9 @@ export default function RecommendTab() {
                   <div style={{
                     width: '32px',
                     height: '32px',
-                    borderRadius: '8px',
-                    background: 'rgba(213, 19, 42, 0.15)',
+                    borderRadius: '10px',
+                    background: 'linear-gradient(135deg, var(--brand-soft), var(--gold-soft))',
+                    border: '1px solid var(--gold-border)',
                     color: 'var(--brand-accent)',
                     display: 'flex',
                     alignItems: 'center',
@@ -273,10 +276,10 @@ export default function RecommendTab() {
                     {idx + 1}
                   </div>
                   <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <strong style={{ color: 'var(--brand-accent)', fontSize: '1.05rem' }}>{c.code}</strong>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <strong style={{ color: 'var(--brand-accent)', fontSize: '1.02rem' }}>{c.code}</strong>
                       <span style={{ fontSize: '0.98rem', color: 'var(--text-primary)', fontWeight: '600' }}>{c.name}</span>
-                      <span className={c.is_compulsory ? "badge badge-hust" : "badge badge-indigo"}>
+                      <span className={c.is_compulsory ? "badge badge-hust" : "badge badge-gold"}>
                         {c.is_compulsory ? "Bắt buộc" : "Tự chọn"}
                       </span>
                     </div>
@@ -287,7 +290,7 @@ export default function RecommendTab() {
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                  <span style={{ fontSize: '1.1rem', fontWeight: '800', color: 'var(--success)' }}>
+                  <span style={{ fontSize: '1.06rem', fontWeight: '800', color: 'var(--success)', fontVariantNumeric: 'tabular-nums' }}>
                     {c.credits} TC
                   </span>
                 </div>

@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronsUpDown, Info, LogOut, Settings, Upload } from 'lucide-react';
+import { Info, LogOut, Settings, Upload } from 'lucide-react';
 import Avatar from './Avatar';
-import { buildStudentSummary, formatCpa, programLabel } from './studentSummary';
+import { buildStudentSummary, formatCpa } from './studentSummary';
 import './account.css';
 
 const MENU_MIN_WIDTH_PX = 300;
@@ -28,8 +28,6 @@ export default function AccountMenu({
   const menuRef = useRef(null);
   const menuId = useId();
   const summary = buildStudentSummary(studentProfile, auditData);
-  const program = programLabel(summary);
-  const isLoading = !studentProfile;
 
   const close = useCallback((restoreFocus = true) => {
     setIsOpen(false);
@@ -111,10 +109,6 @@ export default function AccountMenu({
     action?.();
   };
 
-  const subtitle = [program, summary.cpa !== null ? `CPA ${formatCpa(summary.cpa)}` : null]
-    .filter(Boolean)
-    .join(' · ');
-
   return (
     <div className="account" ref={rootRef}>
       {isOpen && position && createPortal(
@@ -195,27 +189,45 @@ export default function AccountMenu({
         document.body,
       )}
 
-      <button
-        ref={triggerRef}
-        type="button"
-        className="account-trigger"
-        aria-haspopup="menu"
-        aria-expanded={isOpen}
-        aria-controls={isOpen ? menuId : undefined}
-        onClick={() => setIsOpen((open) => !open)}
-        onKeyDown={handleTriggerKeyDown}
-      >
-        <Avatar avatar={summary.avatar} initial={summary.initial} size={34} />
-        <span className="account-trigger__text">
-          <span className="account-trigger__name">
-            {isLoading ? t('Đang tải hồ sơ…', 'Loading profile…') : summary.name || t('Tài khoản', 'Account')}
+      <div className="account-bar">
+        <button
+          ref={triggerRef}
+          type="button"
+          className="account-profile-btn"
+          aria-label={summary.name || t('Tài khoản', 'Account')}
+          title={summary.name || t('Tài khoản', 'Account')}
+          aria-haspopup="menu"
+          aria-expanded={isOpen}
+          aria-controls={isOpen ? menuId : undefined}
+          onClick={() => setIsOpen((open) => !open)}
+          onKeyDown={handleTriggerKeyDown}
+        >
+          <Avatar avatar={summary.avatar} initial={summary.initial} size={36} />
+          <span className="account-profile-btn__text">
+            <span className="account-profile-btn__name">
+              {summary.name || t('Tài khoản', 'Account')}
+            </span>
+            {(summary.programCode || summary.cohort) && (
+              <span className="account-profile-btn__program">
+                {[summary.programCode, summary.cohort].filter(Boolean).join(' ')}
+              </span>
+            )}
           </span>
-          {subtitle && (
-            <span className={`account-trigger__sub${summary.warningLevel > 0 ? ' is-warning' : ''}`}>{subtitle}</span>
-          )}
-        </span>
-        <ChevronsUpDown size={16} className="account-trigger__chevron" aria-hidden="true" />
-      </button>
+        </button>
+
+        <button
+          type="button"
+          className="account-settings-btn"
+          aria-label={t('Cài đặt', 'Settings')}
+          title={t('Cài đặt', 'Settings')}
+          onClick={() => {
+            close(false);
+            onOpenSettings?.('general');
+          }}
+        >
+          <Settings size={18} aria-hidden="true" />
+        </button>
+      </div>
     </div>
   );
 }

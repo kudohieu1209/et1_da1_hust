@@ -19,14 +19,14 @@ ET3260  Kỹ thuật phần mềm ứng dụng 2   A`;
 
 const fieldStyle = {
   width: '100%',
-  padding: '10px 12px',
-  borderRadius: '8px',
+  padding: '10px 13px',
+  borderRadius: '12px',
   border: '1px solid var(--border-subtle)',
   background: 'var(--bg-card)',
   color: 'var(--text-primary)',
   fontSize: '0.82rem',
   fontFamily: 'monospace',
-  lineHeight: 1.4,
+  lineHeight: 1.45,
   resize: 'vertical',
 };
 
@@ -112,8 +112,10 @@ export default function TranscriptImportModal({ isOpen, onClose, onImported, has
         onClick={(e) => e.stopPropagation()}
         style={{
           background: 'var(--bg-surface)',
+          backdropFilter: 'blur(28px) saturate(180%)',
+          WebkitBackdropFilter: 'blur(28px) saturate(180%)',
           border: '1px solid var(--border-subtle)',
-          borderRadius: '18px',
+          borderRadius: '22px',
           width: '100%',
           maxWidth: '640px',
           maxHeight: '90vh',
@@ -128,7 +130,7 @@ export default function TranscriptImportModal({ isOpen, onClose, onImported, has
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          background: 'var(--bg-card)',
+          background: 'transparent',
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <div style={{
@@ -159,9 +161,9 @@ export default function TranscriptImportModal({ isOpen, onClose, onImported, has
         <form onSubmit={handleSubmit} style={{ padding: '20px 24px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '14px' }}>
           {!hasTranscript && !text.trim() && <TranscriptEmptyState compact language={language} />}
           <div style={{
-            background: 'var(--brand-soft)',
-            border: '1px solid var(--border-hust)',
-            borderRadius: '10px',
+            background: 'linear-gradient(135deg, var(--brand-soft), var(--gold-soft))',
+            border: '1px solid var(--gold-border)',
+            borderRadius: '14px',
             padding: '12px 14px',
             fontSize: '0.8rem',
             color: 'var(--text-primary)',
@@ -256,7 +258,7 @@ export default function TranscriptImportModal({ isOpen, onClose, onImported, has
             <button
               type="button"
               onClick={onClose}
-              style={{ padding: '8px 16px', borderRadius: '8px', border: '1px solid var(--border-subtle)', background: 'transparent', color: 'var(--text-muted)', fontSize: '0.84rem', cursor: 'pointer' }}
+              style={{ padding: '9px 16px', borderRadius: '12px', border: '1px solid var(--border-subtle)', background: 'var(--bg-card)', color: 'var(--text-primary)', fontSize: '0.84rem', fontWeight: 500, cursor: 'pointer' }}
             >
               {t('Hủy', 'Cancel')}
             </button>
@@ -264,8 +266,9 @@ export default function TranscriptImportModal({ isOpen, onClose, onImported, has
               type="submit"
               disabled={importing}
               style={{
-                display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 18px', borderRadius: '8px', border: 'none',
+                display: 'flex', alignItems: 'center', gap: '6px', padding: '9px 18px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.18)',
                 background: 'var(--brand-gradient)', color: '#fff', fontSize: '0.84rem', fontWeight: 600, cursor: 'pointer',
+                boxShadow: '0 4px 14px rgba(200, 16, 46, 0.28)',
               }}
             >
               {importing ? <Loader2 size={16} className="spin" /> : <UploadCloud size={16} />}

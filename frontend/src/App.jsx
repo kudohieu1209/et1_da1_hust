@@ -1,24 +1,34 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { 
-  PanelLeft, 
-  PanelLeftOpen, 
-  Sparkles, 
+import {
+  PanelLeft,
+  PanelLeftOpen,
+  Sparkles,
   MoreHorizontal,
   Pin,
   Archive,
   Trash2,
-  FileText
+  FileText,
+  WifiOff,
+  RefreshCw
 } from 'lucide-react';
 import Sidebar from './components/Sidebar';
 import BrandLogo from './components/BrandLogo';
 import ChatTab from './components/ChatTab';
 import AuditTab from './components/AuditTab';
-import RecommendTab from './components/RecommendTab';
 import ProgramsTab from './components/ProgramsTab';
 import SettingsModal from './components/SettingsModal';
 import TranscriptImportModal from './components/TranscriptImportModal';
 import AuthScreen from './components/auth/AuthScreen';
-import { API_BASE_URL, UNAUTHORIZED_EVENT, apiFetch, apiUrl } from './api';
+import StudentState from './components/StudentState';
+import {
+  BACKEND_OFFLINE_EVENT,
+  BACKEND_ONLINE_EVENT,
+  UNAUTHORIZED_EVENT,
+  apiFetch,
+  apiUrl,
+  isBackendUnreachableResponse,
+  isNetworkError
+} from './api';
 import { conversationIdFromUrl, urlWithConversationId } from './conversationUrl';
 
 function updateConversationUrl(conversationId) {
@@ -29,6 +39,14 @@ export default function App() {
   // undefined: đang kiểm tra phiên; null: chưa đăng nhập; object: tài khoản từ /api/auth/me.
   const [account, setAccount] = useState(undefined);
   const [authNotice, setAuthNotice] = useState(null);
+  const [sessionOffline, setSessionOffline] = useState(false);
+  const [retryingSession, setRetryingSession] = useState(false);
+  const [isBackendOffline, setIsBackendOffline] = useState(false);
+  const [auditError, setAuditError] = useState(null);
+  const [auditLoading, setAuditLoading] = useState(false);
+  const [conversationsError, setConversationsError] = useState(false);
+  const [chatHistoryError, setChatHistoryError] = useState(false);
+  const [programsLoadError, setProgramsLoadError] = useState(false);
   const [activeTab, setActiveTab] = useState('chat');
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isSidebarToggleHovered, setIsSidebarToggleHovered] = useState(false);
@@ -38,7 +56,7 @@ export default function App() {
   const [activeConversationId, setActiveConversationId] = useState(null);
 
   // Theme & Language Settings (persisted in localStorage)
-  const [theme, setTheme] = useState(() => localStorage.getItem('hust_advisor_theme') || 'dark');
+  const [theme, setTheme] = useState(() => localStorage.getItem('hust_advisor_theme') || 'light');
   const [language, setLanguage] = useState(() => localStorage.getItem('hust_advisor_lang') || 'vi');
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState('general');
@@ -76,6 +94,18 @@ export default function App() {
     checkSession();
   }, []);
 
+  // Theo dõi trạng thái mất/có kết nối backend và tự đồng bộ lại khi trình duyệt có mạng.
+  useEffect(() => {
+    const handleOffline = () => setIsBackendOffline(true);
+    const handleOnline = () => setIsBackendOffline(false);
+    window.addEventListener(BACKEND_OFFLINE_EVENT, handleOffline);
+    window.addEventListener(BACKEND_ONLINE_EVENT, handleOnline);
+    return () => {
+      window.removeEventListener(BACKEND_OFFLINE_EVENT, handleOffline);
+      window.removeEventListener(BACKEND_ONLINE_EVENT, handleOnline);
+    };
+  }, []);
+
   // Bất kỳ API nào trả 401 (phiên hết hạn/bị thu hồi) thì quay về màn đăng nhập.
   useEffect(() => {
     const handleUnauthorized = () => resetSession('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
@@ -99,6 +129,7 @@ export default function App() {
   }, [language]);
 
   const fetchInitialData = async () => {
+    setAuditLoading(true);
     try {
       const [resProfile, resAudit] = await Promise.all([
         apiFetch(apiUrl('/api/student/profile')),
@@ -106,24 +137,47 @@ export default function App() {
       ]);
 
       let profile = null;
-      if (resProfile.ok) {
+      if (!isBackendUnreachableResponse(resProfile) && resProfile.ok) {
         profile = await resProfile.json();
         setStudentProfile(profile);
       }
+
+      if (isBackendUnreachableResponse(resProfile) || isBackendUnreachableResponse(resAudit)) {
+        setAuditError('offline');
+        setIsBackendOffline(true);
+        return profile;
+      }
+
       if (resAudit.ok) {
         const audit = await resAudit.json();
         setAuditData(audit);
+        setAuditError(null);
+      } else {
+        setAuditError('error');
       }
       return profile;
     } catch (err) {
       console.error('Lỗi kết nối Backend:', err);
+      setAuditError(isNetworkError(err) ? 'offline' : 'error');
       return null;
+    } finally {
+      setAuditLoading(false);
     }
   };
 
-  const checkSession = async () => {
+  const checkSession = async (isRetry = false) => {
+    if (isRetry) {
+      setRetryingSession(true);
+    }
     try {
       const res = await apiFetch(apiUrl('/api/auth/me'));
+      if (isBackendUnreachableResponse(res)) {
+        setSessionOffline(true);
+        setIsBackendOffline(true);
+        return;
+      }
+      setSessionOffline(false);
+      setIsBackendOffline(false);
       if (!res.ok) {
         setAccount(null);
         return;
@@ -132,15 +186,35 @@ export default function App() {
       fetchInitialData();
     } catch (err) {
       console.error('Lỗi kết nối Backend:', err);
-      setAuthNotice(`Không kết nối được máy chủ (${API_BASE_URL || 'API cùng địa chỉ web'}). Hãy kiểm tra backend đang chạy.`);
-      setAccount(null);
+      if (isNetworkError(err)) {
+        setSessionOffline(true);
+        setIsBackendOffline(true);
+      } else {
+        setSessionOffline(true);
+      }
+    } finally {
+      setRetryingSession(false);
     }
   };
+
+  useEffect(() => {
+    if (!sessionOffline) return undefined;
+    const handleBrowserOnline = () => {
+      checkSession(true);
+    };
+    window.addEventListener('online', handleBrowserOnline);
+    return () => window.removeEventListener('online', handleBrowserOnline);
+  }, [sessionOffline]);
 
   // Xóa mọi dữ liệu của người vừa đăng xuất để người sau không thấy.
   const resetSession = (notice = null) => {
     setAccount(null);
     setAuthNotice(notice);
+    setSessionOffline(false);
+    setIsBackendOffline(false);
+    setAuditError(null);
+    setConversationsError(false);
+    setChatHistoryError(false);
     setStudentProfile(null);
     setAuditData(null);
     setConversations([]);
@@ -177,40 +251,45 @@ export default function App() {
 
   const [chatKey, setChatKey] = useState(0);
 
-  const refreshConversations = async (studentId = studentProfile?.info?.student_id) => {
+  const refreshConversations = async (studentId = studentProfile?.info?.student_id || account?.student_id) => {
     if (!studentId) return;
     try {
       const res = await apiFetch(apiUrl('/api/conversations'));
-      if (res.ok) {
-        const data = await res.json();
-        const nextConversations = data.conversations || [];
-        setConversations(nextConversations);
-
-        const linkedId = pendingLinkedConversationId.current;
-        const linkedConversation = nextConversations.find(item => item.id === linkedId);
-        if (linkedConversation) {
-          setActiveTab('chat');
-          setActiveConversationId(linkedId);
-          setIsChatPinned(Boolean(linkedConversation.is_pinned));
-          setChatKey(prev => prev + 1);
-        }
-        pendingLinkedConversationId.current = null;
+      if (isBackendUnreachableResponse(res) || !res.ok) {
+        setConversationsError(true);
+        return;
       }
+      setConversationsError(false);
+      const data = await res.json();
+      const nextConversations = data.conversations || [];
+      setConversations(nextConversations);
+
+      const linkedId = pendingLinkedConversationId.current;
+      const linkedConversation = nextConversations.find(item => item.id === linkedId);
+      if (linkedConversation) {
+        setActiveTab('chat');
+        setActiveConversationId(linkedId);
+        setIsChatPinned(Boolean(linkedConversation.is_pinned));
+        setChatKey(prev => prev + 1);
+      }
+      pendingLinkedConversationId.current = null;
     } catch (err) {
       console.error('Lỗi tải lịch sử hội thoại:', err);
+      setConversationsError(true);
     }
   };
 
+  const activeStudentId = studentProfile?.info?.student_id || account?.student_id;
+
   useEffect(() => {
-    const studentId = studentProfile?.info?.student_id;
-    if (!studentId) return;
+    if (!activeStudentId) return;
     // Đổi hồ sơ thì không được hiển thị nhầm lịch sử của sinh viên trước.
     setActiveConversationId(null);
     setIsChatPinned(false);
     setConversations([]);
     setChatKey(prev => prev + 1);
-    refreshConversations(studentId);
-  }, [studentProfile?.info?.student_id]);
+    refreshConversations(activeStudentId);
+  }, [activeStudentId]);
 
   const handleNewChat = () => {
     updateConversationUrl(null);
@@ -229,10 +308,55 @@ export default function App() {
     setChatKey(prev => prev + 1);
   };
 
-  const handleConversationCreated = (conversationId, studentId) => {
+  const applyConversationTitle = (conversationId, title) => {
+    if (!conversationId || !title) return;
+    setConversations(prev => {
+      if (!prev.some(item => item.id === conversationId)) return prev;
+      return prev.map(item => (
+        item.id === conversationId ? { ...item, title } : item
+      ));
+    });
+  };
+
+  const triggerAsyncTitleGeneration = (conversationId) => {
+    if (!conversationId) return;
+    apiFetch(apiUrl(`/api/conversations/${conversationId}/generate-title`), {
+      method: 'POST'
+    })
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => {
+        if (!data?.title) return;
+        setConversations(prev => {
+          if (!prev.some(item => item.id === conversationId)) {
+            return [data, ...prev];
+          }
+          return prev.map(item => (
+            item.id === conversationId ? { ...item, title: data.title } : item
+          ));
+        });
+      })
+      .catch(err => {
+        console.error('Lỗi tự động đặt tên cuộc trò chuyện:', err);
+      });
+  };
+
+  const handleConversationCreated = (conversationId, studentId, meta = {}) => {
     updateConversationUrl(conversationId);
     setActiveConversationId(conversationId);
     refreshConversations(studentId);
+    if (meta?.shouldGenerateTitle) {
+      triggerAsyncTitleGeneration(conversationId);
+    }
+  };
+
+  const handleConversationUpdated = (meta = {}) => {
+    if (meta?.conversationId && meta?.conversationTitle) {
+      applyConversationTitle(meta.conversationId, meta.conversationTitle);
+    }
+    refreshConversations();
+    if (meta?.shouldGenerateTitle && meta?.conversationId) {
+      triggerAsyncTitleGeneration(meta.conversationId);
+    }
   };
 
   const handleConversationAction = async (action, targetId = activeConversationId, payload = {}) => {
@@ -322,6 +446,28 @@ export default function App() {
     if (data.audit) setAuditData(data.audit);
   };
 
+  if (sessionOffline && !account) {
+    const vi = language === 'vi';
+    return (
+      <div style={{ height: '100vh', width: '100vw', overflow: 'auto', background: 'transparent' }}>
+        <StudentState
+          centered
+          role="alert"
+          variant="offline"
+          eyebrow={vi ? 'Mất kết nối máy chủ' : 'Server unreachable'}
+          title={vi ? 'Không kết nối được tới AHUST' : 'Could not connect to AHUST'}
+          description={vi
+            ? 'Máy chủ hiện chưa phản hồi. Hãy kiểm tra kết nối mạng hoặc khởi động backend rồi thử lại.'
+            : 'The server is not responding yet. Check your connection or start the backend and try again.'}
+          actionLabel={vi ? 'Thử kết nối lại' : 'Reconnect'}
+          actionBusy={retryingSession}
+          actionBusyLabel={vi ? 'Đang kết nối lại…' : 'Reconnecting…'}
+          onAction={() => checkSession(true)}
+        />
+      </div>
+    );
+  }
+
   if (account === undefined) {
     return (
       <div className="auth-loading" role="status">
@@ -331,13 +477,21 @@ export default function App() {
   }
 
   if (account === null) {
-    return <AuthScreen onAuthenticated={handleAuthenticated} notice={authNotice} language={language} />;
+    return (
+      <AuthScreen
+        onAuthenticated={handleAuthenticated}
+        notice={authNotice}
+        language={language}
+        theme={theme}
+        setTheme={setTheme}
+      />
+    );
   }
 
   return (
-    <div style={{ height: '100vh', display: 'flex', overflow: 'hidden', background: 'var(--bg-dark)' }}>
+    <div style={{ height: '100vh', display: 'flex', overflow: 'hidden', background: 'transparent' }}>
       {/* Collapsible navigation sidebar */}
-      <Sidebar 
+      <Sidebar
         isOpen={isSidebarOpen}
         setIsOpen={setIsSidebarOpen}
         activeTab={activeTab}
@@ -345,6 +499,8 @@ export default function App() {
         auditData={auditData}
         studentProfile={studentProfile}
         conversations={conversations}
+        conversationsError={conversationsError}
+        onRetryConversations={() => refreshConversations()}
         activeConversationId={activeConversationId}
         onNewChat={handleNewChat}
         onSelectConversation={handleSelectConversation}
@@ -364,255 +520,335 @@ export default function App() {
         overflow: 'hidden',
         position: 'relative'
       }}>
-        {/* Workspace header */}
-        <header style={{
-          height: '44px',
-          borderBottom: 'none',
-          background: 'transparent',
+        {/* Floating top controls */}
+        <div style={{
+          position: 'absolute',
+          top: '14px',
+          left: '16px',
+          right: '18px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: '0 16px',
-          zIndex: 30,
-          flexShrink: 0
+          pointerEvents: 'none',
+          zIndex: 40
         }}>
-          {/* Left: Sidebar Toggle (when closed) & Student Switcher Pill */}
+          {/* Left: Sidebar Toggle & Brand Pill (when sidebar is closed) */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             {!isSidebarOpen && (
-              <button
-                onClick={() => {
-                  setIsSidebarToggleHovered(false);
-                  setIsSidebarOpen(true);
-                }}
-                title={language === 'vi' ? 'Mở thanh bên' : 'Open Sidebar'}
-                style={{
-                  background: isSidebarToggleHovered ? 'var(--sidebar-hover)' : 'transparent',
-                  border: 'none',
-                  color: isSidebarToggleHovered ? 'var(--text-primary)' : 'var(--text-secondary)',
-                  cursor: 'pointer',
-                  width: '36px',
-                  height: '36px',
-                  borderRadius: '8px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  transition: 'all 0.15s ease'
-                }}
-                onMouseEnter={() => setIsSidebarToggleHovered(true)}
-                onMouseLeave={() => setIsSidebarToggleHovered(false)}
-              >
-                {isSidebarToggleHovered ? <PanelLeftOpen size={18} /> : <PanelLeft size={18} />}
-              </button>
-            )}
-            {!isSidebarOpen && (
-              <button
-                type="button"
-                onClick={handleNewChat}
-                className="apple-press"
-                title={language === 'vi' ? 'Cuộc trò chuyện mới' : 'New chat'}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  padding: '4px 6px',
-                  borderRadius: '8px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                  transition: 'background 0.15s ease'
-                }}
-                onMouseEnter={e => e.currentTarget.style.background = 'var(--sidebar-hover)'}
-                onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-              >
-                <BrandLogo size={24} />
-                <span style={{ 
-                  fontSize: '1rem', 
-                  fontWeight: '600', 
-                  color: 'var(--text-primary)', 
-                  letterSpacing: '-0.01em',
-                  lineHeight: 1
-                }}>
-                  HUST Advisor
-                </span>
-              </button>
-            )}
-
-          </div>
-
-          {/* Conversation actions: pin, archive and delete */}
-          <div style={{ display: 'flex', alignItems: 'center', position: 'relative' }} ref={chatMenuRef}>
-            <button
-              onClick={() => setIsChatMenuOpen(prev => !prev)}
-              title={language === 'vi' ? 'Tùy chọn đoạn chat' : 'Chat options'}
-              style={{
-                width: '36px',
-                height: '36px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderRadius: '8px',
-                border: 'none',
-                background: isChatMenuOpen ? 'var(--sidebar-hover)' : 'transparent',
-                color: isChatMenuOpen ? 'var(--text-primary)' : 'var(--text-secondary)',
-                cursor: 'pointer',
-                transition: 'all 0.15s ease'
-              }}
-              onMouseEnter={e => {
-                e.currentTarget.style.color = 'var(--text-primary)';
-                e.currentTarget.style.background = 'var(--sidebar-hover)';
-              }}
-              onMouseLeave={e => {
-                if (!isChatMenuOpen) {
-                  e.currentTarget.style.color = 'var(--text-secondary)';
-                  e.currentTarget.style.background = 'transparent';
-                }
-              }}
-            >
-              <MoreHorizontal size={19} />
-            </button>
-
-            {/* Conversation action menu */}
-            {isChatMenuOpen && (
               <div style={{
-                position: 'absolute',
-                top: 'calc(100% + 6px)',
-                right: 0,
-                width: '235px',
+                pointerEvents: 'auto',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                padding: '4px 10px 4px 4px',
+                borderRadius: '999px',
                 background: 'var(--bg-surface)',
+                backdropFilter: 'blur(20px) saturate(180%)',
+                WebkitBackdropFilter: 'blur(20px) saturate(180%)',
                 border: '1px solid var(--border-subtle)',
-                borderRadius: '14px',
-                padding: '6px',
-                boxShadow: 'var(--shadow-md)',
-                backdropFilter: 'blur(20px)',
-                zIndex: 100,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '2px'
+                boxShadow: 'var(--shadow-md)'
               }}>
-                {/* 1. Xem các tệp trong đoạn chat */}
                 <button
                   onClick={() => {
-                    setIsChatMenuOpen(false);
-                    handleOpenImport();
+                    setIsSidebarToggleHovered(false);
+                    setIsSidebarOpen(true);
                   }}
+                  title={language === 'vi' ? 'Mở thanh bên' : 'Open Sidebar'}
                   style={{
+                    background: isSidebarToggleHovered ? 'var(--sidebar-hover)' : 'transparent',
+                    border: 'none',
+                    color: isSidebarToggleHovered ? 'var(--text-primary)' : 'var(--text-secondary)',
+                    cursor: 'pointer',
+                    width: '32px',
+                    height: '32px',
+                    borderRadius: '50%',
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '10px',
-                    padding: '9px 12px',
-                    borderRadius: '8px',
-                    border: 'none',
-                    background: 'transparent',
-                    color: 'var(--text-primary)',
-                    fontSize: '0.85rem',
-                    fontWeight: '500',
-                    cursor: 'pointer',
-                    width: '100%',
-                    textAlign: 'left',
-                    transition: 'background 0.15s ease'
+                    justifyContent: 'center',
+                    transition: 'all 0.15s ease'
                   }}
-                  onMouseEnter={e => e.currentTarget.style.background = 'var(--sidebar-hover)'}
-                  onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                  onMouseEnter={() => setIsSidebarToggleHovered(true)}
+                  onMouseLeave={() => setIsSidebarToggleHovered(false)}
                 >
-                  <FileText size={16} color="var(--text-muted)" />
-                  <span>{language === 'vi' ? 'Xem các tệp trong đoạn chat' : 'View files in chat'}</span>
+                  {isSidebarToggleHovered ? <PanelLeftOpen size={17} /> : <PanelLeft size={17} />}
                 </button>
-
-                {/* 2. Ghim đoạn chat */}
                 <button
-                  onClick={() => {
-                    setIsChatMenuOpen(false);
-                    handleConversationAction('pin');
-                  }}
+                  type="button"
+                  onClick={handleNewChat}
+                  className="apple-press"
+                  title={language === 'vi' ? 'Cuộc trò chuyện mới' : 'New chat'}
                   style={{
+                    background: 'transparent',
+                    border: 'none',
+                    padding: '4px 6px',
+                    borderRadius: '999px',
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '10px',
-                    padding: '9px 12px',
-                    borderRadius: '8px',
-                    border: 'none',
-                    background: 'transparent',
-                    color: 'var(--text-primary)',
-                    fontSize: '0.85rem',
-                    fontWeight: '500',
+                    gap: '7px',
                     cursor: 'pointer',
-                    width: '100%',
                     textAlign: 'left',
                     transition: 'background 0.15s ease'
                   }}
                   onMouseEnter={e => e.currentTarget.style.background = 'var(--sidebar-hover)'}
                   onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                 >
-                  <Pin size={16} color={isChatPinned ? 'var(--brand-accent)' : 'var(--text-muted)'} />
-                  <span>
-                    {isChatPinned 
-                      ? (language === 'vi' ? 'Bỏ ghim đoạn chat' : 'Unpin chat') 
-                      : (language === 'vi' ? 'Ghim đoạn chat' : 'Pin chat')}
+                  <BrandLogo size={22} />
+                  <span style={{
+                    fontSize: '0.92rem',
+                    fontWeight: '700',
+                    color: 'var(--text-primary)',
+                    letterSpacing: '-0.02em',
+                    lineHeight: 1
+                  }}>
+                    AHUST
                   </span>
-                </button>
-
-                {/* 3. Lưu trữ */}
-                <button
-                  onClick={() => {
-                    setIsChatMenuOpen(false);
-                    handleConversationAction('archive');
-                  }}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '10px',
-                    padding: '9px 12px',
-                    borderRadius: '8px',
-                    border: 'none',
-                    background: 'transparent',
-                    color: 'var(--text-primary)',
-                    fontSize: '0.85rem',
-                    fontWeight: '500',
-                    cursor: 'pointer',
-                    width: '100%',
-                    textAlign: 'left',
-                    transition: 'background 0.15s ease'
-                  }}
-                  onMouseEnter={e => e.currentTarget.style.background = 'var(--sidebar-hover)'}
-                  onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                >
-                  <Archive size={16} color="var(--text-muted)" />
-                  <span>{language === 'vi' ? 'Lưu trữ' : 'Archive'}</span>
-                </button>
-
-                {/* 4. Xóa */}
-                <button
-                  onClick={() => {
-                    setIsChatMenuOpen(false);
-                    handleConversationAction('delete');
-                  }}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '10px',
-                    padding: '9px 12px',
-                    borderRadius: '8px',
-                    border: 'none',
-                    background: 'transparent',
-                    color: 'var(--danger)',
-                    fontSize: '0.85rem',
-                    fontWeight: '500',
-                    cursor: 'pointer',
-                    width: '100%',
-                    textAlign: 'left',
-                    transition: 'background 0.15s ease'
-                  }}
-                  onMouseEnter={e => e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)'}
-                  onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                >
-                  <Trash2 size={16} color="var(--danger)" />
-                  <span>{language === 'vi' ? 'Xóa' : 'Delete'}</span>
                 </button>
               </div>
             )}
           </div>
-        </header>
+
+          {/* Conversation actions: ẩn khi không ở tab chat, chưa có đoạn chat hoặc mất kết nối */}
+          {activeTab === 'chat' && Boolean(activeConversationId) && !chatHistoryError && !isBackendOffline ? (
+            <div style={{ display: 'flex', alignItems: 'center', position: 'relative', pointerEvents: 'auto' }} ref={chatMenuRef}>
+              <button
+                onClick={() => setIsChatMenuOpen(prev => !prev)}
+                className="apple-press"
+                title={language === 'vi' ? 'Tùy chọn đoạn chat' : 'Chat options'}
+                style={{
+                  width: '40px',
+                  height: '40px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  borderRadius: '50%',
+                  border: isChatMenuOpen ? '1px solid var(--border-hust)' : '1px solid var(--border-subtle)',
+                  background: isChatMenuOpen ? 'var(--bg-card-active)' : 'var(--bg-surface)',
+                  backdropFilter: 'blur(20px) saturate(180%)',
+                  WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                  color: isChatMenuOpen ? 'var(--brand-accent)' : 'var(--text-primary)',
+                  cursor: 'pointer',
+                  boxShadow: 'var(--shadow-md)',
+                  transition: 'all 0.16s var(--ease-apple)'
+                }}
+                onMouseEnter={e => {
+                  e.currentTarget.style.borderColor = 'var(--border-hust)';
+                  e.currentTarget.style.color = 'var(--brand-accent)';
+                  e.currentTarget.style.transform = 'translateY(-1px)';
+                }}
+                onMouseLeave={e => {
+                  e.currentTarget.style.transform = 'none';
+                  if (!isChatMenuOpen) {
+                    e.currentTarget.style.borderColor = 'var(--border-subtle)';
+                    e.currentTarget.style.color = 'var(--text-primary)';
+                  }
+                }}
+              >
+                <MoreHorizontal size={19} />
+              </button>
+
+              {/* Conversation action menu */}
+              {isChatMenuOpen && (
+                <div style={{
+                  position: 'absolute',
+                  top: 'calc(100% + 6px)',
+                  right: 0,
+                  width: '235px',
+                  background: 'var(--bg-surface)',
+                  border: '1px solid var(--border-subtle)',
+                  borderRadius: '16px',
+                  padding: '6px',
+                  boxShadow: 'var(--shadow-md)',
+                  backdropFilter: 'blur(24px) saturate(180%)',
+                  WebkitBackdropFilter: 'blur(24px) saturate(180%)',
+                  zIndex: 100,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '2px',
+                  animation: 'appleMenuScale 0.14s var(--ease-apple)'
+                }}>
+                  {/* 1. Xem các tệp trong đoạn chat */}
+                  <button
+                    onClick={() => {
+                      setIsChatMenuOpen(false);
+                      handleOpenImport();
+                    }}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '10px',
+                      padding: '9px 12px',
+                      borderRadius: '8px',
+                      border: 'none',
+                      background: 'transparent',
+                      color: 'var(--text-primary)',
+                      fontSize: '0.85rem',
+                      fontWeight: '500',
+                      cursor: 'pointer',
+                      width: '100%',
+                      textAlign: 'left',
+                      transition: 'background 0.15s ease'
+                    }}
+                    onMouseEnter={e => e.currentTarget.style.background = 'var(--sidebar-hover)'}
+                    onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                  >
+                    <FileText size={16} color="var(--text-muted)" />
+                    <span>{language === 'vi' ? 'Xem các tệp trong đoạn chat' : 'View files in chat'}</span>
+                  </button>
+
+                  {/* 2. Ghim đoạn chat */}
+                  <button
+                    onClick={() => {
+                      setIsChatMenuOpen(false);
+                      handleConversationAction('pin');
+                    }}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '10px',
+                      padding: '9px 12px',
+                      borderRadius: '8px',
+                      border: 'none',
+                      background: 'transparent',
+                      color: 'var(--text-primary)',
+                      fontSize: '0.85rem',
+                      fontWeight: '500',
+                      cursor: 'pointer',
+                      width: '100%',
+                      textAlign: 'left',
+                      transition: 'background 0.15s ease'
+                    }}
+                    onMouseEnter={e => e.currentTarget.style.background = 'var(--sidebar-hover)'}
+                    onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                  >
+                    <Pin size={16} color={isChatPinned ? 'var(--brand-accent)' : 'var(--text-muted)'} />
+                    <span>
+                      {isChatPinned
+                        ? (language === 'vi' ? 'Bỏ ghim đoạn chat' : 'Unpin chat')
+                        : (language === 'vi' ? 'Ghim đoạn chat' : 'Pin chat')}
+                    </span>
+                  </button>
+
+                  {/* 3. Lưu trữ */}
+                  <button
+                    onClick={() => {
+                      setIsChatMenuOpen(false);
+                      handleConversationAction('archive');
+                    }}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '10px',
+                      padding: '9px 12px',
+                      borderRadius: '8px',
+                      border: 'none',
+                      background: 'transparent',
+                      color: 'var(--text-primary)',
+                      fontSize: '0.85rem',
+                      fontWeight: '500',
+                      cursor: 'pointer',
+                      width: '100%',
+                      textAlign: 'left',
+                      transition: 'background 0.15s ease'
+                    }}
+                    onMouseEnter={e => e.currentTarget.style.background = 'var(--sidebar-hover)'}
+                    onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                  >
+                    <Archive size={16} color="var(--text-muted)" />
+                    <span>{language === 'vi' ? 'Lưu trữ' : 'Archive'}</span>
+                  </button>
+
+                  {/* 4. Xóa */}
+                  <button
+                    onClick={() => {
+                      setIsChatMenuOpen(false);
+                      handleConversationAction('delete');
+                    }}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '10px',
+                      padding: '9px 12px',
+                      borderRadius: '8px',
+                      border: 'none',
+                      background: 'transparent',
+                      color: 'var(--danger)',
+                      fontSize: '0.85rem',
+                      fontWeight: '500',
+                      cursor: 'pointer',
+                      width: '100%',
+                      textAlign: 'left',
+                      transition: 'background 0.15s ease'
+                    }}
+                    onMouseEnter={e => e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)'}
+                    onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                  >
+                    <Trash2 size={16} color="var(--danger)" />
+                    <span>{language === 'vi' ? 'Xóa' : 'Delete'}</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div />
+          )}
+        </div>
+
+        {/* Workspace offline indicator (shown when not already displaying a full centered offline card) */}
+        {isBackendOffline &&
+          !(activeTab === 'chat' && chatHistoryError) &&
+          !(activeTab === 'audit' && !auditData && auditError) &&
+          !(activeTab === 'programs' && programsLoadError) && (
+            <div style={{
+              position: 'absolute',
+              top: '14px',
+              left: '50%',
+              transform: 'translateX(-50%)',
+              zIndex: 35,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '7px 14px',
+              borderRadius: '999px',
+              background: 'var(--bg-surface)',
+              backdropFilter: 'blur(20px) saturate(180%)',
+              WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+              border: '1px solid var(--border-hust)',
+              boxShadow: 'var(--shadow-sm)',
+              color: 'var(--text-primary)',
+              fontSize: '0.8rem',
+              fontWeight: 500,
+              maxWidth: 'calc(100% - 32px)'
+            }} role="status">
+              <WifiOff size={14} color="var(--danger)" style={{ flexShrink: 0 }} />
+              <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {language === 'vi' ? 'Đang mất kết nối máy chủ AHUST' : 'AHUST server disconnected'}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  fetchInitialData();
+                  refreshConversations();
+                }}
+                style={{
+                  background: 'var(--brand-soft)',
+                  border: 'none',
+                  color: 'var(--brand-accent)',
+                  fontSize: '0.78rem',
+                  fontWeight: 600,
+                  padding: '3px 10px',
+                  borderRadius: '999px',
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  flexShrink: 0
+                }}
+              >
+                <RefreshCw size={12} />
+                <span>{language === 'vi' ? 'Thử lại' : 'Retry'}</span>
+              </button>
+            </div>
+          )}
 
         {/* Apple Dynamic Island Toast Notification */}
         {toastMessage && (
@@ -626,41 +862,60 @@ export default function App() {
         <main style={{ flex: 1, overflow: 'hidden', position: 'relative' }}>
           <div key={activeTab} className="apple-view-transition" style={{ height: '100%' }}>
             {activeTab === 'chat' && (
-              <ChatTab 
+              <ChatTab
                 key={chatKey}
                 onNavigateTab={setActiveTab}
+                onNewChat={handleNewChat}
+                onHistoryErrorChange={setChatHistoryError}
                 studentProfile={studentProfile}
                 studentId={studentProfile?.info?.student_id}
                 conversationId={activeConversationId}
                 onConversationCreated={handleConversationCreated}
-                onConversationUpdated={() => refreshConversations()}
+                onConversationUpdated={handleConversationUpdated}
                 onOpenImport={handleOpenImport}
                 language={language}
               />
             )}
 
             {activeTab !== 'chat' && (
-              <div style={{ 
-                height: '100%', 
-                overflowY: 'auto', 
-                padding: '24px 28px',
-                maxWidth: '1280px',
-                margin: '0 auto'
+              <div style={{
+                height: '100%',
+                width: '100%',
+                overflowY: 'auto'
               }}>
-                {activeTab === 'audit' && (
-                  <AuditTab 
-                    auditData={auditData} 
-                    onNavigateTab={setActiveTab}
-                    onOpenImport={handleOpenImport}
-                    hasTranscript={studentProfile ? (studentProfile.transcript || []).length > 0 : undefined}
-                    language={language}
-                  />
-                )}
+                <div style={{
+                  padding: '24px 28px',
+                  maxWidth: '1280px',
+                  margin: '0 auto',
+                  height: activeTab === 'audit' && !auditData && auditError ? '100%' : undefined
+                }}>
+                  {activeTab === 'audit' && (
+                    <AuditTab
+                      auditData={auditData}
+                      onNavigateTab={setActiveTab}
+                      onOpenImport={handleOpenImport}
+                      loadError={auditError}
+                      onRetry={fetchInitialData}
+                      retrying={auditLoading}
+                      hasTranscript={studentProfile ? (studentProfile.transcript || []).length > 0 : undefined}
+                      transcript={studentProfile?.transcript}
+                      transcriptUpdatedAt={studentProfile?.transcript_updated_at}
+                      language={language}
+                    />
+                  )}
 
-                {activeTab === 'recommend' && (
-                  <RecommendTab />
-                )}
-                {activeTab === 'programs' && <ProgramsTab />}
+                  {activeTab === 'programs' && (
+                    <ProgramsTab
+                      programCode={studentProfile?.info?.program_code || account?.program_code || auditData?.curriculum?.program_code || ''}
+                      curriculumVersion={studentProfile?.info?.curriculum_version || account?.curriculum_version || auditData?.curriculum?.curriculum_version || ''}
+                      transcript={studentProfile?.transcript}
+                      auditData={auditData}
+                      onOpenImport={handleOpenImport}
+                      onLoadErrorChange={setProgramsLoadError}
+                      language={language}
+                    />
+                  )}
+                </div>
               </div>
             )}
           </div>
@@ -668,7 +923,7 @@ export default function App() {
       </div>
 
       {/* 3. Settings Dialog Modal */}
-      <SettingsModal 
+      <SettingsModal
         isOpen={isSettingsOpen}
         onClose={handleCloseSettings}
         initialTab={settingsTab}

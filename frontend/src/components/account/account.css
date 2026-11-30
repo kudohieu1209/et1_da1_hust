@@ -1,9 +1,73 @@
 /* Khu vực tài khoản (cuối sidebar) và hộp thoại Cài đặt.
    Chỉ dùng design token có sẵn trong index.css để tự theo theme sáng/tối. */
 
-/* ---------- Avatar ---------- */
+/* ---------- Avatar & Apple Toggle ---------- */
 .memory-fields { border: 0; padding: 0; margin: 0; min-width: 0; }
-.memory-toggle { display: flex; align-items: center; gap: 8px; margin: 16px 0; font-size: 0.86rem; }
+.memory-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 14px 0 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--bg-card);
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.apple-switch {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 42px;
+  height: 24px;
+}
+
+.apple-switch input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.apple-switch__track {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--border-subtle);
+  transition: background 0.2s var(--ease-apple);
+}
+
+.apple-switch__track::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.2s var(--ease-apple);
+}
+
+.apple-switch input:checked + .apple-switch__track {
+  background: var(--hust-red);
+}
+
+.apple-switch input:checked + .apple-switch__track::after {
+  transform: translateX(18px);
+}
+
+.apple-switch input:focus-visible + .apple-switch__track {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+}
 
 .account-avatar {
   display: inline-flex;
@@ -24,40 +88,94 @@
   object-fit: cover;
 }
 
-/* ---------- Trigger ---------- */
+/* ---------- Footer bar ---------- */
 .account {
   position: relative;
-  padding: 8px;
+  padding: 8px 10px;
   border-top: 1px solid var(--border-subtle);
   background: var(--sidebar-footer-bg);
 }
 
-.account-trigger {
+.account-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.account-profile-btn {
   display: flex;
   align-items: center;
   gap: 10px;
-  width: 100%;
-  padding: 7px 8px;
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
   border: 1px solid transparent;
-  border-radius: var(--radius-md, 10px);
+  border-radius: 12px;
   background: transparent;
   color: var(--text-primary);
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background var(--dur-fast, 150ms) ease, border-color var(--dur-fast, 150ms) ease;
 }
 
-.account-trigger:hover,
-.account-trigger[aria-expanded='true'] {
+.account-profile-btn:hover,
+.account-profile-btn[aria-expanded='true'] {
   background: var(--sidebar-hover);
-}
-
-.account-trigger[aria-expanded='true'] {
   border-color: var(--border-subtle);
 }
 
-.account-trigger:focus-visible,
+.account-profile-btn__text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+
+.account-profile-btn__name,
+.account-profile-btn__program {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.account-profile-btn__name {
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
+.account-profile-btn__program {
+  font-size: 0.76rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--text-muted);
+}
+
+.account-settings-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.account-settings-btn:hover {
+  background: var(--sidebar-hover);
+  border-color: var(--border-subtle);
+  color: var(--brand-accent);
+}
+
+.account-profile-btn:focus-visible,
+.account-settings-btn:focus-visible,
 .account-menu__item:focus-visible,
 .settings-tab:focus-visible,
 .settings-segment button:focus-visible,
@@ -68,41 +186,6 @@
   outline-offset: 2px;
 }
 
-.account-trigger__text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  flex: 1;
-}
-
-.account-trigger__name,
-.account-trigger__sub {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.account-trigger__name {
-  font-size: 0.86rem;
-  font-weight: 600;
-}
-
-.account-trigger__sub {
-  font-size: 0.74rem;
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.account-trigger__sub.is-warning {
-  color: var(--danger);
-}
-
-.account-trigger__chevron {
-  flex-shrink: 0;
-  color: var(--text-muted);
-}
-
 /* ---------- Menu ---------- */
 /* Render qua portal; left/bottom/width do AccountMenu tính từ vị trí nút. */
 .account-menu {
@@ -111,8 +194,10 @@
   max-width: calc(100vw - 16px);
   padding: 6px;
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg, 14px);
+  border-radius: 16px;
   background: var(--bg-surface);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
   box-shadow: var(--shadow-md);
   transform-origin: bottom center;
   animation: account-menu-in 160ms var(--ease-apple, ease-out);
@@ -257,13 +342,15 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-width: 640px;
+  max-width: 660px;
   /* Chiều cao cố định: đổi tab không làm hộp thoại co giãn. */
   height: min(600px, 90vh);
   overflow: hidden;
   border: 1px solid var(--border-subtle);
-  border-radius: 18px;
+  border-radius: 22px;
   background: var(--bg-surface);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
 }
 
 .settings-header {
@@ -365,12 +452,31 @@
   color: var(--text-muted);
 }
 
+/* Documents indexed for RAG, one per line, boxed like .settings-readonly. */
+.settings-source-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 12px 14px 12px 32px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--bg-card);
+  font-size: 0.83rem;
+  line-height: 1.45;
+  color: var(--text-primary);
+}
+
+.settings-source-list li::marker {
+  color: var(--text-muted);
+}
+
 .settings-segment {
   display: inline-flex;
   padding: 3px;
   border: 1px solid var(--border-subtle);
-  border-radius: 10px;
-  background: var(--bg-card);
+  border-radius: 12px;
+  background: var(--sidebar-hover);
 }
 
 .settings-segment button {
@@ -379,7 +485,7 @@
   gap: 6px;
   padding: 6px 14px;
   border: none;
-  border-radius: 7px;
+  border-radius: 9px;
   background: transparent;
   color: var(--text-secondary);
   font: inherit;
@@ -388,10 +494,10 @@
 }
 
 .settings-segment button[aria-checked='true'] {
-  background: var(--brand-soft);
+  background: var(--bg-card-active);
   color: var(--text-primary);
   font-weight: 600;
-  box-shadow: inset 0 0 0 1px var(--border-hust, var(--border-focus));
+  box-shadow: var(--shadow-sm);
 }
 
 .settings-segment button[aria-checked='true'] svg {
@@ -422,11 +528,71 @@
   padding: 0;
   border: 2px solid transparent;
   border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
   cursor: pointer;
 }
 
 .settings-swatch[aria-checked='true'] {
   border-color: var(--text-primary);
+}
+
+.settings-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: opacity 0.2s ease;
+}
+
+/* Tab Tài khoản: MSSV + đăng xuất trên một thẻ; mật khẩu mới và nhập lại đứng cạnh nhau. */
+.settings-account-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--bg-card);
+}
+
+.settings-account-card__id {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.settings-account-card__label {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.settings-account-card__tag {
+  align-self: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--sidebar-hover);
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.settings-fields--password {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.settings-field--full {
+  grid-column: 1 / -1;
+}
+
+.settings-fields.is-dimmed {
+  opacity: 0.62;
 }
 
 .settings-field {
@@ -441,10 +607,44 @@
   color: var(--text-secondary);
 }
 
+.settings-field__hint {
+  font-size: 0.74rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.settings-password {
+  position: relative;
+}
+
+.settings-password .settings-input {
+  width: 100%;
+  padding-right: 38px;
+}
+
+.settings-password__toggle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  display: flex;
+  padding: 6px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.settings-password__toggle:hover {
+  color: var(--text-primary);
+  background: var(--sidebar-hover);
+}
+
 .settings-input {
-  padding: 9px 12px;
+  padding: 10px 12px;
   border: 1px solid var(--border-subtle);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--bg-card);
   color: var(--text-primary);
   font: inherit;
@@ -454,6 +654,7 @@
 .settings-input:focus {
   outline: none;
   border-color: var(--border-focus, var(--brand-accent));
+  box-shadow: 0 0 0 3.5px var(--hust-red-glow);
 }
 
 .settings-readonly {
@@ -514,10 +715,20 @@
   border-color: transparent;
   background: var(--brand-gradient, var(--hust-red));
   color: #fff;
+  box-shadow: 0 4px 12px rgba(200, 16, 46, 0.25);
 }
 
 .settings-button--primary:hover:not(:disabled) {
   background: var(--hust-red-hover, var(--hust-red));
+}
+
+.settings-button--danger {
+  color: var(--danger);
+  border-color: var(--border-hust);
+}
+
+.settings-button--danger:hover:not(:disabled) {
+  background: var(--danger-bg);
 }
 
 .settings-status {
@@ -551,6 +762,10 @@
     grid-template-columns: 1fr;
   }
 
+  .settings-fields--password {
+    grid-template-columns: 1fr;
+  }
+
   .settings-tabs {
     flex-direction: row;
     overflow-x: auto;
@@ -559,19 +774,8 @@
   }
 }
 
-.settings-window .spin {
-  animation: settings-spin 0.9s linear infinite;
-}
-
-@keyframes settings-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .account-menu,
-  .settings-window .spin {
+  .account-menu {
     animation: none;
   }
 }

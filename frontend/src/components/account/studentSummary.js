@@ -13,6 +13,20 @@ export const AVATAR_GRADIENTS = [
   { id: 'charcoal', vi: 'Xám than', en: 'Charcoal', value: 'linear-gradient(135deg, #525254, #222224)' },
 ];
 
+// MSSV HUST bắt đầu bằng năm nhập học; khóa K = năm - 1955 (2022 -> K67).
+const FIRST_COHORT_YEAR = 1955;
+const COHORT_PATTERN = /\bK(\d{2})\b/i;
+
+/** Khóa "K67": ưu tiên tên lớp (đăng ký bắt buộc ghi khóa), rồi tới năm đầu MSSV. */
+export function cohortLabel(info = {}) {
+  for (const text of [info.class_name, info.student_name]) {
+    const match = String(text || '').match(COHORT_PATTERN);
+    if (match) return `K${match[1]}`;
+  }
+  const year = Number(String(info.student_id || '').match(/^(20\d{2})\d{4}$/)?.[1]);
+  return year ? `K${year - FIRST_COHORT_YEAR}` : '';
+}
+
 const formatCredits = (value) => (Number.isInteger(value) ? String(value) : value.toFixed(1));
 
 export function getInitials(name) {
@@ -40,6 +54,7 @@ export function buildStudentSummary(profile, audit) {
     studentId: info.student_id || '',
     className: info.class_name || '',
     programCode,
+    cohort: cohortLabel(info),
     curriculumVersion: version,
     programName: curriculum.name || info.program_name || '',
     cpa: typeof audit?.cpa === 'number' ? audit.cpa : null,

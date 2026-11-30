@@ -1,0 +1,132 @@
+.progress-overview {
+  justify-content: flex-start;
+  gap: 18px;
+}
+
+/* Four KPI boxes on one row; two per row on narrow screens. */
+.progress-overview__kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-overview__kpi {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+}
+
+.progress-overview__kpi dt {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.progress-overview__kpi dd {
+  margin: 2px 0 0;
+  overflow: hidden;
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-primary);
+}
+
+.progress-overview__chart {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-overview__column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+
+/* Label sits directly on top of its bar, whatever the bar height. */
+.progress-overview__value {
+  margin-bottom: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--text-secondary);
+}
+
+.progress-overview__track {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
+  height: 150px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.progress-overview__bar {
+  width: min(56%, 44px);
+  min-height: 2px;
+  border-radius: 8px 8px 0 0;
+  background: var(--hust-red);
+  transition: height var(--dur-normal) var(--ease-apple);
+}
+
+/* All grade columns share the brand red; F uses the warning colour. */
+.progress-overview__bar--fail { background: var(--warning); }
+
+.progress-overview__grade.is-fail {
+  color: var(--warning);
+}
+
+.progress-overview__grade {
+  margin-top: 6px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.progress-overview__percent {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 720px) {
+  .progress-overview__kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .progress-overview__kpi dd {
+    font-size: 1.2rem;
+  }
+
+  .progress-overview__chart {
+    gap: 4px;
+  }
+
+  .progress-overview__track {
+    height: 120px;
+  }
+
+  .progress-overview__value {
+    font-size: 0.66rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-overview__bar { transition: none; }
+}

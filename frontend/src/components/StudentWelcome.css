@@ -1,3 +1,23 @@
+.student-welcome-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 6px;
+  text-align: center;
+}
+
+.student-welcome__prompt {
+  margin: 0;
+  max-width: 640px;
+  font-family: var(--font-heading);
+  font-size: clamp(1.06rem, 2vw, 1.28rem);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+}
+
 .student-welcome {
   display: grid;
   place-items: center;
@@ -37,6 +57,7 @@
 }
 
 @media (max-height: 700px) {
+  .student-welcome-stack { gap: 10px; margin-bottom: 2px; }
   .student-welcome { width: 104px; height: 184px; }
 }
 

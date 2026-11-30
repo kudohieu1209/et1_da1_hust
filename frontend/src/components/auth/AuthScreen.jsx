@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { AlertCircle, Eye, EyeOff, Loader2, LogIn, UserPlus } from 'lucide-react';
+import { AlertCircle, Eye, EyeOff, Loader2, LogIn, Moon, Sun, UserPlus } from 'lucide-react';
 import BrandLogo from '../BrandLogo';
-import ProgramsTab from '../ProgramsTab';
 import { apiFetch, apiUrl, readError } from '../../api';
 import './auth.css';
 
@@ -19,8 +18,11 @@ const EMPTY_REGISTER = {
   confirm: '',
 };
 
-function PasswordInput({ id, value, onChange, autoComplete, placeholder }) {
+function PasswordInput({ id, value, onChange, autoComplete, placeholder, language = 'vi' }) {
   const [visible, setVisible] = useState(false);
+  const label = language === 'vi'
+    ? (visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu')
+    : (visible ? 'Hide password' : 'Show password');
   return (
     <div className="auth-password">
       <input
@@ -37,7 +39,7 @@ function PasswordInput({ id, value, onChange, autoComplete, placeholder }) {
         type="button"
         className="auth-password__toggle"
         onClick={() => setVisible((v) => !v)}
-        aria-label={visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+        aria-label={label}
       >
         {visible ? <EyeOff size={16} /> : <Eye size={16} />}
       </button>
@@ -49,7 +51,7 @@ function PasswordInput({ id, value, onChange, autoComplete, placeholder }) {
  * Màn hình toàn trang khi chưa đăng nhập. Thành công thì backend đặt cookie
  * phiên (HttpOnly) và trả về thông tin tài khoản cho onAuthenticated.
  */
-export default function AuthScreen({ onAuthenticated, notice, language = 'vi' }) {
+export default function AuthScreen({ onAuthenticated, notice, language = 'vi', theme, setTheme }) {
   const t = (vi, en) => (language === 'vi' ? vi : en);
   const [mode, setMode] = useState('login');
   const [login, setLogin] = useState({ student_id: '', password: '' });
@@ -77,11 +79,28 @@ export default function AuthScreen({ onAuthenticated, notice, language = 'vi' })
   }, []);
 
   const selectedProgram = programs.find((p) => p.code === register.program_code) || programs[0];
-  const cohortHint = selectedProgram?.cohorts?.join(', ') || '—';
+  const supportedCohorts = selectedProgram?.cohorts || [];
+  const cohortHint = supportedCohorts.join(', ') || '—';
+  const matchedCohort = register.class_name.match(/\b(K\d{2})\b/i)?.[1]?.toUpperCase() || '';
 
   const switchMode = (next) => {
     setMode(next);
     setError('');
+  };
+
+  const applyCohortChip = (cohort) => {
+    setRegister((prev) => {
+      const trimmed = prev.class_name.trim();
+      let nextClass;
+      if (!trimmed) {
+        nextClass = `${prev.program_code} - ${cohort}`;
+      } else if (/\bK\d{2}\b/i.test(trimmed)) {
+        nextClass = trimmed.replace(/\bK\d{2}\b/i, cohort);
+      } else {
+        nextClass = `${trimmed} - ${cohort}`;
+      }
+      return { ...prev, class_name: nextClass };
+    });
   };
 
   const submit = async (path, body, fallback) => {
@@ -120,8 +139,19 @@ export default function AuthScreen({ onAuthenticated, notice, language = 'vi' })
       setError(t('MSSV gồm đúng 8 chữ số.', 'Student ID must be 8 digits.'));
       return;
     }
-    if (!/\bK\d{2}\b/i.test(register.class_name)) {
+    const cohortMatch = register.class_name.match(/\b(K\d{2})\b/i);
+    if (!cohortMatch) {
       setError(t('Tên lớp cần có khóa, ví dụ: Điện tử 02 - K67.', 'Class must include the cohort, e.g. K67.'));
+      return;
+    }
+    const enteredCohort = cohortMatch[1].toUpperCase();
+    if (supportedCohorts.length > 0 && !supportedCohorts.includes(enteredCohort)) {
+      setError(
+        t(
+          `Ngành ${selectedProgram.code} hiện chỉ hỗ trợ các khóa: ${cohortHint}.`,
+          `${selectedProgram.code} currently supports cohorts: ${cohortHint}.`,
+        ),
+      );
       return;
     }
     if (register.password.length < MIN_PASSWORD_LENGTH) {
@@ -142,25 +172,34 @@ export default function AuthScreen({ onAuthenticated, notice, language = 'vi' })
 
   const setLoginField = (key) => (e) => setLogin({ ...login, [key]: e.target.value });
   const setRegisterField = (key) => (e) => setRegister({ ...register, [key]: e.target.value });
-
-  if (mode === 'browse') return (
-    <main className="program-public">
-      <button type="button" onClick={() => switchMode('login')}>← {t('Quay lại đăng nhập', 'Back to login')}</button>
-      <ProgramsTab />
-    </main>
-  );
+  const isLight = theme === 'light';
 
   return (
     <main className="auth-screen">
+      {typeof setTheme === 'function' && (
+        <button
+          type="button"
+          className="auth-theme-toggle"
+          onClick={() => setTheme(isLight ? 'dark' : 'light')}
+          aria-label={isLight ? t('Chuyển giao diện tối', 'Switch to dark theme') : t('Chuyển giao diện sáng', 'Switch to light theme')}
+          title={isLight ? t('Giao diện tối', 'Dark theme') : t('Giao diện sáng', 'Light theme')}
+        >
+          {isLight ? <Moon size={15} /> : <Sun size={15} />}
+          <span>{isLight ? t('Tối', 'Dark') : t('Sáng', 'Light')}</span>
+        </button>
+      )}
+
       <div className="auth-card">
         <header className="auth-card__header">
-          <BrandLogo size={56} />
-          <h1>HUST Advisor</h1>
+          <div className="auth-card__logo-ring">
+            <BrandLogo size={52} />
+          </div>
+          <span className="auth-card__eyebrow">
+            {t('Đại học Bách Khoa Hà Nội', 'Hanoi University of Science and Technology')}
+          </span>
+          <h1>AHUST</h1>
           <p>{t('Tư vấn học tập cho sinh viên Bách Khoa', 'Academic advising for HUST students')}</p>
         </header>
-        <p className="auth-switch"><button type="button" onClick={() => switchMode('browse')}>
-          {t('Tra cứu chương trình và học phần toàn trường', 'Browse all programs and courses')}
-        </button></p>
 
         <div className="auth-tabs" role="tablist">
           <button
@@ -200,6 +239,7 @@ export default function AuthScreen({ onAuthenticated, notice, language = 'vi' })
                 inputMode="numeric"
                 autoComplete="username"
                 placeholder="20220001"
+                maxLength={8}
                 value={login.student_id}
                 onChange={setLoginField('student_id')}
                 required
@@ -213,6 +253,7 @@ export default function AuthScreen({ onAuthenticated, notice, language = 'vi' })
                 value={login.password}
                 onChange={setLoginField('password')}
                 autoComplete="current-password"
+                language={language}
               />
             </div>
             <button type="submit" className="auth-submit" disabled={submitting}>
@@ -222,6 +263,9 @@ export default function AuthScreen({ onAuthenticated, notice, language = 'vi' })
             <p className="auth-switch">
               {t('Chưa có tài khoản?', 'No account yet?')}{' '}
               <button type="button" onClick={() => switchMode('register')}>{t('Đăng ký', 'Sign up')}</button>
+            </p>
+            <p className="auth-footnote">
+              {t('Quên mật khẩu? Liên hệ quản trị viên hệ thống để được cấp lại.', 'Forgot password? Contact the system administrator.')}
             </p>
           </form>
         ) : (
@@ -252,6 +296,7 @@ export default function AuthScreen({ onAuthenticated, notice, language = 'vi' })
                 />
               </label>
             </div>
+
             <label className="auth-field">
               <span>{t('Họ và tên', 'Full name')}</span>
               <input
@@ -263,6 +308,7 @@ export default function AuthScreen({ onAuthenticated, notice, language = 'vi' })
                 required
               />
             </label>
+
             <label className="auth-field">
               <span>{t('Chương trình đào tạo', 'Program')}</span>
               <select className="auth-input" value={register.program_code} onChange={setRegisterField('program_code')}>
@@ -270,29 +316,54 @@ export default function AuthScreen({ onAuthenticated, notice, language = 'vi' })
                   <option key={p.code} value={p.code}>{p.code} – {p.name}</option>
                 ))}
               </select>
-              <small>{t(`Khóa được hỗ trợ: ${cohortHint}.`, `Supported cohorts: ${cohortHint}.`)}</small>
+              {supportedCohorts.length > 0 && (
+                <div className="auth-cohort-row">
+                  <small>{t('Khóa hỗ trợ:', 'Supported cohorts:')}</small>
+                  <div className="auth-cohort-chips" role="group" aria-label={t('Chọn nhanh khóa', 'Quick select cohort')}>
+                    {supportedCohorts.map((cohort) => (
+                      <button
+                        key={cohort}
+                        type="button"
+                        className={`auth-cohort-chip${matchedCohort === cohort ? ' is-selected' : ''}`}
+                        onClick={() => applyCohortChip(cohort)}
+                      >
+                        {cohort}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </label>
-            <div className="auth-row">
-              <div className="auth-field">
-                <label htmlFor="register-password">{t('Mật khẩu', 'Password')}</label>
-                <PasswordInput
-                  id="register-password"
-                  value={register.password}
-                  onChange={setRegisterField('password')}
-                  autoComplete="new-password"
-                  placeholder={t(`Ít nhất ${MIN_PASSWORD_LENGTH} ký tự`, `${MIN_PASSWORD_LENGTH}+ characters`)}
-                />
-              </div>
-              <div className="auth-field">
-                <label htmlFor="register-confirm">{t('Nhập lại mật khẩu', 'Confirm password')}</label>
-                <PasswordInput
-                  id="register-confirm"
-                  value={register.confirm}
-                  onChange={setRegisterField('confirm')}
-                  autoComplete="new-password"
-                />
-              </div>
+
+            <div className="auth-field">
+              <label htmlFor="register-password">{t('Mật khẩu', 'Password')}</label>
+              <PasswordInput
+                id="register-password"
+                value={register.password}
+                onChange={setRegisterField('password')}
+                autoComplete="new-password"
+                placeholder={t(`Ít nhất ${MIN_PASSWORD_LENGTH} ký tự`, `${MIN_PASSWORD_LENGTH}+ characters`)}
+                language={language}
+              />
+              <small>
+                {t(
+                  'Tối thiểu 8 ký tự, không chứa MSSV và tránh mật khẩu phổ biến.',
+                  'At least 8 characters, without your student ID or common passwords.',
+                )}
+              </small>
             </div>
+
+            <div className="auth-field">
+              <label htmlFor="register-confirm">{t('Nhập lại mật khẩu', 'Confirm password')}</label>
+              <PasswordInput
+                id="register-confirm"
+                value={register.confirm}
+                onChange={setRegisterField('confirm')}
+                autoComplete="new-password"
+                language={language}
+              />
+            </div>
+
             <button type="submit" className="auth-submit" disabled={submitting}>
               {submitting ? <Loader2 size={16} className="spin" /> : <UserPlus size={16} />}
               <span>{submitting ? t('Đang tạo tài khoản…', 'Creating account…') : t('Tạo tài khoản', 'Create account')}</span>

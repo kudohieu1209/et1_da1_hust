@@ -9,30 +9,27 @@ async function getJson(path) {
 }
 
 /**
- * Tab "Giới thiệu": số liệu thật lấy từ backend (CTĐT đang dùng, kho tài liệu
- * RAG, mô hình ngôn ngữ, nơi lưu dữ liệu) thay cho các con số viết cứng.
+ * Tab "Giới thiệu": số liệu thật lấy từ backend (CTĐT đang dùng, mô hình ngôn
+ * ngữ, danh sách văn bản RAG) thay cho các con số viết cứng.
  */
 export default function AboutPanel({ language, isAdmin = false }) {
   const t = (vi, en) => (language === 'vi' ? vi : en);
-  const [data, setData] = useState({ curriculum: null, rag: null, server: null });
+  const [data, setData] = useState({ curriculum: null, rag: null });
   const [errors, setErrors] = useState({});
   const [reindex, setReindex] = useState({ state: 'idle', message: '' });
 
   const load = useCallback(async () => {
-    const [curriculum, rag, server] = await Promise.allSettled([
+    const [curriculum, rag] = await Promise.allSettled([
       getJson('/api/courses/curriculum'),
       getJson('/api/rag/status'),
-      getJson('/api/system'),
     ]);
     setData({
       curriculum: curriculum.status === 'fulfilled' ? curriculum.value : null,
       rag: rag.status === 'fulfilled' ? rag.value : null,
-      server: server.status === 'fulfilled' ? server.value : null,
     });
     setErrors({
       curriculum: curriculum.status === 'rejected',
       rag: rag.status === 'rejected',
-      server: server.status === 'rejected',
     });
   }, []);
 
@@ -64,11 +61,11 @@ export default function AboutPanel({ language, isAdmin = false }) {
   return (
     <div>
       <section className="settings-section">
-        <h3>HUST Course Advisor</h3>
+        <h3>AHUST</h3>
         <p className="settings-hint">
           {t(
-            'Trợ lý tư vấn học tập: kiểm tra điều kiện học phần và rà soát tiến độ bằng luật xác định theo CTĐT, tra cứu quy chế, học phí, học bổng bằng RAG có trích dẫn nguồn.',
-            'Academic advisor: deterministic course-condition checks and degree audit from the curriculum, plus cited RAG answers on regulations, tuition and scholarships.',
+            'Trợ lý tư vấn chọn môn: kiểm tra điều kiện đăng ký học phần, gợi ý môn và rà soát tiến độ bằng luật xác định theo CTĐT, tra cứu quy chế đào tạo bằng RAG có trích dẫn nguồn.',
+            'Course-selection advisor: deterministic registration-condition checks, course suggestions and degree audit from the curriculum, plus cited RAG answers on academic regulations.',
           )}
         </p>
       </section>
@@ -83,41 +80,28 @@ export default function AboutPanel({ language, isAdmin = false }) {
             </dd>
           ) : loading}
 
-          <dt>{t('Kho tài liệu', 'Documents')}</dt>
-          {errors.rag ? unavailable : rag?.vector_store?.error ? (
-            <dd className="settings-status is-error">
-              {t(
-                `${rag.total_documents} văn bản; chỉ mục tìm kiếm lỗi, cần lập chỉ mục lại`,
-                `${rag.total_documents} documents; search index is broken and needs re-indexing`,
-              )}
-            </dd>
-          ) : rag ? (
-            <dd>
-              {t(
-                `${rag.total_documents} văn bản đã kiểm chứng, ${rag.vector_store?.total_chunks ?? 0} đoạn`,
-                `${rag.total_documents} verified documents, ${rag.vector_store?.total_chunks ?? 0} chunks`,
-              )}
-            </dd>
-          ) : loading}
-
           <dt>{t('Mô hình', 'Model')}</dt>
           {errors.rag ? unavailable : rag ? (
             <dd>
               {rag.gemini?.configured
-                ? `Gemini (${rag.gemini.model})`
+                ? rag.gemini.model
                 : t('Trích dẫn cục bộ (chưa cấu hình Gemini)', 'Local citations (Gemini not configured)')}
             </dd>
           ) : loading}
 
-          <dt>{t('Lưu trữ', 'Storage')}</dt>
-          {errors.server ? unavailable : data.server ? <dd>{data.server.storage ?? '—'}</dd> : loading}
         </dl>
-        {rag?.vector_store?.indexed_sources?.length > 0 && (
-          <p className="settings-hint" style={{ marginTop: 10 }}>
-            {rag.vector_store.indexed_sources.join(' · ')}
-          </p>
-        )}
       </section>
+
+      {rag?.vector_store?.indexed_sources?.length > 0 && (
+        <section className="settings-section">
+          <h3>{t('Nội dung tư vấn', 'Advising sources')}</h3>
+          <ul className="settings-source-list">
+            {rag.vector_store.indexed_sources.map((source) => (
+              <li key={source}>{source}</li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {isAdmin && (
       <details className="settings-advanced">

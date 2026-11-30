@@ -1,0 +1,80 @@
+/* A quiet list under the input: no cards, so it never competes with the
+   input itself. Icons line up with the input's "+" button. */
+.quick-prompts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  margin: 0;
+  padding: 0 4px;
+  list-style: none;
+  box-sizing: border-box;
+}
+
+.quick-prompts__item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  margin: 0;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.95rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+
+.quick-prompts__icon {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  transition: color var(--dur-fast) ease;
+}
+
+.quick-prompts__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quick-prompts__item:hover:not(:disabled) {
+  background: var(--sidebar-hover);
+  color: var(--text-primary);
+}
+
+.quick-prompts__item:hover:not(:disabled) .quick-prompts__icon {
+  color: var(--text-primary);
+}
+
+.quick-prompts__item:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--hust-red-glow);
+}
+
+.quick-prompts__item:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (max-width: 560px) {
+  .quick-prompts__item {
+    padding: 9px 10px;
+    font-size: 0.9rem;
+  }
+
+  .quick-prompts__text {
+    white-space: normal;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quick-prompts__item,
+  .quick-prompts__icon {
+    transition: none;
+  }
+}

@@ -1,19 +1,74 @@
+import { AlertCircle, RefreshCw } from 'lucide-react';
 import './StudentState.css';
 import useMascot from '../useMascot';
 
-export default function StudentState({ variant, title, description, actionLabel, onAction, compact = false, role = 'status' }) {
+export default function StudentState({
+  variant,
+  eyebrow,
+  title,
+  description,
+  actionLabel,
+  actionBusy = false,
+  actionBusyLabel,
+  onAction,
+  secondaryActionLabel,
+  onSecondaryAction,
+  centered = false,
+  compact = false,
+  role = 'status',
+}) {
   const { mascot } = useMascot();
   const image = mascot.states[variant];
-  return (
+  const card = (
     <div className={`student-state student-state--${variant}${compact ? ' student-state--compact' : ''}`} role={role}>
-      {image && <img className="student-state__image" src={image} alt="" loading="lazy" decoding="async" width="160" height="160" />}
+      {image ? (
+        <img className="student-state__image" src={image} alt="" loading="lazy" decoding="async" width="160" height="160" />
+      ) : variant === 'error' ? (
+        <div className="student-state__icon" aria-hidden="true">
+          <AlertCircle size={28} />
+        </div>
+      ) : null}
       <div className="student-state__content">
+        {eyebrow && (
+          <div className="student-state__eyebrow">
+            {variant === 'offline' && <span className="student-state__dot" aria-hidden="true" />}
+            <span>{eyebrow}</span>
+          </div>
+        )}
         <h3>{title}</h3>
         <p>{description}</p>
-        {onAction && actionLabel && <button type="button" className="btn-primary" onClick={onAction}>{actionLabel}</button>}
+        {((onAction && actionLabel) || (onSecondaryAction && secondaryActionLabel)) && (
+          <div className="student-state__actions">
+            {onAction && actionLabel && (
+              <button
+                type="button"
+                className="student-state__btn-primary"
+                onClick={onAction}
+                disabled={actionBusy}
+              >
+                {actionBusy && <RefreshCw size={14} className="spin" aria-hidden="true" />}
+                <span>{actionBusy ? (actionBusyLabel || actionLabel) : actionLabel}</span>
+              </button>
+            )}
+            {onSecondaryAction && secondaryActionLabel && (
+              <button
+                type="button"
+                className="student-state__btn-secondary"
+                onClick={onSecondaryAction}
+              >
+                {secondaryActionLabel}
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
+
+  if (centered) {
+    return <div className="student-state-center">{card}</div>;
+  }
+  return card;
 }
 
 export function TranscriptEmptyState({ onImport, language = 'vi', compact = false }) {

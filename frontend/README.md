@@ -1,4 +1,4 @@
-# Frontend HUST Course Advisor
+# Frontend AHUST
 
 React + Vite. Cần Node.js 22.12+; chạy `npm ci`, sau đó `npm run dev` tại thư mục
 này. Backend chạy cổng 8000. Vite chuyển tiếp `/api` tới `127.0.0.1:8000`, nên cả

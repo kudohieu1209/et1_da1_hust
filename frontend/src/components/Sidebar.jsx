@@ -2,9 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import BrandLogo from './BrandLogo';
 import AccountMenu from './account/AccountMenu';
 import { 
-  Plus, 
+  SquarePen, 
   Award, 
-  CheckCircle2, 
   BookOpen,
   PanelLeft,
   PanelLeftClose,
@@ -27,6 +26,8 @@ export default function Sidebar({
   auditData, 
   studentProfile,
   conversations = [],
+  conversationsError = false,
+  onRetryConversations,
   activeConversationId,
   onNewChat,
   onSelectConversation,
@@ -206,10 +207,28 @@ export default function Sidebar({
     localStorage.setItem('hust_advisor_sidebar_width', 260);
   };
 
-  const toolItems = [
-    { id: 'audit', label: language === 'vi' ? 'Tiến độ học tập & CPA' : 'Degree Audit & CPA', icon: Award },
-    { id: 'recommend', label: language === 'vi' ? 'Gợi ý chọn môn' : 'Course Suggestions', icon: CheckCircle2 },
-    { id: 'programs', label: language === 'vi' ? 'CTĐT toàn trường' : 'All programs', icon: BookOpen },
+  const navItems = [
+    {
+      id: 'new-chat',
+      label: language === 'vi' ? 'Cuộc trò chuyện mới' : 'New chat',
+      icon: SquarePen,
+      isActive: activeTab === 'chat' && !activeConversationId,
+      onClick: onNewChat,
+    },
+    {
+      id: 'audit',
+      label: language === 'vi' ? 'Tiến độ học tập' : 'Degree Audit',
+      icon: Award,
+      isActive: activeTab === 'audit',
+      onClick: () => setActiveTab('audit'),
+    },
+    {
+      id: 'programs',
+      label: language === 'vi' ? 'Chương trình đào tạo' : 'Curriculum',
+      icon: BookOpen,
+      isActive: activeTab === 'programs',
+      onClick: () => setActiveTab('programs'),
+    },
   ];
 
   return (
@@ -220,6 +239,8 @@ export default function Sidebar({
         transition: isResizing ? 'none' : 'width 0.32s var(--ease-apple), min-width 0.32s var(--ease-apple)',
         height: '100vh',
         background: 'var(--sidebar-bg)',
+        backdropFilter: 'blur(24px) saturate(180%)',
+        WebkitBackdropFilter: 'blur(24px) saturate(180%)',
         borderRight: isOpen ? '1px solid var(--border-subtle)' : 'none',
         display: 'flex',
         flexDirection: 'column',
@@ -261,7 +282,7 @@ export default function Sidebar({
               letterSpacing: '-0.01em',
               lineHeight: 1
             }}>
-              HUST Advisor
+              AHUST
             </span>
           </button>
 
@@ -276,7 +297,7 @@ export default function Sidebar({
               style={{
                 background: isSearchOpen ? 'var(--sidebar-hover)' : 'transparent',
                 border: 'none',
-                color: isSearchOpen ? 'var(--text-primary)' : 'var(--text-muted)',
+                color: 'var(--text-primary)',
                 cursor: 'pointer',
                 width: '32px',
                 height: '32px',
@@ -292,7 +313,7 @@ export default function Sidebar({
               }}
               onMouseLeave={e => {
                 if (!isSearchOpen) {
-                  e.currentTarget.style.color = 'var(--text-muted)';
+                  e.currentTarget.style.color = 'var(--text-primary)';
                   e.currentTarget.style.background = 'transparent';
                 }
               }}
@@ -310,7 +331,7 @@ export default function Sidebar({
               style={{
                 background: isCollapseHovered ? 'var(--sidebar-hover)' : 'transparent',
                 border: 'none',
-                color: isCollapseHovered ? 'var(--text-primary)' : 'var(--text-muted)',
+                color: 'var(--text-primary)',
                 cursor: 'pointer',
                 width: '32px',
                 height: '32px',
@@ -374,133 +395,66 @@ export default function Sidebar({
             )}
           </div>
         )}
-
-        {/* New Chat Button - Synchronized with Tool Items */}
-        {(() => {
-          const isNewChatActive = activeTab === 'chat' && !activeConversationId;
-          return (
-            <button
-              onClick={onNewChat}
-              className="apple-press"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                padding: '8px 10px',
-                borderRadius: '8px',
-                border: 'none',
-                background: isNewChatActive ? 'rgba(213, 19, 42, 0.15)' : 'transparent',
-                color: isNewChatActive ? 'var(--text-primary)' : 'var(--text-secondary)',
-                fontWeight: isNewChatActive ? '700' : '500',
-                fontSize: '0.84rem',
-                cursor: 'pointer',
-                textAlign: 'left',
-                width: '100%',
-                transition: 'background 0.15s ease, color 0.15s ease'
-              }}
-              onMouseEnter={e => {
-                if (!isNewChatActive) {
-                  e.currentTarget.style.background = 'var(--sidebar-hover)';
-                  e.currentTarget.style.color = 'var(--text-primary)';
-                }
-              }}
-              onMouseLeave={e => {
-                if (!isNewChatActive) {
-                  e.currentTarget.style.background = 'transparent';
-                  e.currentTarget.style.color = 'var(--text-secondary)';
-                }
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '9px', minWidth: 0, flex: 1 }}>
-                <Plus size={16} color="var(--brand-accent)" style={{ flexShrink: 0 }} />
-                <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', flex: 1 }}>
-                  {language === 'vi' ? 'Cuộc trò chuyện mới' : 'New chat'}
-                </span>
-              </div>
-            </button>
-          );
-        })()}
       </div>
 
-      {/* Middle Scrollable Section: Tools & Conversation History */}
+      {/* Middle Scrollable Section: Navigation & Conversation History */}
       <div style={{ 
         flex: 1, 
         overflowY: 'auto', 
-        padding: '8px 12px', 
+        padding: '6px 12px 8px', 
         display: 'flex', 
         flexDirection: 'column', 
         gap: '18px' 
       }}>
-        {/* Navigation Tools */}
-        <div>
-          <div style={{ 
-            fontSize: '0.72rem', 
-            fontWeight: '700', 
-            color: 'var(--text-muted)', 
-            textTransform: 'uppercase', 
-            padding: '0 8px 6px',
-            letterSpacing: '0.05em'
-          }}>
-            Công cụ học tập
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-            {toolItems.map(item => {
-              const Icon = item.icon;
-              const isActive = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => setActiveTab(item.id)}
-                  className="apple-press"
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '8px 10px',
-                    borderRadius: '8px',
-                    border: 'none',
-                    background: isActive ? 'rgba(213, 19, 42, 0.15)' : 'transparent',
-                    color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
-                    fontWeight: isActive ? '700' : '500',
-                    fontSize: '0.84rem',
-                    cursor: 'pointer',
-                    textAlign: 'left',
-                    width: '100%'
-                  }}
-                  onMouseEnter={e => {
-                    if (!isActive) {
-                      e.currentTarget.style.background = 'var(--sidebar-hover)';
-                      e.currentTarget.style.color = 'var(--text-primary)';
-                    }
-                  }}
-                  onMouseLeave={e => {
-                    if (!isActive) {
-                      e.currentTarget.style.background = 'transparent';
-                      e.currentTarget.style.color = 'var(--text-secondary)';
-                    }
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '9px', minWidth: 0, flex: 1 }}>
-                    <Icon size={16} color={isActive ? 'var(--brand-accent)' : 'var(--text-muted)'} style={{ flexShrink: 0 }} />
-                    <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', flex: 1 }}>
-                      {item.label}
-                    </span>
-                  </div>
-                  {item.badge && (
-                    <span style={{ 
-                      fontSize: '0.65rem', 
-                      background: 'rgba(213, 19, 42, 0.15)',
-                      color: 'var(--brand-accent)',
-                      padding: '2px 6px', 
-                      borderRadius: '4px',
-                      fontWeight: '700'
-                    }}>
-                      {item.badge}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
+        {/* Unified Gemini-style Navigation List */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+          {navItems.map(item => {
+            const Icon = item.icon;
+            const isActive = item.isActive;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={item.onClick}
+                className="apple-press"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '12px',
+                  padding: '10px 14px',
+                  borderRadius: '999px',
+                  border: isActive ? '1px solid var(--border-hust)' : '1px solid transparent',
+                  background: isActive ? 'var(--brand-soft)' : 'transparent',
+                  color: 'var(--text-primary)',
+                  fontWeight: isActive ? '600' : '500',
+                  fontSize: '0.88rem',
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                  width: '100%',
+                  transition: 'background 0.15s ease, color 0.15s ease, border-color 0.15s ease'
+                }}
+                onMouseEnter={e => {
+                  if (!isActive) {
+                    e.currentTarget.style.background = 'var(--sidebar-hover)';
+                  }
+                }}
+                onMouseLeave={e => {
+                  if (!isActive) {
+                    e.currentTarget.style.background = 'transparent';
+                  }
+                }}
+              >
+                <Icon
+                  size={18}
+                  color={isActive ? 'var(--brand-accent)' : 'var(--text-primary)'}
+                  style={{ flexShrink: 0 }}
+                />
+                <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', flex: 1 }}>
+                  {item.label}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         {/* Persistent conversation history */}
@@ -508,7 +462,7 @@ export default function Sidebar({
           <div style={{ 
             fontSize: '0.74rem', 
             fontWeight: '600', 
-            color: 'var(--text-muted)', 
+            color: 'var(--text-secondary)', 
             padding: '4px 10px 6px',
             letterSpacing: '0.01em'
           }}>
@@ -521,6 +475,39 @@ export default function Sidebar({
                 : conversations;
 
               if (displayList.length === 0) {
+                if (!searchQuery.trim() && conversationsError) {
+                  return (
+                    <div style={{
+                      padding: '8px 10px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '8px',
+                      color: 'var(--text-muted)',
+                      fontSize: '0.78rem'
+                    }}>
+                      <span>{language === 'vi' ? 'Chưa tải được lịch sử' : 'Could not load history'}</span>
+                      {onRetryConversations && (
+                        <button
+                          type="button"
+                          onClick={onRetryConversations}
+                          style={{
+                            background: 'transparent',
+                            border: 'none',
+                            padding: '2px 6px',
+                            borderRadius: '6px',
+                            color: 'var(--brand-accent)',
+                            fontSize: '0.76rem',
+                            fontWeight: 600,
+                            cursor: 'pointer'
+                          }}
+                        >
+                          {language === 'vi' ? 'Thử lại' : 'Retry'}
+                        </button>
+                      )}
+                    </div>
+                  );
+                }
                 return (
                   <span style={{ padding: '7px 10px', color: 'var(--text-muted)', fontSize: '0.8rem' }}>
                     {searchQuery.trim()
@@ -552,7 +539,8 @@ export default function Sidebar({
                       padding: '7px 10px',
                       borderRadius: '8px',
                       background: (isActive || isHovered || isMenuOpen) ? 'var(--sidebar-hover)' : 'transparent',
-                      color: (isActive || isHovered || isMenuOpen) ? 'var(--text-primary)' : 'var(--text-secondary)',
+                      color: 'var(--text-primary)',
+                      fontWeight: isActive ? '600' : '400',
                       fontSize: '0.84rem',
                       cursor: isEditing ? 'default' : 'pointer',
                       position: 'relative',
@@ -770,17 +758,17 @@ export default function Sidebar({
               top: `${menuState.top}px`,
               left: `${menuState.left}px`,
               zIndex: 9999,
-              minWidth: '180px',
-              background: 'var(--bg-surface, #ffffff)',
+              minWidth: '188px',
+              background: 'var(--bg-surface)',
               border: '1px solid var(--border-subtle)',
-              borderRadius: '14px',
-              boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.16), 0 8px 10px -6px rgba(0, 0, 0, 0.08)',
+              borderRadius: '16px',
+              boxShadow: 'var(--shadow-md)',
               padding: '6px',
               display: 'flex',
               flexDirection: 'column',
               gap: '2px',
-              backdropFilter: 'blur(12px)',
-              WebkitBackdropFilter: 'blur(12px)',
+              backdropFilter: 'blur(24px) saturate(180%)',
+              WebkitBackdropFilter: 'blur(24px) saturate(180%)',
               animation: 'appleMenuScale 0.12s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
             onClick={e => e.stopPropagation()}

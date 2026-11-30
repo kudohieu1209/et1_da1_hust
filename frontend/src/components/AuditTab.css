@@ -1,0 +1,424 @@
+.audit-page {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-bottom: 36px;
+}
+
+.audit-loading {
+  padding: 56px 20px;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.audit-loading strong {
+  display: block;
+  font-size: 1.05rem;
+  color: var(--text-primary);
+  margin-bottom: 6px;
+}
+
+.audit-loading span {
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+
+/* Header */
+.audit-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.audit-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.audit-header__stamp {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.audit-header__title {
+  margin: 0;
+  font-size: 1.55rem;
+  color: var(--text-primary);
+}
+
+/* Tier 1: overview card (see ProgressOverview.css) */
+.audit-card {
+  background: var(--bg-surface);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  min-width: 0;
+}
+
+.audit-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border-subtle);
+  overflow: hidden;
+}
+
+.audit-bar__fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.5s var(--ease-apple);
+}
+
+/* Tier 2: 2 balanced columns */
+.audit-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  /* Both panels share the row height; the rows inside the shorter one grow to fill it. */
+  align-items: stretch;
+}
+
+.audit-panel {
+  background: var(--bg-surface);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  padding: 20px 22px;
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.audit-panel__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.audit-panel__head h3 {
+  margin: 0;
+  font-size: 1.04rem;
+  color: var(--text-primary);
+}
+
+/* Curriculum groups */
+.audit-groups {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Like the checklist, rows share any spare height so neither panel ends in a gap. */
+.audit-groups > .audit-group {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.audit-group {
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+}
+
+.audit-group__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 7px;
+}
+
+.audit-group__name {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.audit-group__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.audit-group__toggle:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.audit-group__chevron {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  transition: transform var(--dur-fast) var(--ease-apple), color var(--dur-fast) ease;
+}
+
+.audit-group__toggle:hover .audit-group__chevron {
+  color: var(--text-primary);
+}
+
+.audit-group__chevron.is-open {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .audit-group__chevron { transition: none; }
+}
+
+.audit-group__credits {
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.audit-group__credits.is-done {
+  color: var(--text-primary);
+}
+
+.audit-group__credits.is-pending {
+  color: var(--text-secondary);
+}
+
+.audit-group__children {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.audit-group__child {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+/* Môn còn thiếu (khối kiến thức và điều kiện học phần bắt buộc) */
+.audit-missing {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.audit-missing__heading {
+  margin: 0 0 6px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.audit-missing__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.audit-missing__item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 0.8rem;
+}
+
+/* Red is reserved for academic problems: only a failed course's code and its
+   "Trượt" tag use it. Ordinary codes and UI toggles stay neutral. */
+.audit-missing__code {
+  /* Fixed width so names line up whatever the code length (SSH1151 vs ET4900). */
+  box-sizing: border-box;
+  min-width: 72px;
+  text-align: center;
+  padding: 1px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: var(--sidebar-hover);
+  color: var(--text-primary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.audit-missing__code--failed {
+  border-color: var(--border-hust);
+  background: var(--brand-soft);
+  color: var(--brand-accent);
+}
+
+.audit-missing__name {
+  min-width: 0;
+  color: var(--text-primary);
+}
+
+.audit-missing__tag {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.audit-missing__meta {
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sits on the same line as "Còn N môn (… TC)." A UI control, so neutral. */
+.audit-check__link.audit-check__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 0 10px;
+  vertical-align: baseline;
+  color: var(--text-primary);
+}
+
+.audit-check__toggle .audit-group__chevron {
+  color: inherit;
+}
+
+.audit-group__modules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.audit-module-chip {
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  background: var(--sidebar-hover);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.audit-module-chip.is-done {
+  background: var(--success-bg);
+  border-color: rgba(22, 163, 74, 0.28);
+  color: var(--success);
+}
+
+/* Graduation Checklist */
+.audit-checklist {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.audit-checklist > .audit-check {
+  flex: 1;
+  align-items: center;
+}
+
+.audit-check {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+}
+
+/* Checklist cards stay neutral like the curriculum rows on the left; the icon
+   (green tick / amber warning / red alert) carries the status. Only a failed
+   hard requirement gets a red outline. */
+.audit-check--bad {
+  border-color: var(--border-hust);
+}
+
+.audit-check__main {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.audit-check__icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.audit-check__title {
+  font-size: 0.87rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.audit-check__desc {
+  margin-top: 2px;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.audit-check__link {
+  margin-top: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--brand-accent);
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.audit-check__link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (max-width: 960px) {
+  .audit-two-col {
+    grid-template-columns: 1fr;
+  }
+}
+

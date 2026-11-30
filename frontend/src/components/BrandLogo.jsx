@@ -2,7 +2,7 @@ export default function BrandLogo({ size = 36, decorative = false, style }) {
   return (
     <img
       src="/brand/hust-advisor-logo.png"
-      alt={decorative ? '' : 'HUST Advisor'}
+      alt={decorative ? '' : 'AHUST'}
       width={size}
       height={size}
       draggable={false}

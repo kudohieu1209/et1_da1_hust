@@ -1,63 +1,69 @@
 :root {
-  --font-heading: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Icons', 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  --font-body: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'SF Pro Icons', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-heading: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Plus Jakarta Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-body: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Plus Jakarta Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
 
-  /* University identity: red and gold, with neutral surfaces. */
-  --bg-dark: #181819;
-  --bg-surface: #222224;
-  --bg-card: #252527;
-  --bg-card-hover: #2e2e31;
-  --bg-card-active: #38383b;
-  
+  /* Apple macOS Dark × HUST Crimson, White & Gold */
+  --bg-dark: #111113;
+  --bg-surface: rgba(28, 28, 30, 0.86);
+  --bg-card: #1c1c1e;
+  --bg-card-hover: #262629;
+  --bg-card-active: #2f2f33;
+
   --border-subtle: rgba(255, 255, 255, 0.1);
-  --border-focus: rgba(213, 19, 42, 0.55);
-  --border-hust: rgba(213, 19, 42, 0.35);
+  --border-focus: rgba(224, 26, 58, 0.62);
+  --border-hust: rgba(224, 26, 58, 0.36);
 
-  --hust-red: #d3132a;
-  --hust-red-hover: #b91025;
-  --hust-red-glow: rgba(213, 19, 42, 0.18);
-  --brand-accent: #ff8390;
-  --brand-soft: rgba(213, 19, 42, 0.12);
-  --brand-gold: #f6c400;
-  --gold-ink: #f6d35b;
-  --gold-soft: rgba(246, 196, 0, 0.1);
-  --gold-border: rgba(246, 196, 0, 0.3);
-  --brand-gradient: linear-gradient(135deg, #d3132a, #a91024);
-  --avatar-gradient: linear-gradient(135deg, #d3132a, #8f1423);
-  --scrollbar-thumb: #525254;
-  --scrollbar-hover: #6a6a6d;
+  --hust-red: #e01a3a;
+  --hust-red-hover: #c5112f;
+  --hust-red-glow: rgba(224, 26, 58, 0.2);
+  --brand-accent: #ff5c73;
+  --brand-soft: rgba(224, 26, 58, 0.14);
+  --brand-gold: #ffd60a;
+  --gold-ink: #ffd952;
+  --gold-soft: rgba(255, 214, 10, 0.12);
+  --gold-border: rgba(255, 214, 10, 0.34);
+  --brand-gradient: linear-gradient(180deg, #e51d3f 0%, #b50c27 100%);
+  --avatar-gradient: linear-gradient(135deg, #e01a3a 0%, #a40d26 100%);
+  --hust-ribbon: linear-gradient(90deg, #e01a3a 0%, #ef4b38 55%, #ffd60a 100%);
+  --scrollbar-thumb: #48484a;
+  --scrollbar-hover: #636366;
 
-  
-  --text-primary: #f7f5f0;
-  --text-secondary: #c0bdb7;
-  --text-muted: #9b9893;
+  --text-primary: #f5f5f7;
+  --text-secondary: #c7c7cc;
+  --text-muted: #8e8e93;
 
-  --success: #10b981;
-  --success-bg: rgba(16, 185, 129, 0.12);
-  --warning: #f59e0b;
-  --warning-bg: rgba(245, 158, 11, 0.12);
-  --danger: #f43f5e;
-  --danger-bg: rgba(244, 63, 94, 0.12);
+  --success: #30d158;
+  --success-bg: rgba(48, 209, 88, 0.14);
+  --warning: #ffd60a;
+  --warning-bg: rgba(255, 214, 10, 0.14);
+  --danger: #ff453a;
+  --danger-bg: rgba(255, 69, 58, 0.14);
 
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 18px;
-  --radius-xl: 24px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 26px;
   --radius-full: 9999px;
 
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.4);
-  --shadow-glow: 0 0 20px rgba(246, 196, 0, 0.08);
-  --shadow-hust: 0 0 20px rgba(213, 19, 42, 0.12);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.44), 0 2px 6px rgba(0, 0, 0, 0.24);
+  --shadow-apple-card: 0 18px 48px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --shadow-glow: 0 0 22px rgba(255, 214, 10, 0.1);
+  --shadow-hust: 0 6px 24px rgba(224, 26, 58, 0.22);
 
-  --sidebar-bg: #1d1d1f;
-  --sidebar-footer-bg: #222224;
-  --sidebar-hover: rgba(255, 255, 255, 0.05);
-  --sidebar-newchat-bg: rgba(255, 255, 255, 0.04);
-  --sidebar-pill-bg: rgba(255, 255, 255, 0.04);
+  --sidebar-bg: rgba(24, 24, 26, 0.88);
+  --sidebar-footer-bg: rgba(28, 28, 30, 0.94);
+  --sidebar-hover: rgba(255, 255, 255, 0.07);
+  --sidebar-newchat-bg: rgba(255, 255, 255, 0.06);
+  --sidebar-pill-bg: rgba(255, 255, 255, 0.06);
 
-  --chat-user-bubble: rgba(213, 19, 42, 0.16);
-  --chat-user-bubble-border: rgba(213, 19, 42, 0.3);
+  --chat-user-bubble: var(--brand-soft);
+  --chat-user-bubble-text: var(--text-primary);
+  --chat-user-bubble-border: var(--border-hust);
+  --chat-space-turn: 24px;
+  --chat-space-same-role: 8px;
+  --chat-space-bot-header: 8px;
+  --chat-space-bot-actions: 4px;
 
   /* Apple Motion & Physics Tokens */
   --ease-apple: cubic-bezier(0.16, 1, 0.3, 1);
@@ -83,100 +89,89 @@ body {
   color: var(--text-primary);
   line-height: 1.5;
   overflow-x: hidden;
-  background-image: 
-    radial-gradient(circle at 15% 15%, rgba(213, 19, 42, 0.04) 0%, transparent 40%),
-    radial-gradient(circle at 85% 25%, rgba(246, 196, 0, 0.03) 0%, transparent 45%);
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(224, 26, 58, 0.08) 0%, transparent 42%),
+    radial-gradient(circle at 88% 18%, rgba(255, 214, 10, 0.06) 0%, transparent 44%);
   background-attachment: fixed;
   min-height: 100vh;
-  transition: background-color 0.3s ease, color 0.3s ease;
+  transition: background-color 0.28s ease, color 0.28s ease;
 }
 
 body.light-theme {
-  --bg-dark: #fffdf7;
-  --bg-surface: #ffffff;
+  /* Apple macOS Sequoia / iOS Liquid Glass × HUST Red – White – Gold */
+  --bg-dark: #f5f5f7;
+  --bg-surface: rgba(255, 255, 255, 0.86);
   --bg-card: #ffffff;
-  --bg-card-hover: #faf6ee;
-  --bg-card-active: #f4eddf;
-  
-  --border-subtle: #e7e1d6;
-  --border-focus: rgba(213, 19, 42, 0.5);
-  --border-hust: rgba(213, 19, 42, 0.3);
-  --brand-accent: #b81227;
-  --brand-soft: rgba(213, 19, 42, 0.06);
-  --gold-ink: #806000;
-  --gold-soft: rgba(246, 196, 0, 0.1);
-  --scrollbar-thumb: #c8c1b6;
-  --scrollbar-hover: #a39b8f;
-  
-  --text-primary: #252321;
-  --text-secondary: #57534e;
-  --text-muted: #716b64;
+  --bg-card-hover: #fbfaf7;
+  --bg-card-active: #ffffff;
+
+  --border-subtle: rgba(29, 29, 31, 0.09);
+  --border-focus: rgba(200, 16, 46, 0.55);
+  --border-hust: rgba(200, 16, 46, 0.28);
+
+  --hust-red: #c8102e;
+  --hust-red-hover: #a90c26;
+  --hust-red-glow: rgba(200, 16, 46, 0.14);
+  --brand-accent: #c8102e;
+  --brand-soft: rgba(200, 16, 46, 0.08);
+  --brand-gold: #e8b400;
+  --gold-ink: #8a6200;
+  --gold-soft: rgba(232, 180, 0, 0.14);
+  --gold-border: rgba(212, 158, 0, 0.34);
+  --brand-gradient: linear-gradient(180deg, #dc1838 0%, #b50c27 100%);
+  --avatar-gradient: linear-gradient(135deg, #d81838 0%, #a20b23 100%);
+  --hust-ribbon: linear-gradient(90deg, #c8102e 0%, #e04832 55%, #f0be00 100%);
+  --scrollbar-thumb: rgba(29, 29, 31, 0.18);
+  --scrollbar-hover: rgba(29, 29, 31, 0.32);
+
+  --text-primary: #1d1d1f;
+  --text-secondary: #515154;
+  --text-muted: #86868b;
 
   --success: #15803d;
   --success-bg: rgba(22, 163, 74, 0.1);
   --warning: #b45309;
-  --warning-bg: rgba(217, 119, 6, 0.1);
-  --danger: #b91c1c;
-  --danger-bg: rgba(220, 38, 38, 0.1);
+  --warning-bg: rgba(232, 180, 0, 0.15);
+  --danger: #c8102e;
+  --danger-bg: rgba(200, 16, 46, 0.09);
 
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
-  --shadow-md: 0 4px 12px rgba(37, 35, 33, 0.06), 0 1px 3px rgba(37, 35, 33, 0.04);
+  --shadow-sm: 0 1px 3px rgba(29, 29, 31, 0.06), 0 1px 2px rgba(29, 29, 31, 0.04);
+  --shadow-md: 0 10px 30px rgba(29, 29, 31, 0.09), 0 2px 8px rgba(29, 29, 31, 0.05);
+  --shadow-apple-card: 0 16px 44px rgba(29, 29, 31, 0.08), 0 2px 8px rgba(29, 29, 31, 0.04);
+  --shadow-glow: 0 6px 24px rgba(232, 180, 0, 0.14);
+  --shadow-hust: 0 8px 24px rgba(200, 16, 46, 0.22);
 
-  --sidebar-bg: #faf6ee;
-  --sidebar-footer-bg: #f4eddf;
-  --sidebar-hover: rgba(0, 0, 0, 0.05);
+  --sidebar-bg: rgba(250, 249, 247, 0.84);
+  --sidebar-footer-bg: rgba(246, 244, 239, 0.9);
+  --sidebar-hover: rgba(29, 29, 31, 0.05);
   --sidebar-newchat-bg: #ffffff;
   --sidebar-pill-bg: #ffffff;
 
-  --chat-user-bubble: #fff0f0;
-  --chat-user-bubble-border: rgba(213, 19, 42, 0.18);
+  --chat-user-bubble: var(--brand-soft);
+  --chat-user-bubble-text: var(--text-primary);
+  --chat-user-bubble-border: var(--border-hust);
 
   background-color: var(--bg-dark);
   color: var(--text-primary);
-  background-image: 
-    radial-gradient(circle at 15% 15%, rgba(213, 19, 42, 0.02) 0%, transparent 40%),
-    radial-gradient(circle at 85% 25%, rgba(246, 196, 0, 0.04) 0%, transparent 45%);
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(200, 16, 46, 0.06) 0%, transparent 42%),
+    radial-gradient(circle at 88% 18%, rgba(232, 180, 0, 0.08) 0%, transparent 45%);
 }
 
 body.light-theme .glass-panel {
-  background: #ffffff;
+  background: var(--bg-surface);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
   border: 1px solid var(--border-subtle);
-  box-shadow: 0 2px 8px rgba(37, 35, 33, 0.04), 0 1px 2px rgba(37, 35, 33, 0.03);
+  box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 body.light-theme .glass-panel:hover {
-  border-color: #c8bdaa;
-  box-shadow: 0 4px 14px rgba(37, 35, 33, 0.07);
+  border-color: rgba(200, 16, 46, 0.22);
+  box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 
-body.light-theme .badge-hust {
-  background: var(--brand-soft);
-  color: var(--brand-accent);
-  border: 1px solid var(--border-hust);
-  font-weight: 700;
-}
-
-body.light-theme .badge-success {
-  background: rgba(22, 163, 74, 0.1);
-  color: #15803d;
-  border: 1px solid rgba(22, 163, 74, 0.3);
-  font-weight: 700;
-}
-
-body.light-theme .badge-warning {
-  background: rgba(217, 119, 6, 0.1);
-  color: #b45309;
-  border: 1px solid rgba(217, 119, 6, 0.3);
-  font-weight: 700;
-}
-
-body.light-theme .badge-danger {
-  background: rgba(220, 38, 38, 0.1);
-  color: #b91c1c;
-  border: 1px solid rgba(220, 38, 38, 0.3);
-  font-weight: 700;
-}
-
+body.light-theme .badge-hust,
 body.light-theme .badge-indigo {
   background: var(--brand-soft);
   color: var(--brand-accent);
@@ -184,10 +179,39 @@ body.light-theme .badge-indigo {
   font-weight: 700;
 }
 
+body.light-theme .badge-gold,
+body.light-theme .badge-purple {
+  background: var(--gold-soft);
+  color: var(--gold-ink);
+  border: 1px solid var(--gold-border);
+  font-weight: 700;
+}
+
+body.light-theme .badge-success {
+  background: rgba(22, 163, 74, 0.1);
+  color: #15803d;
+  border: 1px solid rgba(22, 163, 74, 0.28);
+  font-weight: 700;
+}
+
+body.light-theme .badge-warning {
+  background: rgba(232, 180, 0, 0.16);
+  color: #8a6200;
+  border: 1px solid rgba(212, 158, 0, 0.34);
+  font-weight: 700;
+}
+
+body.light-theme .badge-danger {
+  background: rgba(200, 16, 46, 0.1);
+  color: #b50c27;
+  border: 1px solid rgba(200, 16, 46, 0.28);
+  font-weight: 700;
+}
+
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-heading);
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.022em;
 }
 
 /* Custom Sleek Scrollbar */
@@ -196,11 +220,11 @@ h1, h2, h3, h4, h5, h6 {
   height: 7px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--bg-surface);
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
   background: var(--scrollbar-thumb);
-  border-radius: 4px;
+  border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--scrollbar-hover);
@@ -210,7 +234,6 @@ h1, h2, h3, h4, h5, h6 {
    APPLE DESIGN SYSTEM & FLUID ANIMATIONS (iOS / macOS HIG STYLE)
    ========================================================================== */
 
-/* Universal tactile interactive feedback */
 button, a, input, select, textarea {
   transition: transform var(--dur-fast) var(--ease-apple),
               background-color var(--dur-fast) ease,
@@ -219,22 +242,20 @@ button, a, input, select, textarea {
               opacity var(--dur-fast) ease;
 }
 
-/* Apple Active Press-down micro-interaction */
-button:active:not(:disabled),
 .btn-primary:active:not(:disabled),
 .btn-secondary:active:not(:disabled),
 .apple-press:active:not(:disabled) {
-  transform: scale(0.96) !important;
+  transform: scale(0.98) !important;
 }
 
-/* Apple Glass Panel (Liquid Retina / macOS Sequoia Style) */
+/* Apple Glass Panel (Liquid Glass / macOS Sequoia Style) */
 .glass-panel {
-  background: var(--bg-card);
+  background: var(--bg-surface);
   backdrop-filter: blur(24px) saturate(180%);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   transition: transform var(--dur-normal) var(--ease-apple),
               box-shadow var(--dur-normal) var(--ease-apple),
               border-color var(--dur-normal) ease;
@@ -242,12 +263,8 @@ button:active:not(:disabled),
 
 .glass-panel:hover {
   border-color: rgba(255, 255, 255, 0.16);
-  transform: translateY(-2px);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-}
-
-.glass-panel:active {
-  transform: translateY(0) scale(0.99);
+  transform: translateY(-1px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 /* Badges */
@@ -257,7 +274,7 @@ button:active:not(:disabled),
   gap: 5px;
   padding: 4px 10px;
   border-radius: var(--radius-full);
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -267,13 +284,14 @@ button:active:not(:disabled),
 }
 
 .badge:hover {
-  transform: scale(1.04);
+  transform: scale(1.03);
 }
 
-.badge-success { background: var(--success-bg); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.25); }
-.badge-warning { background: var(--warning-bg); color: var(--warning); border: 1px solid rgba(245, 158, 11, 0.25); }
-.badge-danger  { background: var(--danger-bg);  color: var(--danger);  border: 1px solid rgba(244, 63, 94, 0.25); }
+.badge-success { background: var(--success-bg); color: var(--success); border: 1px solid rgba(48, 209, 88, 0.28); }
+.badge-warning { background: var(--warning-bg); color: var(--warning); border: 1px solid rgba(255, 214, 10, 0.28); }
+.badge-danger  { background: var(--danger-bg);  color: var(--danger);  border: 1px solid rgba(255, 69, 58, 0.28); }
 .badge-indigo  { background: var(--brand-soft); color: var(--brand-accent); border: 1px solid var(--border-hust); }
+.badge-gold,
 .badge-purple  { background: var(--gold-soft); color: var(--gold-ink); border: 1px solid var(--gold-border); }
 .badge-hust    { background: var(--brand-soft); color: var(--brand-accent); border: 1px solid var(--border-hust); }
 
@@ -284,14 +302,14 @@ button:active:not(:disabled),
   justify-content: center;
   gap: 8px;
   background: var(--brand-gradient);
-  color: white;
-  padding: 10px 20px;
+  color: #ffffff;
+  padding: 10px 18px;
   border-radius: var(--radius-md);
   font-weight: 600;
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   border: 1px solid rgba(255, 255, 255, 0.18);
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(213, 19, 42, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  box-shadow: 0 4px 14px rgba(200, 16, 46, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22);
   transition: transform var(--dur-fast) var(--ease-apple),
               box-shadow var(--dur-fast) var(--ease-apple),
               background 0.2s ease;
@@ -299,12 +317,13 @@ button:active:not(:disabled),
 
 .btn-primary:hover:not(:disabled) {
   background: var(--hust-red-hover);
-  box-shadow: 0 6px 22px rgba(213, 19, 42, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.3);
-  transform: translateY(-1.5px) scale(1.01);
+  box-shadow: 0 8px 22px rgba(200, 16, 46, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  transform: translateY(-1px);
 }
 
-.btn-primary:active:not(:disabled) {
-  transform: scale(0.96) !important;
+.btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 /* Apple Secondary Button */
@@ -320,10 +339,10 @@ button:active:not(:disabled),
   padding: 10px 18px;
   border-radius: var(--radius-md);
   font-weight: 600;
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   border: 1px solid var(--border-subtle);
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  box-shadow: var(--shadow-sm);
   transition: transform var(--dur-fast) var(--ease-apple),
               box-shadow var(--dur-fast) var(--ease-apple),
               background var(--dur-fast) ease,
@@ -333,12 +352,19 @@ button:active:not(:disabled),
 .btn-secondary:hover:not(:disabled) {
   background: var(--bg-card-hover);
   border-color: var(--border-hust);
-  transform: translateY(-1.5px) scale(1.01);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
 }
 
-.btn-secondary:active:not(:disabled) {
-  transform: scale(0.96) !important;
+/* Loading Spinner */
+.spin {
+  animation: spin 0.85s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* Pulsing Online Dot */
@@ -373,11 +399,11 @@ button:active:not(:disabled),
   left: 50%;
   transform: translateX(-50%);
   z-index: 9999;
-  background: rgba(34, 34, 36, 0.94);
+  background: rgba(28, 28, 30, 0.92);
   backdrop-filter: blur(28px) saturate(200%);
   -webkit-backdrop-filter: blur(28px) saturate(200%);
   border: 1px solid rgba(255, 255, 255, 0.15);
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.18);
   padding: 8px 18px;
   border-radius: 999px;
   font-size: 0.84rem;
@@ -391,9 +417,9 @@ button:active:not(:disabled),
 }
 
 body.light-theme .apple-dynamic-island {
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(29, 29, 31, 0.08);
+  box-shadow: 0 12px 32px rgba(29, 29, 31, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 
 @keyframes appleIslandSpring {
@@ -419,47 +445,46 @@ body.light-theme .apple-dynamic-island {
 .apple-modal-backdrop {
   position: fixed;
   top: 0; left: 0; right: 0; bottom: 0;
-  background: rgba(0, 0, 0, 0.68);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  /* Light dim + a soft blur: the page stays recognisable behind the dialog. */
+  background: rgba(15, 15, 18, 0.42);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 1000;
   padding: 20px;
-  animation: appleBackdropFade 0.3s var(--ease-apple) forwards;
+  animation: appleBackdropFade 0.28s var(--ease-apple) forwards;
+}
+
+body.light-theme .apple-modal-backdrop {
+  background: rgba(29, 29, 31, 0.2);
 }
 
 .apple-modal-window {
   animation: appleModalSpring 0.42s var(--ease-apple) forwards;
-  box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.1);
+  box-shadow: 0 28px 64px -14px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.12);
 }
 
 body.light-theme .apple-modal-window {
-  box-shadow: 0 20px 50px -10px rgba(37, 35, 33, 0.2), 0 0 0 1px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 24px 60px -12px rgba(29, 29, 31, 0.18), 0 0 0 1px rgba(29, 29, 31, 0.08);
 }
 
+/* Fade only: the blur amount comes from .apple-modal-backdrop. Animating it
+   here (with `forwards`) used to pin the backdrop at 18px blur. */
 @keyframes appleBackdropFade {
-  from {
-    opacity: 0;
-    backdrop-filter: blur(0px);
-    -webkit-backdrop-filter: blur(0px);
-  }
-  to {
-    opacity: 1;
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes appleModalSpring {
   0% {
     opacity: 0;
-    transform: scale(0.93) translateY(20px);
-    filter: blur(6px);
+    transform: scale(0.94) translateY(18px);
+    filter: blur(5px);
   }
   68% {
-    transform: scale(1.008) translateY(-2px);
+    transform: scale(1.006) translateY(-1px);
     filter: blur(0);
   }
   100% {
@@ -473,7 +498,7 @@ body.light-theme .apple-modal-window {
    APPLE VIEW TRANSITION (TAB SWITCHING)
    ========================================================================== */
 .apple-view-transition {
-  animation: appleViewSlideUp 0.32s var(--ease-apple) forwards;
+  animation: appleViewSlideUp 0.3s var(--ease-apple) forwards;
   width: 100%;
   height: 100%;
 }
@@ -481,7 +506,7 @@ body.light-theme .apple-modal-window {
 @keyframes appleViewSlideUp {
   0% {
     opacity: 0;
-    transform: translateY(10px) scale(0.996);
+    transform: translateY(8px) scale(0.996);
   }
   100% {
     opacity: 1;
@@ -505,7 +530,7 @@ body.light-theme .apple-modal-window {
 @keyframes appleUserBubbleIn {
   0% {
     opacity: 0;
-    transform: translateY(12px) scale(0.96);
+    transform: translateY(10px) scale(0.96);
   }
   100% {
     opacity: 1;
@@ -516,7 +541,7 @@ body.light-theme .apple-modal-window {
 @keyframes appleAiBubbleIn {
   0% {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(10px);
   }
   100% {
     opacity: 1;
@@ -553,10 +578,10 @@ body.light-theme .apple-modal-window {
 @keyframes appleDotBounce {
   0%, 80%, 100% {
     transform: scale(0.7);
-    opacity: 0.3;
+    opacity: 0.32;
   }
   40% {
-    transform: scale(1.3);
+    transform: scale(1.28);
     opacity: 1;
     box-shadow: 0 0 8px currentColor;
   }
@@ -571,18 +596,18 @@ body.light-theme .apple-modal-window {
 }
 
 .apple-chip:hover {
-  transform: translateY(-1.5px) scale(1.02);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+  transform: translateY(-1px) scale(1.015);
+  box-shadow: var(--shadow-sm);
 }
 
 .apple-chip:active {
-  transform: scale(0.95) !important;
+  transform: scale(0.97) !important;
 }
 
 /* Consistent keyboard focus and selection across both themes. */
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
   outline: 2px solid var(--brand-accent);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 ::selection {
   color: var(--text-primary);
@@ -600,5 +625,18 @@ input[type="checkbox"], input[type="radio"], input[type="range"] {
   to {
     opacity: 1;
     transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin,
+  .apple-dynamic-island,
+  .apple-modal-backdrop,
+  .apple-modal-window,
+  .apple-view-transition,
+  .apple-bubble-user,
+  .apple-bubble-ai,
+  .apple-siri-dot {
+    animation: none !important;
   }
 }
