@@ -7,7 +7,7 @@
 ## 📌 Giới thiệu đề tài
 
 Hệ thống **HUST Course Advisor** là một giải pháp ứng dụng trí tuệ nhân tạo lai nhằm giải quyết bài toán tư vấn học tập, lựa chọn môn học và rà soát tiến độ tốt nghiệp cho sinh viên Bách Khoa:
-1. **RAG Pipeline:** Kết hợp mô hình Gemini LLM với cơ sở dữ liệu vector ChromaDB để giải đáp quy chế đào tạo, chuẩn đầu ra và đề cương môn học chính xác có kèm trích dẫn nguồn.
+1. **RAG Pipeline:** Kết hợp mô hình Gemini LLM với cơ sở dữ liệu vector ChromaDB để giải đáp quy chế đào tạo, học phí, học bổng, chuẩn ngoại ngữ và thông tin CTĐT chính xác có kèm trích dẫn nguồn.
 2. **Deterministic Rule Engine:** Sử dụng dữ liệu CTĐT và bộ quy tắc HUST để kiểm tra điều kiện học phần, rà soát tín chỉ (Degree Audit) theo từng hồ sơ sinh viên và hỗ trợ chọn môn.
 3. **Full-stack Interactive Dashboard:** Giao diện React tập trung vào chat tự nhiên, tiến độ học tập và gợi ý chọn môn theo các mô-đun của chương trình đào tạo đang được hỗ trợ.
 
@@ -23,7 +23,7 @@ graph TD
     subgraph Backend_Core ["Hệ thống Xử lý Trung tâm (Backend)"]
         API <--> Router[Intent Classifier & Course Entity Extractor]
         
-        Router -->|Câu hỏi quy chế / Đề cương| RAG[RAG Pipeline]
+        Router -->|Câu hỏi quy chế / CTĐT| RAG[RAG Pipeline]
         Router -->|Kiểm tra điều kiện học phần| Rule[HUST Rule Engine]
         Router -->|Rà soát tốt nghiệp / Tín chỉ| Rule
         Router -->|Gợi ý môn kỳ tới theo chuyên ngành| Rec[Course Recommender]
@@ -43,7 +43,7 @@ graph TD
 - **Tài khoản riêng cho từng sinh viên:** đăng ký và đăng nhập bằng MSSV + mật khẩu, mỗi người chỉ thấy hồ sơ, bảng điểm và hội thoại của mình.
 - **Nhập bảng điểm từ CTT:** dán bảng điểm vào hệ thống; học phần ngoài danh mục phải xác nhận số tín chỉ trước khi lưu. Có thể khai báo thêm mức cảnh báo học tập và trạng thái Ngoại ngữ/GDTC/GDQP.
 - **Rà soát tiến độ và điều kiện học phần:** tính theo đúng phiên bản CTĐT của khóa (ET1–2022: 126 TC, ET1–2023: 132 TC).
-- **Hỏi đáp quy chế có trích dẫn nguồn** từ 14 văn bản chính thức: Quy chế đào tạo (QĐ 5445/QĐ-ĐHBK), Sổ tay sinh viên 2026, học phí 2025–2026 và 2026–2027, kế hoạch năm học, quy chế công tác sinh viên, đánh giá rèn luyện, chuẩn ngoại ngữ K70/K71, miễn giảm học phí, học bổng Trần Đại Nghĩa và học bổng trao đổi.
+- **Hỏi đáp quy chế có trích dẫn nguồn** từ 14 tài liệu đã kiểm chứng (2 bản CTĐT ET1–2022/2023 và 12 văn bản chính thức): Quy chế đào tạo (QĐ 5445/QĐ-ĐHBK), Sổ tay sinh viên 2026, học phí 2025–2026 và 2026–2027, kế hoạch năm học, quy chế công tác sinh viên, đánh giá rèn luyện, chuẩn ngoại ngữ K70/K71, miễn giảm học phí, học bổng Trần Đại Nghĩa và học bổng trao đổi.
 - **Hội thoại nhiều lượt:** hiểu “môn đó cần gì?”, “nếu trượt thì sao?” dựa trên các tin nhắn trước; lịch sử có thể ghim, lưu trữ, xóa.
 - **Ghi nhớ học tập** (mặc định tắt): sinh viên tự đặt định hướng, số tín chỉ mong muốn và mục tiêu CPA để chatbot gợi ý môn phù hợp.
 
@@ -63,7 +63,7 @@ graph TD
 .
 ├── backend/                   # FastAPI Backend Service
 │   ├── app/
-│   │   ├── api/               # Các RESTful API Routers (chat, conversations, courses, student, rag, auth)
+│   │   ├── api/               # Các RESTful API Routers (chat, conversations, courses, programs, student, rag, auth)
 │   │   ├── core/              # Quy chế HUST (hust_rules.py), Cấu hình (config.py)
 │   │   ├── engine/            # Rule Engine, Recommender (Graph là phần mở rộng)
 │   │   ├── rag/               # RAG Engine, Document Loader, Chroma Vector Store, Gemini Service
@@ -72,13 +72,17 @@ graph TD
 │   ├── requirements.txt       # Các thư viện Python phụ thuộc
 │   └── run.py                 # Script khởi động Backend server
 ├── data/                      # Cơ sở dữ liệu và kho tri thức
-│   ├── documents/             # Văn bản quy chế, CTĐT, đề cương chi tiết (Markdown)
+│   ├── documents/             # Văn bản quy chế, quy định và CTĐT đã kiểm chứng (Markdown)
 │   ├── processed/             # CTĐT JSON có phiên bản (không chứa hồ sơ cá nhân)
 │   ├── raw/                   # Bản chụp nguồn gốc (PDF, HTML, JSON)
-│   └── scripts/               # Scripts crawl, chuẩn hóa và kiểm tra dữ liệu
+│   ├── reports/               # Báo cáo phạm vi dữ liệu và kiểm tra xung đột CTĐT
+│   ├── reviewed/              # Bằng chứng đối chiếu thủ công các phiên bản CTĐT
+│   ├── schemas/               # JSON Schema kiểm chuẩn dữ liệu CTĐT
+│   ├── scripts/               # Scripts crawl, chuẩn hóa và kiểm tra dữ liệu
+│   └── tests/                 # Kiểm thử pipeline dữ liệu
 ├── frontend/                  # Ứng dụng Web React (Vite)
 │   └── src/
-│       ├── components/        # ChatTab, AuditTab, RecommendTab, Modals
+│       ├── components/        # ChatTab, AuditTab, RecommendTab, ProgramsTab, Modals, auth/, account/
 │       └── App.jsx            # Giao diện chính điều hướng Tabs
 └── scripts/                   # Cài đặt và chạy toàn bộ kiểm thử
 ```
@@ -163,5 +167,5 @@ Lệnh trên chạy kiểm thử backend, pipeline dữ liệu, toàn bộ test 
 - Đăng nhập bằng MSSV, mỗi sinh viên chỉ xem được hồ sơ và hội thoại của mình.
 - Nhập bảng điểm, có bước xác nhận khi dữ liệu thiếu.
 - Kiểm tra điều kiện học phần và rà soát tiến độ theo phiên bản CTĐT.
-- Hỏi đáp quy chế, học phí, học bổng, rèn luyện, ngoại ngữ có trích dẫn nguồn từ 14 văn bản chính thức của trường.
+- Hỏi đáp quy chế, học phí, học bổng, rèn luyện, ngoại ngữ có trích dẫn nguồn từ 14 tài liệu đã kiểm chứng (12 văn bản chính thức của trường và 2 bản CTĐT ET1).
 - Lưu lịch sử hội thoại và ghi nhớ học tập do sinh viên tự quản lý.
