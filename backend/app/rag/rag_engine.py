@@ -19,7 +19,7 @@ class RAGEngine:
     ) -> Dict[str, Any]:
         """
         Thực hiện chu trình RAG hoàn chỉnh:
-        1. Retrieval: Tìm kiếm các chunk quy chế bằng hybrid hoặc chỉ BM25.
+        1. Retrieval: Tìm kiếm các chunk văn bản quy chế liên quan nhất trong ChromaDB.
         2. Augmentation & Generation: Truyền Context vào Gemini LLM để tổng hợp câu trả lời chính xác và trích dẫn điều khoản.
         """
         search_question = question
@@ -40,21 +40,13 @@ class RAGEngine:
 
         retrieved_chunks = self.vector_store.similarity_search(search_question, k=k)
 
-        # A dated source only establishes fees for the academic year's tuition schedule.
+        # A dated source only establishes fees for the academic year it covers.
         if requested_periods:
             periods = [chunk["metadata"].get("effective_period", "") for chunk in retrieved_chunks
                        if chunk["metadata"].get("document_type") == "tuition_decision"]
             available_periods = {f"{left}-{right}" for period in periods for left, right in
                                  re.findall(r"(20\d{2})\s*[-–/]\s*(20\d{2})", period)}
-            asks_fee_schedule = bool(re.search(
-                r"\b(bao nhiêu|mức\s+(?:thu|học phí)|đơn giá|biểu phí|tính\s+(?:tiền|học phí)|triệu|nghìn|đồng\s*/\s*(?:tín|tc)|/tc)\b",
-                question.lower(),
-            ))
-            has_non_schedule_regulation = any(
-                chunk["metadata"].get("document_type") != "tuition_decision"
-                for chunk in retrieved_chunks
-            )
-            if (periods or asks_fee_schedule or not has_non_schedule_regulation) and not set(requested_periods) <= available_periods:
+            if not set(requested_periods) <= available_periods:
                 return {
                     "reply": "Kho chưa có văn bản học phí được xác nhận cho thời gian bạn hỏi. Các mức đã lưu chỉ áp dụng cho năm học ghi trên nguồn; hãy tra thông báo đúng năm học/học kỳ trên CTT HUST.",
                     "sources": [], "model_used": "insufficient-evidence",
@@ -91,7 +83,7 @@ class RAGEngine:
         }
 
     def sync_knowledge_base(self, force: bool = False) -> Dict[str, Any]:
-        """Chuẩn bị chỉ mục theo chế độ truy xuất đã cấu hình."""
+        """Đồng bộ lại toàn bộ tài liệu vào Vector Store"""
         return self.vector_store.sync_documents(force=force)
 
     def get_status(self) -> Dict[str, Any]:
@@ -100,7 +92,6 @@ class RAGEngine:
         doc_files = [f.name for f in self.loader.get_document_files()]
 
         return {
-            "mode": self.vector_store.mode,
             "gemini": {
                 "configured": self.gemini.is_configured(),
                 "model": self.gemini.model_name,

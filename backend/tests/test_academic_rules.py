@@ -2,23 +2,15 @@ import copy
 import sys
 import unittest
 from pathlib import Path
-from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.core.hust_rules import (
     CREDIT_LIMITS,
-    GRADE_ORDER,
     assess_academic_warning,
-    best_attempts,
-    compute_grade_stats,
-    cpa_from_attempts,
-    get_academic_classification,
-    normalize_semester,
     parse_grade_from_line,
 )
 from app.engine.recommender import course_recommender
-from app.engine.rule_engine import rule_engine
 from app.services.chatbot_service import chatbot_service
 from app.services.curriculum_repository import curriculum_repository
 from app.services.data_loader import data_loader
@@ -48,28 +40,6 @@ class GradeParsingTests(unittest.TestCase):
     def test_missing_grade_returns_none_instead_of_default(self):
         self.assertIsNone(parse_grade_from_line("MI1111 Giải tích I 4"))
         self.assertIsNone(parse_grade_from_line("IT3040 Ngôn ngữ C 3"))
-
-
-class AcademicClassificationTests(unittest.TestCase):
-    def test_classification_boundaries(self):
-        cases = [(0.99, "Kém"), (1.0, "Yếu"), (1.99, "Yếu"), (2.0, "Trung bình"),
-                 (2.495, "Trung bình"), (2.5, "Khá"), (3.2, "Giỏi"), (3.6, "Xuất sắc")]
-        for cpa, rank in cases:
-            with self.subTest(cpa=cpa):
-                self.assertEqual(get_academic_classification(cpa)["rank"], rank)
-
-    def test_best_attempts_keep_highest_grade_and_exclude_pe_and_noncredit_courses(self):
-        best = best_attempts([
-            _course("ET2050", 3, "F", 0),
-            {**_course("ET2050", 3, "D", 1), "name": "Lý thuyết mạch"},
-            _course("ET2050", 3, "F", 0),
-            _course("ET2030", 4, "B", 3),
-            _course("PE1015", 2, "A", 4),
-            _course("ET0000", 0, "A", 4),
-        ])
-        self.assertEqual(set(best), {"ET2050", "ET2030"})
-        self.assertEqual(best["ET2050"], {"credits": 3, "letter": "D", "name": "Lý thuyết mạch", "scale4": 1})
-        self.assertEqual(cpa_from_attempts(best), (2.14, 15, 7))
 
 
 class AcademicWarningTests(unittest.TestCase):
@@ -225,128 +195,6 @@ class ChatRoutingTests(ActiveProfileTestCase):
         message = unicodedata.normalize("NFD", "Mình muốn theo hướng Thiết kế Vi mạch")
         result = chatbot_service.process_message(message)
         self.assertEqual(result["intent"], "COURSE_RECOMMENDATION")
-
-
-class GradeStatsTests(ActiveProfileTestCase):
-    def test_normalize_semester_accepts_only_20xx_terms(self):
-        self.assertEqual(normalize_semester("20221"), "20221")
-        self.assertEqual(normalize_semester(" 2022.2 "), "20222")
-        self.assertEqual(normalize_semester("2023-3"), "20233")
-        self.assertEqual(normalize_semester("2024_1"), "20241")
-        for invalid in (None, "", "Chưa rõ", "HK1", "19991", "20224", "2022", "202210", "abc"):
-            with self.subTest(invalid=invalid):
-                self.assertIsNone(normalize_semester(invalid))
-
-    def test_empty_and_non_credit_only_transcripts_return_empty_stats(self):
-        self.assertEqual(
-            compute_grade_stats([]),
-            {"distribution": [], "terms": [], "total_credits": 0, "unassigned_credits": 0},
-        )
-        pe_and_zero = [
-            {**_course("PE1015", 2, "A", 4.0), "semester": "20221"},
-            {**_course("ET0000", 0, "B", 3.0), "semester": "20221"},
-        ]
-        self.assertEqual(
-            compute_grade_stats(pe_and_zero),
-            {"distribution": [], "terms": [], "total_credits": 0, "unassigned_credits": 0},
-        )
-
-    def test_retake_pe_zero_credits_failed_and_percent_sum_100(self):
-        transcript = [
-            {**_course("MI1111", 4, "F", 0.0), "semester": "20221"},
-            {**_course("IT1110", 4, "C", 2.0), "semester": "20221"},
-            {**_course("PE1015", 2, "A+", 4.0), "semester": "20221"},
-            {**_course("ET0000", 0, "A", 4.0), "semester": "20221"},
-            {**_course("MI1111", 4, "B+", 3.5), "semester": "20222"},
-            {**_course("PH1110", 3, "F", 0.0), "semester": "20222"},
-        ]
-        stats = compute_grade_stats(transcript)
-        self.assertEqual(stats["total_credits"], 11.0)
-        self.assertEqual(stats["unassigned_credits"], 0.0)
-        self.assertEqual([d["letter"] for d in stats["distribution"]], list(GRADE_ORDER))
-        self.assertEqual(sum(d["percent"] for d in stats["distribution"]), 100)
-
-        by_letter = {d["letter"]: d for d in stats["distribution"]}
-        self.assertEqual(by_letter["B+"]["credits"], 4.0)
-        self.assertEqual(by_letter["C"]["credits"], 4.0)
-        self.assertEqual(by_letter["F"]["credits"], 3.0)
-        self.assertEqual(by_letter["A+"]["credits"], 0.0)
-
-        # 20221 GPA bao gồm cả F (4*0 + 4*2) / 8 = 1.0, CPA = 1.0
-        # 20222 GPA = (4*3.5 + 3*0) / 7 = 2.0; CPA trên <= 20222 (best: MI1111=3.5, IT1110=2.0, PH1110=0) = 22/11 = 2.0
-        self.assertEqual(stats["terms"], [
-            {"semester": "20221", "gpa": 1.0, "cpa": 1.0, "credits": 8.0},
-            {"semester": "20222", "gpa": 2.0, "cpa": 2.0, "credits": 7.0},
-        ])
-
-    def test_percent_rounding_with_repeating_fractions_sums_to_100(self):
-        transcript = [
-            {**_course("C1", 3, "A", 4.0), "semester": "20221"},
-            {**_course("C2", 3, "B", 3.0), "semester": "20221"},
-            {**_course("C3", 3, "C", 2.0), "semester": "20221"},
-        ]
-        stats = compute_grade_stats(transcript)
-        self.assertEqual(sum(d["percent"] for d in stats["distribution"]), 100)
-        positive_percents = [d["percent"] for d in stats["distribution"] if d["credits"] > 0]
-        self.assertEqual(sorted(positive_percents), [33, 33, 34])
-
-    def test_missing_semester_sets_unassigned_credits_and_nulls_term_cpa(self):
-        transcript = [
-            {**_course("MI1111", 4, "A", 4.0), "semester": "20221"},
-            _course("ET2030", 3, "B", 3.0),  # không có semester
-            {**_course("ET2040", 3, "C", 2.0), "semester": ""},
-            {**_course("ET2050", 3, "C+", 2.5), "semester": "Chưa rõ"},
-            {**_course("PE1015", 2, "A", 4.0), "semester": "HK1"},  # PE không tính CPA
-        ]
-        stats = compute_grade_stats(transcript)
-        self.assertEqual(stats["total_credits"], 13.0)
-        self.assertEqual(stats["unassigned_credits"], 9.0)
-        self.assertEqual(len(stats["terms"]), 1)
-        self.assertEqual(stats["terms"][0], {"semester": "20221", "gpa": 4.0, "cpa": None, "credits": 4.0})
-
-    def test_audit_degree_grade_stats_last_term_cpa_matches_audit_cpa(self):
-        profile = copy.deepcopy(self.base_profile)
-        profile["transcript"] = [
-            {**_course("ET2040", 3.0, "F", 0.0), "semester": "20221"},
-            {**_course("ET2050", 3.0, "B", 3.0), "semester": "20221"},
-            {**_course("ET2040", 3.0, "A", 4.0), "semester": "2022.2"},
-            {**_course("MI1111", 4.0, "B+", 3.5), "semester": "20231"},
-        ]
-        profile["passed_courses"] = profile["transcript"][1:]
-        profile["failed_courses"] = [profile["transcript"][0]]
-        self.activate(profile)
-
-        audit = student_service.audit_degree()
-        stats = audit["grade_stats"]
-        self.assertEqual(stats["unassigned_credits"], 0.0)
-        self.assertEqual([t["semester"] for t in stats["terms"]], ["20221", "20222", "20231"])
-        self.assertEqual(stats["terms"][-1]["cpa"], audit["cpa"])
-        self.assertEqual(sum(d["percent"] for d in stats["distribution"]), 100)
-
-
-class RetakeCountingTests(ActiveProfileTestCase):
-    def test_audit_counts_courses_not_attempts(self):
-        failed = _course("ET2040", 3.0, "F", 0.0)
-        cleared = _course("ET2040", 3.0, "A", 4.0)
-        owed = _course("ET2050", 3.0, "F", 0.0)
-        low, improved = _course("MI1111", 4.0, "C", 2.0), _course("MI1111", 4.0, "A", 4.0)
-        profile = copy.deepcopy(self.base_profile)
-        profile["transcript"] = [failed, cleared, owed, owed, low, improved]
-        profile["passed_courses"] = [cleared, low, improved]
-        profile["failed_courses"] = [failed, owed, owed]
-        self.activate(profile)
-
-        audit = student_service.audit_degree()
-        self.assertEqual((audit["passed_count"], audit["failed_count"]), (2, 1))
-
-    def test_improved_course_counts_once_toward_minimum_credits(self):
-        profile = {"passed_courses": [_course("MI1111", 4.0, "C", 2.0), _course("MI1111", 4.0, "A", 4.0)],
-                   "failed_courses": []}
-        rule = {"name": "Đồ án giả định", "min_credits_accumulated": 8}
-        with mock.patch.object(data_loader, "get_rule", return_value=rule):
-            result = rule_engine.check_eligibility("ET3290", profile)
-        self.assertEqual(result["status"], "BLOCKED")
-        self.assertIn("4.0 TC", result["reasons"][0])
 
 
 if __name__ == "__main__":

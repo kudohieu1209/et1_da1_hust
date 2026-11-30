@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { SettingsRow, Switch } from '../settings/SettingsControls';
 import { apiFetch, apiUrl, readError } from '../../api';
 
 const EMPTY = { enabled: false, target_track: '', max_credits: '', target_cpa: '' };
@@ -78,7 +77,7 @@ export default function AdvisingMemory({ language }) {
       <h3>{t('Ghi nhớ học tập', 'Study preferences')}</h3>
       <p className="settings-hint">{t('Bạn chọn những mục tiêu trợ lý được dùng trong các lần gợi ý môn sau, kể cả đoạn chat mới. Bạn có thể sửa hoặc xóa bất cứ lúc nào.', 'Choose goals for future course recommendations, including new chats. Edit or delete them at any time.')}</p>
       <fieldset className="memory-fields" disabled={saving}>
-        <SettingsRow label={t('Dùng mục tiêu đã lưu để tư vấn', 'Use saved goals for advice')}><Switch label={t('Dùng mục tiêu đã lưu để tư vấn', 'Use saved goals for advice')} checked={form.enabled} disabled={saving} onChange={(enabled) => setForm({ ...form, enabled })} /></SettingsRow>
+        <label className="memory-toggle"><input type="checkbox" checked={form.enabled} onChange={(event) => setForm({ ...form, enabled: event.target.checked })} />{t('Dùng mục tiêu đã lưu để tư vấn', 'Use saved goals for advice')}</label>
         <div className="settings-field">
           <label htmlFor="memory-track">{t('Định hướng ưu tiên', 'Preferred track')}</label>
           <select id="memory-track" className="settings-input" value={form.target_track} onChange={setField('target_track')}>

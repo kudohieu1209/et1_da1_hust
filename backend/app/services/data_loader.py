@@ -250,13 +250,6 @@ class DataLoader:
         """
         key = self.find_profile_key(student_id) or student_id
         curriculum = curriculum_repository.resolve_profile(profile)
-        program = curriculum["program"]
-        profile.setdefault("info", {}).update({
-            "program_code": program["program_code"],
-            "program_id": program.get("program_id", program["program_code"]),
-            "program_name": program.get("name", ""),
-            "curriculum_version": str(program["curriculum_version"]),
-        })
         with self._lock:
             self._profiles.save(key, profile)
             state = _build_state(profile, curriculum, key)
@@ -267,29 +260,17 @@ class DataLoader:
             _scoped_state.set(state)
         return profile
 
-    def update_profile_for(self, student_id: str, updater) -> Dict[str, Any]:
-        """Đọc-sửa-lưu hồ sơ nguyên tử dưới khóa _lock để tránh ghi đè chéo."""
-        with self._lock:
-            key = self.find_profile_key(student_id)
-            current = self._profiles.get(key) if key else None
-            if current is None:
-                raise FileNotFoundError(f"Tài khoản {student_id} chưa có hồ sơ học tập.")
-            candidate = json.loads(json.dumps(current))
-            updater(candidate)
-            return self.save_profile_for(student_id, candidate)
-
     def update_profile_info_for(self, student_id: str, updates: Dict[str, Any]) -> Dict[str, Any]:
-        def _apply(candidate: Dict[str, Any]) -> None:
-            candidate.setdefault("info", {})
-            for field, value in updates.items():
-                if value is not None:
-                    candidate["info"][field] = value
-            if "program_code" in updates and updates["program_code"]:
-                candidate["info"]["program_code"] = updates["program_code"].upper()
-                candidate["info"]["program_manual"] = True
-                candidate["info"].pop("curriculum_version", None)
-
-        return self.update_profile_for(student_id, _apply)
+        key = self.find_profile_key(student_id)
+        current = self._profiles.get(key) if key else None
+        if current is None:
+            raise FileNotFoundError(f"Tài khoản {student_id} chưa có hồ sơ học tập.")
+        candidate = json.loads(json.dumps(current))
+        candidate.setdefault("info", {})
+        for field, value in updates.items():
+            if value is not None:
+                candidate["info"][field] = value
+        return self.save_profile_for(student_id, candidate)
 
     def get_course(self, code: str) -> Optional[Dict[str, Any]]:
         return self.courses.get(code) or self.aux_courses.get(code)

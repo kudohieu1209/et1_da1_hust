@@ -33,29 +33,12 @@ export function buildStudentSummary(profile, audit) {
   const version = curriculum.curriculum_version || info.curriculum_version || '';
   const accumulated = audit?.total_credits_accumulated;
   const required = audit?.total_credits_required;
-  const studentId = info.student_id || '';
-  const className = info.class_name || '';
-  const classCohortMatch = String(className).match(/\bK(\d{2})\b/i);
-  const cohort = classCohortMatch
-    ? `K${classCohortMatch[1]}`
-    : version && /^\d{4}$/.test(String(version))
-      ? `K${parseInt(version, 10) - 1955}`
-      : /^20\d{6}$/.test(String(studentId))
-        ? `K${parseInt(String(studentId).slice(0, 4), 10) - 1955}`
-        : '';
 
   return {
     name,
     initial: getInitials(name),
-    studentId,
-    className,
-    cohort,
-    email: info.email || '',
-    personalEmail: info.personal_email || '',
-    phone: info.phone || '',
-    dateOfBirth: info.date_of_birth || '',
-    educationLevel: info.education_level || '',
-    faculty: info.faculty || '',
+    studentId: info.student_id || '',
+    className: info.class_name || '',
     programCode,
     curriculumVersion: version,
     programName: curriculum.name || info.program_name || '',

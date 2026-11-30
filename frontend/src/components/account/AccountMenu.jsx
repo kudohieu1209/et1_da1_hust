@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronsUpDown, Info, LogOut, Settings } from 'lucide-react';
+import { ChevronsUpDown, Info, LogOut, Settings, Upload } from 'lucide-react';
 import Avatar from './Avatar';
 import { buildStudentSummary, formatCpa, programLabel } from './studentSummary';
 import './account.css';
@@ -16,6 +16,7 @@ export default function AccountMenu({
   studentProfile,
   auditData,
   onLogout,
+  onImportTranscript,
   onOpenSettings,
   language = 'vi',
 }) {
@@ -44,12 +45,10 @@ export default function AccountMenu({
     const place = () => {
       const rect = triggerRef.current?.getBoundingClientRect();
       if (!rect) return;
-      const width = Math.min(Math.max(rect.width, MENU_MIN_WIDTH_PX), window.innerWidth - 16);
-      const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
       setPosition({
-        left,
+        left: rect.left,
         bottom: window.innerHeight - rect.top + MENU_GAP_PX,
-        width,
+        width: Math.max(rect.width, MENU_MIN_WIDTH_PX),
       });
     };
     place();
@@ -124,7 +123,7 @@ export default function AccountMenu({
           id={menuId}
           role="menu"
           aria-label={t('Tài khoản', 'Account')}
-          className="account-menu sidebar-theme"
+          className="account-menu"
           style={position}
           onKeyDown={handleMenuKeyDown}
         >
@@ -167,6 +166,13 @@ export default function AccountMenu({
               {summary.warningText ? ` · ${summary.warningText}` : ''}
             </div>
           )}
+
+          <div className="account-menu__divider" role="separator" />
+
+          <button type="button" role="menuitem" className="account-menu__item" onClick={run(onImportTranscript)}>
+            <Upload size={16} aria-hidden="true" />
+            <span>{t('Nhập bảng điểm từ CTT', 'Import transcript from CTT')}</span>
+          </button>
 
           <div className="account-menu__divider" role="separator" />
 

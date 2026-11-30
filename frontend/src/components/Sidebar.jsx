@@ -4,10 +4,8 @@ import AccountMenu from './account/AccountMenu';
 import { 
   Plus, 
   Award, 
+  CheckCircle2, 
   BookOpen,
-  TrendingUp,
-  Calendar,
-  GraduationCap,
   PanelLeft,
   PanelLeftClose,
   Search,
@@ -35,6 +33,7 @@ export default function Sidebar({
   onConversationAction,
   onOpenSettings,
   onLogout,
+  onOpenImport,
   language = 'vi'
 }) {
 
@@ -49,15 +48,6 @@ export default function Sidebar({
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [hoveredConversationId, setHoveredConversationId] = useState(null);
-  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth <= 768);
-
-  useEffect(() => {
-    const handleResize = () => {
-      setIsMobile(window.innerWidth <= 768);
-    };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
   const [menuState, setMenuState] = useState({
     isOpen: false,
     conversationId: null,
@@ -217,86 +207,42 @@ export default function Sidebar({
   };
 
   const toolItems = [
-    { id: 'audit', label: language === 'vi' ? 'Tiến độ' : 'Progress', icon: Award },
-    { id: 'improve', label: 'CPA', icon: TrendingUp },
-    { id: 'schedule', label: language === 'vi' ? 'Thời khóa biểu' : 'Schedule', icon: Calendar },
-    { id: 'services', label: language === 'vi' ? 'Tiện ích' : 'Services', icon: GraduationCap },
+    { id: 'audit', label: language === 'vi' ? 'Tiến độ học tập & CPA' : 'Degree Audit & CPA', icon: Award },
+    { id: 'recommend', label: language === 'vi' ? 'Gợi ý chọn môn' : 'Course Suggestions', icon: CheckCircle2 },
     { id: 'programs', label: language === 'vi' ? 'CTĐT toàn trường' : 'All programs', icon: BookOpen },
   ];
 
-  const handleNewChatClick = () => {
-    if (isMobile) setIsOpen(false);
-    onNewChat();
-  };
-
-  const handleToolClick = (tabId) => {
-    if (isMobile) setIsOpen(false);
-    setActiveTab(tabId);
-  };
-
-  const handleSelectConvClick = (convId) => {
-    if (isMobile) setIsOpen(false);
-    onSelectConversation(convId);
-  };
-
   return (
-    <>
-      {isMobile && isOpen && (
-        <div 
-          className="sidebar-backdrop"
-          onClick={() => setIsOpen(false)}
-          aria-label={language === 'vi' ? 'Đóng thanh bên' : 'Close sidebar'}
-        />
-      )}
-      <aside className="sidebar-theme"
-        style={isMobile ? {
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          bottom: 0,
-          height: '100dvh',
-          width: 'min(300px, 84vw)',
-          minWidth: 'min(300px, 84vw)',
-          background: 'var(--sidebar-bg)',
-          borderRight: '1px solid var(--border-subtle)',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-          zIndex: 1000,
-          transform: isOpen ? 'translateX(0)' : 'translateX(-100%)',
-          transition: 'transform 0.32s var(--ease-apple)',
-          boxShadow: isOpen ? 'var(--sidebar-drawer-shadow)' : 'none',
-          paddingTop: 'env(safe-area-inset-top, 0px)',
-          paddingBottom: 'env(safe-area-inset-bottom, 0px)'
-        } : {
-          width: isOpen ? `${width}px` : '0px',
-          minWidth: isOpen ? `${width}px` : '0px',
-          transition: isResizing ? 'none' : 'width 0.32s var(--ease-apple), min-width 0.32s var(--ease-apple)',
-          height: '100vh',
-          background: 'var(--sidebar-bg)',
-          borderRight: isOpen ? '1px solid var(--border-subtle)' : 'none',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-          position: 'relative',
-          zIndex: 50,
-          flexShrink: 0
-        }}
-      >
+    <aside 
+      style={{
+        width: isOpen ? `${width}px` : '0px',
+        minWidth: isOpen ? `${width}px` : '0px',
+        transition: isResizing ? 'none' : 'width 0.32s var(--ease-apple), min-width 0.32s var(--ease-apple)',
+        height: '100vh',
+        background: 'var(--sidebar-bg)',
+        borderRight: isOpen ? '1px solid var(--border-subtle)' : 'none',
+        display: 'flex',
+        flexDirection: 'column',
+        overflow: 'hidden',
+        position: 'relative',
+        zIndex: 50,
+        flexShrink: 0
+      }}
+    >
       {/* Sidebar Header: Logo & New Chat */}
       <div style={{ padding: '14px 12px 10px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <button
             type="button"
-            onClick={handleNewChatClick}
+            onClick={onNewChat}
             className="apple-press"
             title={language === 'vi' ? 'Cuộc trò chuyện mới' : 'New chat'}
             style={{ 
               background: 'transparent',
               border: 'none',
-              padding: '6px 12px',
+              padding: '4px 6px',
               marginLeft: '-4px',
-              borderRadius: 'var(--radius-full)',
+              borderRadius: '8px',
               display: 'flex', 
               alignItems: 'center', 
               gap: '8px',
@@ -315,7 +261,7 @@ export default function Sidebar({
               letterSpacing: '-0.01em',
               lineHeight: 1
             }}>
-              AHUST
+              HUST Advisor
             </span>
           </button>
 
@@ -334,7 +280,7 @@ export default function Sidebar({
                 cursor: 'pointer',
                 width: '32px',
                 height: '32px',
-                borderRadius: '50%',
+                borderRadius: '8px',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -368,7 +314,7 @@ export default function Sidebar({
                 cursor: 'pointer',
                 width: '32px',
                 height: '32px',
-                borderRadius: '50%',
+                borderRadius: '8px',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -387,8 +333,8 @@ export default function Sidebar({
             display: 'flex',
             alignItems: 'center',
             gap: '8px',
-            padding: '8px 14px',
-            borderRadius: 'var(--radius-full)',
+            padding: '6px 10px',
+            borderRadius: '8px',
             background: 'var(--sidebar-hover)',
             border: '1px solid var(--border-subtle)',
             marginTop: '2px'
@@ -434,15 +380,15 @@ export default function Sidebar({
           const isNewChatActive = activeTab === 'chat' && !activeConversationId;
           return (
             <button
-              onClick={handleNewChatClick}
-              className="apple-press gemini-pill"
+              onClick={onNewChat}
+              className="apple-press"
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                padding: '9px 14px',
-                borderRadius: 'var(--radius-full)',
+                padding: '8px 10px',
+                borderRadius: '8px',
                 border: 'none',
-                background: isNewChatActive ? 'var(--workspace-selected-bg)' : 'transparent',
+                background: isNewChatActive ? 'rgba(213, 19, 42, 0.15)' : 'transparent',
                 color: isNewChatActive ? 'var(--text-primary)' : 'var(--text-secondary)',
                 fontWeight: isNewChatActive ? '700' : '500',
                 fontSize: '0.84rem',
@@ -494,7 +440,7 @@ export default function Sidebar({
             padding: '0 8px 6px',
             letterSpacing: '0.05em'
           }}>
-            {language === 'vi' ? 'Công cụ học tập' : 'Study tools'}
+            Công cụ học tập
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
             {toolItems.map(item => {
@@ -503,16 +449,16 @@ export default function Sidebar({
               return (
                 <button
                   key={item.id}
-                  onClick={() => handleToolClick(item.id)}
-                  className="apple-press gemini-pill"
+                  onClick={() => setActiveTab(item.id)}
+                  className="apple-press"
                   style={{
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    padding: '8px 14px',
-                    borderRadius: 'var(--radius-full)',
+                    padding: '8px 10px',
+                    borderRadius: '8px',
                     border: 'none',
-                    background: isActive ? 'var(--workspace-selected-bg)' : 'transparent',
+                    background: isActive ? 'rgba(213, 19, 42, 0.15)' : 'transparent',
                     color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
                     fontWeight: isActive ? '700' : '500',
                     fontSize: '0.84rem',
@@ -542,10 +488,10 @@ export default function Sidebar({
                   {item.badge && (
                     <span style={{ 
                       fontSize: '0.65rem', 
-                      background: 'var(--workspace-selected-bg)',
+                      background: 'rgba(213, 19, 42, 0.15)',
                       color: 'var(--brand-accent)',
-                      padding: '2px 8px', 
-                      borderRadius: 'var(--radius-full)',
+                      padding: '2px 6px', 
+                      borderRadius: '4px',
                       fontWeight: '700'
                     }}>
                       {item.badge}
@@ -597,16 +543,15 @@ export default function Sidebar({
                     onMouseEnter={() => setHoveredConversationId(conversation.id)}
                     onMouseLeave={() => setHoveredConversationId(null)}
                     onClick={() => {
-                      if (!isEditing) handleSelectConvClick(conversation.id);
+                      if (!isEditing) onSelectConversation(conversation.id);
                     }}
-                    className="gemini-pill"
                     style={{
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
-                      padding: '7px 14px',
-                      borderRadius: 'var(--radius-full)',
-                      background: isActive ? 'var(--workspace-selected-bg)' : (isHovered || isMenuOpen) ? 'var(--sidebar-hover)' : 'transparent',
+                      padding: '7px 10px',
+                      borderRadius: '8px',
+                      background: (isActive || isHovered || isMenuOpen) ? 'var(--sidebar-hover)' : 'transparent',
                       color: (isActive || isHovered || isMenuOpen) ? 'var(--text-primary)' : 'var(--text-secondary)',
                       fontSize: '0.84rem',
                       cursor: isEditing ? 'default' : 'pointer',
@@ -635,8 +580,8 @@ export default function Sidebar({
                             flex: 1,
                             minWidth: 0,
                             fontSize: '0.82rem',
-                            padding: '4px 12px',
-                            borderRadius: 'var(--radius-full)',
+                            padding: '3px 8px',
+                            borderRadius: '6px',
                             border: '1px solid var(--border-focus)',
                             background: 'var(--bg-surface)',
                             color: 'var(--text-primary)',
@@ -700,21 +645,20 @@ export default function Sidebar({
                             flexShrink: 0
                           }}
                         >
-                          {/* 3-dots button on hover, when menu is open, or on touch/mobile */}
-                          {(isHovered || isMenuOpen || isMobile) && (
+                          {/* 3-dots button on hover or when menu is open */}
+                          {(isHovered || isMenuOpen) && (
                             <button
                               type="button"
                               onClick={(e) => handleOpenMenu(e, conversation.id)}
                               title={language === 'vi' ? 'Tùy chọn' : 'Options'}
-                              aria-label={language === 'vi' ? `Tùy chọn cho ${conversation.title}` : `Options for ${conversation.title}`}
                               style={{
-                                background: isMenuOpen ? 'var(--sidebar-hover)' : 'transparent',
+                                background: isMenuOpen ? 'rgba(0, 0, 0, 0.08)' : 'transparent',
                                 border: 'none',
                                 color: isMenuOpen ? 'var(--text-primary)' : 'var(--text-muted)',
                                 cursor: 'pointer',
-                                width: isMobile ? '34px' : '26px',
-                                height: isMobile ? '34px' : '26px',
-                                borderRadius: '50%',
+                                width: '24px',
+                                height: '24px',
+                                borderRadius: '6px',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
@@ -762,19 +706,14 @@ export default function Sidebar({
       <AccountMenu
         studentProfile={studentProfile}
         auditData={auditData}
-        onLogout={() => {
-          if (isMobile) setIsOpen(false);
-          onLogout?.();
-        }}
-        onOpenSettings={(tab) => {
-          if (isMobile) setIsOpen(false);
-          onOpenSettings?.(tab);
-        }}
+        onLogout={onLogout}
+        onImportTranscript={onOpenImport}
+        onOpenSettings={onOpenSettings}
         language={language}
       />
 
       {/* Draggable Resize Handle on right edge */}
-      {isOpen && !isMobile && (
+      {isOpen && (
         <div
           onMouseDown={startResizing}
           onDoubleClick={handleDoubleClick}
@@ -809,8 +748,8 @@ export default function Sidebar({
           display: 'flex',
           alignItems: 'center',
           gap: '12px',
-          padding: '8px 14px',
-          borderRadius: 'var(--radius-full)',
+          padding: '8px 12px',
+          borderRadius: '8px',
           border: 'none',
           background: 'transparent',
           color: isDanger ? 'var(--danger, #ef4444)' : 'var(--text-primary)',
@@ -834,7 +773,7 @@ export default function Sidebar({
               minWidth: '180px',
               background: 'var(--bg-surface, #ffffff)',
               border: '1px solid var(--border-subtle)',
-              borderRadius: '20px',
+              borderRadius: '14px',
               boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.16), 0 8px 10px -6px rgba(0, 0, 0, 0.08)',
               padding: '6px',
               display: 'flex',
@@ -920,6 +859,5 @@ export default function Sidebar({
       })()}
 
     </aside>
-    </>
   );
 }

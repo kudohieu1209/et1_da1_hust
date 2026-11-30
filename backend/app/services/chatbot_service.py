@@ -9,8 +9,6 @@ from app.engine.recommender import course_recommender
 from app.rag.rag_engine import rag_engine
 from app.rag.gemini_service import gemini_service
 from app.services.conversation_context import previous_focus, resolve_followup
-from app.services.context_privacy import without_classmates
-from app.services.campus_service import campus_service
 
 # Bảng từ đồng nghĩa / tên gọi phổ biến của sinh viên Bách Khoa
 COURSE_ALIASES = {
@@ -206,23 +204,8 @@ DEFAULT_RAG_SUGGESTIONS = [
 ]
 
 
-def _strip_vi(text: str) -> str:
-    folded = unicodedata.normalize("NFD", (text or "").lower().replace("đ", "d"))
-    return "".join(ch for ch in folded if unicodedata.category(ch) != "Mn")
-
-
-HUST_TOPIC_KEYWORDS_ASCII = [_strip_vi(kw) for kw in HUST_TOPIC_KEYWORDS]
-
-
 def _contains_keyword(text: str, keywords: List[str]) -> bool:
     return any(re.search(rf"(?<!\w){re.escape(kw)}(?!\w)", text) for kw in keywords)
-
-
-def _has_hust_topic(text: str) -> bool:
-    lowered = unicodedata.normalize("NFC", text or "").lower()
-    if _contains_keyword(lowered, HUST_TOPIC_KEYWORDS):
-        return True
-    return _contains_keyword(_strip_vi(lowered), HUST_TOPIC_KEYWORDS_ASCII)
 
 
 def rag_suggestions(message: str) -> List[str]:
@@ -255,36 +238,17 @@ def detect_small_talk(text: str, detected_codes: Optional[List[str]] = None) -> 
     return None
 
 
-IMPROVEMENT_PHRASES = [
-    "cải thiện cpa", "học lại môn nào", "môn cần cải thiện", "kéo cpa",
-    "nâng cpa", "học cải thiện môn nào", "cải thiện môn nào",
-]
-IMPROVEMENT_ACTION = re.compile(r"(?<!\w)(?:cải thiện|học lại|(?:kéo|nâng|gỡ) (?:điểm|cpa|gpa))(?!\w)")
-WHICH_COURSE = re.compile(
-    r"(?<!\w)(?:(?:môn|học phần) (?:nào|gì)|(?:danh sách|các|những) (?:môn|học phần) (?:cần|nên))(?!\w)"
-)
-IMPROVEMENT_POLICY_TERMS = [
-    "quy chế", "quy định", "lấy điểm lần nào", "điểm chính thức", "học phí", "thủ tục", "tối đa", "mấy lần",
-]
-IMPROVEMENT_PERMISSION = re.compile(
-    r"(?<!\w)(?:được|cho phép) (?:phép )?(?:đăng ký )?(?:học )?(?:cải thiện|học lại)(?!\w)"
-)
-
-
 class ChatbotService:
     @staticmethod
     def _is_repeat_request(message: str) -> bool:
         """Nhận diện các câu ngắn yêu cầu trả lời lại câu hỏi trước.
 
-        Không khớp các câu dài hoặc có mã/từ khóa học vụ rõ ràng (vd. "Mình chưa rõ
-        quy định học bổng...") để tránh thay nhầm bằng câu hỏi trước.
+        Các câu như ``trả lời lại đi bạn`` không chứa mã/tên học phần nên nếu
+        đưa thẳng vào bộ phân loại sẽ bị chuyển sang RAG tổng quát. Khi có
+        lịch sử hội thoại, ta dùng câu hỏi trước làm truy vấn thực tế.
         """
         normalized = re.sub(r"\s+", " ", (message or "").strip().lower())
-        if not normalized or len(normalized) > 60:
-            return False
-        if re.search(r"\b[A-Z]{2,3}\s*\d{4}[A-Z]?\b", message or "", re.I):
-            return False
-        if _contains_keyword(normalized, ACADEMIC_KEYWORDS):
+        if not normalized:
             return False
         repeat_phrases = (
             "trả lời lại",
@@ -325,84 +289,45 @@ class ChatbotService:
 
     def _detect_courses(self, message: str) -> List[str]:
         """
-        Nhận diện tất cả các môn học theo đúng thứ tự xuất hiện trong câu:
+        Nhận diện thông minh tất cả các môn học được nhắc tới:
         1. Mã học phần chuẩn (ET4230, ET 4230, MI1111,...)
-        2. Tên đầy đủ từ danh mục CTĐT
-        3. Tên tiếng Việt thông dụng & Từ viết tắt sinh viên
+        2. Tên tiếng Việt thông dụng & Từ viết tắt sinh viên
+        3. Tên đầy đủ từ danh mục 117 môn CTĐT
         """
-        msg_raw = message or ""
-        msg_upper = msg_raw.upper()
-        msg_lower = msg_raw.lower()
+        msg_clean = message.upper()
+        # Chuẩn hóa khoảng trắng trong mã học phần (ET 4230 -> ET4230)
+        msg_clean = re.sub(r'\b([A-Z]{2,3})\s+(\d{4}[A-Z]?)\b', r'\1\2', msg_clean)
+        
+        detected = []
+        # 1. Regex tìm mã HP
+        raw_codes = re.findall(r'\b([A-Z]{2,3}\d{4}[A-Z]?)\b', msg_clean)
+        for c in raw_codes:
+            if c not in detected:
+                detected.append(c)
 
-        active_courses = data_loader.courses
-        program_code = data_loader.get_program().get("program_code", "")
-        valid_prefixes = {
-            m.group(0)
-            for code in active_courses
-            if (m := re.match(r"^[A-Z]{2,3}", code.upper()))
-        } | {"ET", "IT", "MI", "PH", "CH", "EE", "ME", "EM", "ED", "EV", "BF", "FL", "MS", "TE", "SSH", "PE", "MIL"}
+        msg_lower = message.lower()
 
-        matches: List[tuple[int, str]] = []
-        occupied: List[tuple[int, int]] = []
+        # 2. Trường hợp đặc biệt: Đồ án 1 và 2 cùng lúc
+        if re.search(r'đồ án\s*(?:thiết kế\s*)?1\s*(?:và|&|,|\+)\s*(?:đồ án\s*)?2', msg_lower) or "đatk 1 và 2" in msg_lower or "đa 1 và 2" in msg_lower:
+            if "ET3290" not in detected:
+                detected.append("ET3290")
+            if "ET4010" not in detected:
+                detected.append("ET4010")
 
-        def _overlaps(start: int, end: int) -> bool:
-            return any(not (end <= s or start >= e) for s, e in occupied)
-
-        # 1a. Mã HP liền (ET4230, MI1111)
-        for match in re.finditer(r"\b([A-Z]{2,3})(\d{4}[A-Z]?)\b", msg_upper):
-            prefix, digits = match.group(1), match.group(2)
-            joined = f"{prefix}{digits}"
-            year_num = int(digits[:4])
-            if joined in active_courses or prefix in valid_prefixes or not (2015 <= year_num <= 2035):
-                matches.append((match.start(), joined))
-                occupied.append((match.start(), match.end()))
-
-        # 1b. Mã HP cách khoảng trắng (ET 4230): tránh ghép từ viết tắt + năm (HK 2025, QD 2026)
-        for match in re.finditer(r"\b([A-Z]{2,3})\s+(\d{4}[A-Z]?)\b", msg_upper):
-            prefix, digits = match.group(1), match.group(2)
-            joined = f"{prefix}{digits}"
-            year_num = int(digits[:4])
-            if joined in active_courses or (prefix in valid_prefixes and not (2015 <= year_num <= 2035)):
-                if not _overlaps(match.start(), match.end()):
-                    matches.append((match.start(), joined))
-                    occupied.append((match.start(), match.end()))
-
-        # 2. Trường hợp đặc biệt: Đồ án 1 và 2 cùng lúc (ET1)
-        if program_code == "ET1" or ("ET3290" in active_courses and "ET4010" in active_courses):
-            combo = re.search(
-                r"(?:đồ án\s*(?:thiết kế\s*)?1\s*(?:và|&|,|\+)\s*(?:đồ án\s*)?2|đatk\s*1\s*và\s*2|đa\s*1\s*và\s*2)",
-                msg_lower,
-            )
-            if combo:
-                matches.append((combo.start(), "ET3290"))
-                matches.append((combo.start() + 1, "ET4010"))
-                occupied.append((combo.start(), combo.end()))
-
-        # 3. Tra cứu theo tên môn chuẩn trong CTĐT đang hoạt động trước để tránh nhầm sang mã ET1
-        all_courses = data_loader.get_all_courses()
-        for c in sorted(all_courses, key=lambda x: len(x["name"]), reverse=True):
-            c_name = c["name"].strip().lower()
-            if len(c_name) < 5:
-                continue
-            for m in re.finditer(rf"(?<!\w){re.escape(c_name)}(?!\w)", msg_lower):
-                if not _overlaps(m.start(), m.end()):
-                    matches.append((m.start(), c["code"]))
-                    occupied.append((m.start(), m.end()))
-
-        # 4. Tra cứu theo Alias sinh viên: ET1 dùng mọi alias, ngành khác chỉ dùng mã có trong CTĐT
+        # 3. Tra cứu theo Alias sinh viên
         for alias, code in sorted(COURSE_ALIASES.items(), key=lambda x: len(x[0]), reverse=True):
-            if program_code != "ET1" and code not in active_courses:
-                continue
-            for m in re.finditer(rf"(?<!\w){re.escape(alias)}(?!\w)", msg_lower):
-                if not _overlaps(m.start(), m.end()):
-                    matches.append((m.start(), code))
-                    occupied.append((m.start(), m.end()))
+            if self._has_any(msg_lower, [alias]):
+                if code not in detected:
+                    detected.append(code)
 
-        matches.sort(key=lambda item: item[0])
-        detected: List[str] = []
-        for _, code in matches:
-            if code not in detected:
-                detected.append(code)
+        # 4. Tra cứu theo tên môn chuẩn trong hệ thống
+        all_courses = data_loader.get_all_courses()
+        for c in sorted(all_courses, key=lambda x: len(x['name']), reverse=True):
+            c_name = c['name'].strip().lower()
+            if len(c_name) >= 5 and c_name in msg_lower:
+                if c['code'] not in detected:
+                    detected.append(c['code'])
+
         return detected
 
     @staticmethod
@@ -416,15 +341,6 @@ class ChatbotService:
             re.search(rf"(?<!\w){re.escape(keyword)}(?!\w)", text)
             for keyword in keywords
         )
-
-    def _asks_for_improvement(self, text: str, detected_codes: List[str]) -> bool:
-        """Hỏi nên cải thiện môn nào, khác với hỏi quy chế học cải thiện."""
-        if self._has_any(text, IMPROVEMENT_POLICY_TERMS) or IMPROVEMENT_PERMISSION.search(text):
-            return False
-        # Không nêu môn cụ thể mà hỏi chọn môn thì kể cả nhắc bằng Giỏi vẫn cần danh sách môn.
-        if not detected_codes and IMPROVEMENT_ACTION.search(text) and WHICH_COURSE.search(text):
-            return True
-        return self._has_any(text, IMPROVEMENT_PHRASES) and not self._has_any(text, ["bằng khá", "bằng giỏi"])
 
     @staticmethod
     def _is_greeting_or_intro(text: str, detected_codes: Optional[List[str]] = None) -> bool:
@@ -497,7 +413,7 @@ class ChatbotService:
         return False
 
     def process_message(self, message: str, history: Optional[List[Dict[str, Any]]] = None, *, preferences=None) -> Dict[str, Any]:
-        history = without_classmates((history or [])[-12:])
+        history = (history or [])[-12:]
         message = unicodedata.normalize("NFC", message or "").strip()
         focus = previous_focus(history, self._detect_courses, self._is_repeat_request)
         if self._is_repeat_request(message):
@@ -515,7 +431,7 @@ class ChatbotService:
         result = self._process_message(effective, text_history, preferences=preferences)
         if result.get("intent") not in {"SMALL_TALK", "GENERAL_GREETING", "OUT_OF_SCOPE"}:
             focus = {"course_codes": self._detect_courses(effective), "topic_query": effective[:1200]}
-        context = without_classmates(dict(result.get("data_context") or {}))
+        context = dict(result.get("data_context") or {})
         context["conversation_context"] = focus
         result["data_context"] = context
         return result
@@ -545,46 +461,10 @@ class ChatbotService:
         if small_talk:
             return self._handle_small_talk(effective_message, small_talk, history)
 
-        # 0b. Tra cứu vị trí và bản đồ khuôn viên Bách Khoa (Campus Map & Directions)
-        asks_directions = self._has_any(msg_lower, ["chỉ đường", "đi lối nào", "tìm đường", "tọa độ", "bản đồ"])
-        asks_location = self._has_any(msg_lower, ["ở đâu", "vị trí", "địa chỉ"]) or self._has_any(
-            msg_lower, ["giảng đường", "hội trường", "thư viện tạ quang bửu", "tạ quang bửu", "nhà thi đấu", "ký túc xá"]
-        )
-        non_map_policy = self._has_any(
-            msg_lower, ["tín chỉ", "quy chế", "quy định", "thủ tục", "học phí", "mở cửa", "mấy giờ", "đăng ký", "lịch thi"]
-        )
-        if asks_directions or (asks_location and not non_map_policy):
-            campus_res = self._handle_campus_map(effective_message)
-            if campus_res:
-                return campus_res
-
-        # 0c. Gợi ý danh sách môn học lại / học cải thiện CPA từ bảng điểm
-        if self._asks_for_improvement(msg_lower, detected_codes):
-            return self._handle_course_improvement()
-
         # 1. Xử lý câu hỏi mô phỏng trượt môn (What-if simulation)
-        simulation_blocked_topics = [
-            "học phí", "đóng tiền", "bao nhiêu tiền", "quy chế", "quy định",
-            "lấy điểm", "điểm chính thức", "thủ tục", "mấy lần", "bao nhiêu lần",
-        ]
-        is_what_if_fail = self._has_any(msg_lower, ["trượt", "tạch", "nếu rớt", "không qua", "ảnh hưởng"]) or (
-            self._has_any(msg_lower, ["học lại"])
-            and not self._has_any(msg_lower, ["đăng ký được", "học được không", "tiên quyết", "song hành"])
-        )
-        asks_direct_eligibility = (
-            (
-                self._has_any(msg_lower, ["học được không", "đăng ký được", "có học được", "cùng lúc", "đồng thời"])
-                or bool(re.search(r"(?:học|đăng k[ýí])\b.*\b(?:được|chưa)\b", msg_lower))
-            )
-            and not self._has_any(msg_lower, ["nếu trượt", "giả sử", "tạch", "nếu rớt", "ảnh hưởng", "tác động"])
-        )
-        if (
-            detected_codes
-            and is_what_if_fail
-            and not asks_direct_eligibility
-            and not self._has_any(msg_lower, simulation_blocked_topics)
-        ):
-            return self._handle_simulation(detected_codes[0])
+        if self._has_any(msg_lower, ["trượt", "tạch", "nếu rớt", "học lại", "không qua", "ảnh hưởng"]):
+            if detected_codes:
+                return self._handle_simulation(detected_codes[0])
 
         # 2. Câu nói có "kỳ tới" nhưng nêu rõ môn và hỏi
         # "cần gì/học trước" là kiểm tra điều kiện, không phải gợi ý môn.
@@ -604,11 +484,7 @@ class ChatbotService:
             return self._handle_rag_query(effective_message, history)
         # Personal progress takes precedence over generic credit-policy keywords.
         if self._has_any(msg_lower, ["còn thiếu", "bảng điểm"]) or (
-            self._has_any(msg_lower, ["tiến độ"])
-            and not self._has_any(
-                msg_lower,
-                ["chậm tiến độ", "quy chế", "quy định", "chính sách", "buộc thôi học", "cảnh báo"],
-            )
+            "tiến độ" in msg_lower and "chậm tiến độ" not in msg_lower
         ):
             return self._handle_audit()
         if re.search(r"chuyển.*(?:chương trình|ngành)", msg_lower):
@@ -635,11 +511,9 @@ class ChatbotService:
             remembered_track = memory.get("target_track") if target_track is None else None
             explicit_credits = re.search(r"\b([1-9]\d?)\s*(?:tín chỉ|tc)\b", msg_lower)
             max_credits = int(explicit_credits[1]) if explicit_credits else memory.get("max_credits")
-            is_summer = self._has_any(msg_lower, ["kỳ hè", "học kỳ hè", "mùa hè"])
             # Explicit chat choices take priority over the saved default.
             return self._handle_recommendation(
                 target_track or remembered_track, max_credits=max_credits,
-                is_summer=is_summer,
                 memory_used={key: memory[key] for key in ("max_credits", "target_cpa")
                              if memory.get(key) is not None and not (key == "max_credits" and explicit_credits)}
                             | ({"target_track": remembered_track} if remembered_track else {}),
@@ -657,7 +531,7 @@ class ChatbotService:
             "quy chế", "quy định", "tối thiểu", "tối đa", "bao nhiêu tín chỉ", "giới hạn tín chỉ",
             "học bổng", "cảnh cáo", "cảnh báo học tập", "buộc thôi học", "rút học phần", "điểm w", "thủ tục", 
             "chuẩn ngoại ngữ", "chuẩn tiếng anh", "toeic", "ielts", "vstep", "học phí", 
-            "bảo lưu", "chính sách", "hạ bằng", "hạ hạng", "nhận đồ án", "làm đồ án tốt nghiệp", "xét tốt nghiệp", 
+            "bảo lưu", "chính sách", "nhận đồ án", "làm đồ án tốt nghiệp", "xét tốt nghiệp", 
             "điều kiện tốt nghiệp", "cải thiện điểm", "học lại", "thang điểm", "điều 1", "điều 2",
             "điều 3", "điều 4", "điều 5", "điều 6", "điều 7", "điều 8", "điều 9", "điều 10"
         ])
@@ -681,7 +555,7 @@ class ChatbotService:
         result = self._handle_rag_query(effective_message, history)
         # Không có LLM thì RAG chỉ chép lại các đoạn tài liệu gần nhất; với câu
         # không dính tới chuyện học/trường, các đoạn đó vô nghĩa với người hỏi.
-        if result.get("model_used") == "rag-knowledge-engine" and not _has_hust_topic(msg_lower):
+        if result.get("model_used") == "rag-knowledge-engine" and not _contains_keyword(msg_lower, HUST_TOPIC_KEYWORDS):
             return {
                 "reply": OFF_TOPIC_REPLY,
                 "intent": "OUT_OF_SCOPE",
@@ -984,24 +858,14 @@ class ChatbotService:
             "data_context": {"check_results": results}
         }
 
-    def _handle_recommendation(
-        self,
-        target_track: Optional[str],
-        *,
-        max_credits=None,
-        is_summer: bool = False,
-        memory_used=None,
-    ) -> Dict[str, Any]:
-        rec = course_recommender.recommend(
-            target_track=target_track, max_credits=max_credits, is_summer=is_summer
-        )
+    def _handle_recommendation(self, target_track: Optional[str], *, max_credits=None, memory_used=None) -> Dict[str, Any]:
+        rec = course_recommender.recommend(target_track=target_track, max_credits=max_credits)
         if memory_used:
             rec["memory_used"] = memory_used
         courses = rec["recommended_courses"]
-        term_label = "học kỳ hè tới" if is_summer else "học kỳ tới"
-
+        
         reply_lines = [
-            f"📋 **Đề xuất kế hoạch chọn môn {term_label} ({rec['track_name']}):**\n",
+            f"📋 **Đề xuất kế hoạch chọn môn học kỳ tới ({rec['track_name']}):**\n",
             f"💡 *{rec['advice_note']}*\n",
             f"**Tổng số tín chỉ đề xuất:** `{rec['total_credits_suggested']}` / `{rec['max_allowed_credits']}` TC\n"
         ]
@@ -1068,15 +932,6 @@ class ChatbotService:
                 reply_lines.append("  - Chỉ học các môn mới thì **không đủ** để đạt CPA 2.50 (cần GPA > 4.0).")
             reply_lines.append("  - Có thể xem thêm phương án học cải thiện các môn điểm thấp; số môn và mức điểm cần đạt phải tính theo bảng điểm cụ thể.")
 
-        compact_audit = {
-            k: (
-                v[:10]
-                if k in {"unlearned_compulsory_courses", "unlearned_elective_courses"} and isinstance(v, list)
-                else v
-            )
-            for k, v in audit.items()
-            if k not in {"all_courses_progress", "passed_courses", "transcript"}
-        }
         return {
             "reply": "\n".join(reply_lines),
             "intent": "DEGREE_AUDIT",
@@ -1086,7 +941,7 @@ class ChatbotService:
                 "Kiểm tra Đồ án 1 và 2",
                 "Tư vấn định hướng chuyên ngành"
             ],
-            "data_context": compact_audit,
+            "data_context": audit
         }
 
     def _handle_simulation(self, course_code: str) -> Dict[str, Any]:
@@ -1143,97 +998,6 @@ class ChatbotService:
                 "Xem tiến độ tốt nghiệp"
             ]
         }
-
-    def _handle_campus_map(self, message: str) -> Optional[Dict[str, Any]]:
-        """Tra cứu vị trí khuôn viên Bách Khoa và cung cấp link dẫn đường Google Maps."""
-        code_match = re.search(
-            r"\b([DCB]\d{1,2}(?:-\d)?|HiTech)\b|\b(?:tòa|nhà|sân|khu)\s+(TC)\b",
-            message,
-            re.IGNORECASE,
-        )
-        query = (code_match.group(1) or code_match.group(2)) if code_match else None
-        loc = campus_service.find_location(query) if query else None
-        if not loc:
-            msg_lower = message.lower()
-            for kw in ["thư viện tạ quang bửu", "tạ quang bửu", "thư viện", "hội trường c2", "nhà thi đấu", "b10", "b8", "b6", "b5", "b3"]:
-                if re.search(rf"(?<!\w){re.escape(kw)}(?!\w)", msg_lower):
-                    loc = campus_service.find_location(kw)
-                    if loc:
-                        break
-
-        if loc:
-            reply = campus_service.format_direction_reply(loc)
-            return {
-                "reply": reply,
-                "intent": "CAMPUS_NAVIGATION",
-                "suggested_actions": ["Chỉ đường đến Thư viện Tạ Quang Bửu", "Tìm tòa nhà D3", "Tiến độ học tập"],
-                "data_context": loc,
-                "model_used": "campus-gis-service",
-            }
-        return None
-
-    def _handle_course_improvement(self) -> Dict[str, Any]:
-        """Tư vấn các môn điểm thấp (D, D+, F) cần học cải thiện và dự báo tác động CPA."""
-        try:
-            analysis = student_service.get_course_improvements()
-            candidates = [
-                course for course in analysis.get("improve_candidates", [])
-                if course["category"] in {"retake", "improve_low"}
-            ]
-            analysis = {**analysis, "improve_candidates": candidates, "total_candidates": len(candidates)}
-            cpa = analysis.get("current_cpa", 0.0)
-            rank = analysis.get("current_classification", {}).get("rank", "Trung bình")
-            tab_tip = 'Mở tab "Cải thiện điểm CPA" để xem các môn từ C trở lên và đặt CPA mục tiêu.'
-
-            if not candidates:
-                reply = (
-                    f"🎉 Chúc mừng bạn! Hiện tại CPA của bạn đang là **{cpa:.2f}** ({rank}) "
-                    "và bạn không có môn học nào bị điểm F hoặc D/D+ cần phải học cải thiện.\n\n"
-                    f"{tab_tip}"
-                )
-                return {
-                    "reply": reply,
-                    "intent": "COURSE_IMPROVEMENT",
-                    "suggested_actions": ["Rà soát tốt nghiệp", "Gợi ý môn kỳ tới"],
-                    "data_context": analysis,
-                    "model_used": "deterministic-engine",
-                }
-
-            lines = [
-                "📊 **Phân tích tối ưu CPA từ bảng điểm cá nhân:**",
-                f"- **CPA hiện tại:** `{cpa:.2f}` (Xếp loại: **{rank}**)",
-                f"- **Số môn có thể học lại/cải thiện:** `{len(candidates)} môn`\n",
-                "🎯 **Danh sách học phần ưu tiên cải thiện điểm:**",
-            ]
-            for idx, c in enumerate(candidates[:5], 1):
-                code = c["code"]
-                name = c["name"]
-                cre = c["credits"]
-                curr = c["current_letter_grade"]
-                pri = "🔴 Bắt buộc học lại" if c["is_failed"] else "🟡 Khuyên cải thiện"
-                proj_b = c.get("projections", {}).get("B", {})
-                delta = proj_b.get("delta_cpa", 0.0)
-                new_cpa = proj_b.get("new_cpa", cpa)
-                lines.append(
-                    f"{idx}. **{code} - {name}** ({cre:g} TC, điểm hiện tại: `{curr}`) - {pri}\n"
-                    f"   ➥ Nếu đạt điểm **B (3.0)**: CPA tăng thêm **+{delta:.3f}** ➔ đạt **{new_cpa:.2f}**."
-                )
-            lines.append("\n💡 *Mẹo:* Ưu tiên học lại các môn F trước để xóa nợ đọng, sau đó chọn các môn 3-4 tín chỉ điểm D/D+ để kéo CPA nhanh nhất.")
-            lines.append(tab_tip)
-            return {
-                "reply": "\n".join(lines),
-                "intent": "COURSE_IMPROVEMENT",
-                "suggested_actions": ["Rà soát tiến độ tốt nghiệp", "Gợi ý môn kỳ tới", "Quy chế học cải thiện"],
-                "data_context": analysis,
-                "model_used": "deterministic-engine",
-            }
-        except Exception as e:
-            return {
-                "reply": f"Không thể phân tích môn cải thiện lúc này: {str(e)}",
-                "intent": "COURSE_IMPROVEMENT",
-                "suggested_actions": ["Kiểm tra tiến độ học tập"],
-                "model_used": "fallback",
-            }
 
 # Singleton instance
 chatbot_service = ChatbotService()

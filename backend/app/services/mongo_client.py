@@ -13,8 +13,6 @@ from pymongo.errors import PyMongoError
 from app.core.config import MONGODB_DB, MONGODB_URI
 
 CONNECT_TIMEOUT_MS = 8000
-SOCKET_TIMEOUT_MS = 15000
-MAX_POOL_SIZE = 20
 
 
 class MongoConfigurationError(RuntimeError):
@@ -32,9 +30,6 @@ def connect_mongo_database() -> Database:
     client = MongoClient(
         MONGODB_URI,
         serverSelectionTimeoutMS=CONNECT_TIMEOUT_MS,
-        connectTimeoutMS=CONNECT_TIMEOUT_MS,
-        socketTimeoutMS=SOCKET_TIMEOUT_MS,
-        maxPoolSize=MAX_POOL_SIZE,
         appname="hust-course-advisor",
     )
     try:
@@ -52,15 +47,3 @@ def connect_mongo_database() -> Database:
 @lru_cache(maxsize=1)
 def get_mongo_database() -> Database:
     return connect_mongo_database()
-
-
-def close_mongo_client() -> None:
-    if get_mongo_database.cache_info().currsize:
-        try:
-            db = get_mongo_database()
-            if getattr(db, "client", None) is not None:
-                db.client.close()
-        except Exception:
-            pass
-        finally:
-            get_mongo_database.cache_clear()

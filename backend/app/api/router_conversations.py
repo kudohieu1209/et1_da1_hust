@@ -15,14 +15,12 @@ router = APIRouter(prefix="/api/conversations", tags=["Conversation History"])
 @router.get("")
 def list_conversations(
     include_archived: bool = Query(False),
-    limit: int = Query(100, ge=1, le=200),
-    offset: int = Query(0, ge=0),
     student_id: str = Depends(current_student),
 ):
     """Đoạn chat của sinh viên đang đăng nhập (chủ sở hữu lấy từ phiên, không từ header)."""
     return {
         "conversations": conversation_service.list(
-            student_id, include_archived=include_archived, limit=limit, offset=offset
+            student_id, include_archived=include_archived
         )
     }
 
@@ -33,16 +31,6 @@ def create_conversation(
     student_id: str = Depends(current_student),
 ):
     return conversation_service.create(student_id, req.title)
-
-
-@router.post("/archive-all")
-def archive_all_conversations(student_id: str = Depends(current_student)):
-    return {"archived": conversation_service.archive_all(student_id)}
-
-
-@router.delete("")
-def delete_all_conversations(student_id: str = Depends(current_student)):
-    return {"deleted": conversation_service.delete_all(student_id)}
 
 
 @router.get("/{conversation_id}")

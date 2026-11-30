@@ -70,8 +70,7 @@ def _account_view(student_id: str) -> dict:
     user = runtime.auth_service.get_user(student_id) or {}
     profiles = runtime.auth_service.profiles
     key = profiles.find_key(student_id)
-    profile = (profiles.get(key) or {}) if key else {}
-    info = profile.get("info", {})
+    info = (profiles.get(key) or {}).get("info", {}) if key else {}
     return {
         "student_id": student_id,
         "student_name": info.get("student_name", ""),
@@ -80,8 +79,6 @@ def _account_view(student_id: str) -> dict:
         "curriculum_version": info.get("curriculum_version", ""),
         "is_admin": bool(user.get("is_admin")),
         "is_demo": bool(user.get("is_demo")),
-        "auth_provider": user.get("auth_provider", "local"),
-        "school_sync": profile.get("school_sync") if key else None,
     }
 
 
@@ -108,10 +105,9 @@ async def register(payload: RegisterRequest, request: Request, response: Respons
 @router.post("/login")
 async def login(payload: LoginRequest, request: Request, response: Response):
     client_ip = request.client.host if request.client else "unknown"
-    previous_token = request.cookies.get(SESSION_COOKIE_NAME)
     try:
         token = await run_in_threadpool(
-            runtime.auth_service.login, payload.student_id, payload.password, client_ip, previous_token
+            runtime.auth_service.login, payload.student_id, payload.password, client_ip
         )
     except InvalidCredentialsError as exc:
         raise HTTPException(status_code=401, detail=str(exc)) from exc
@@ -121,12 +117,6 @@ async def login(payload: LoginRequest, request: Request, response: Response):
         ) from exc
     _set_session_cookie(response, token)
     return await run_in_threadpool(_account_view, payload.student_id.strip())
-
-
-@router.post("/login-ctt")
-async def login_ctt():
-    """Legacy password forwarding is retired; CTT requires interactive sign-in."""
-    raise HTTPException(status_code=410, detail="Hãy dùng Tài khoản trường để đăng nhập trên trang CTT chính thức. Ứng dụng không nhận mật khẩu trường.")
 
 
 @router.post("/logout", status_code=204)
@@ -151,10 +141,6 @@ async def change_password(payload: ChangePasswordRequest, response: Response, st
         )
     except InvalidCredentialsError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    except TooManyAttemptsError as exc:
-        raise HTTPException(
-            status_code=429, detail=str(exc), headers={"Retry-After": str(exc.retry_after_seconds)}
-        ) from exc
     except PasswordPolicyError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     # Mọi phiên (kể cả phiên này) đã bị thu hồi: xóa cookie để giao diện về màn đăng nhập.

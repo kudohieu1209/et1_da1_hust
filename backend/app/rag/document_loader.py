@@ -222,21 +222,12 @@ class DocumentLoader:
             if stripped == "MỤC LỤC":
                 flush()
                 in_contents = True
+            if in_contents or re.search(r"\.{4,}", stripped):
                 continue
             if re.fullmatch(r"CHƯƠNG\s+[IVXLCDM]+", stripped):
                 flush()
-                in_contents = False
                 article = section = clause = ""
                 awaiting_chapter_title = True
-                continue
-            if (
-                in_contents
-                and re.match(r"#{1,6}\s+\S", stripped)
-                and not re.search(r"\.{3,}|\s+\d+$", stripped)
-                and "MỤC LỤC" not in stripped.upper()
-            ):
-                in_contents = False
-            if in_contents or re.search(r"\.{4,}", stripped):
                 continue
             if awaiting_chapter_title and stripped:
                 education_level = next((level for title, level in (
@@ -295,21 +286,18 @@ class DocumentLoader:
         for file_path in files:
             ext = file_path.suffix.lower()
             if ext in [".md", ".txt"]:
-                raw_bytes = file_path.read_bytes()
-                raw_text = raw_bytes.decode("utf-8", errors="ignore").replace("\r\n", "\n").replace("\r", "\n")
-                file_hash = hashlib.md5(raw_bytes).hexdigest()
-                document_metadata, content_text = self._parse_front_matter(raw_text)
+                raw_text = self._read_text_file(file_path)
             elif ext == ".pdf":
                 raw_text = self._read_pdf_file(file_path)
-                file_hash = self.calculate_file_hash(file_path)
-                _, content_text = self._parse_front_matter(raw_text)
-                document_metadata = self._document_metadata(file_path)
             else:
                 continue
 
             if not raw_text.strip():
                 continue
 
+            file_hash = self.calculate_file_hash(file_path)
+            _, content_text = self._parse_front_matter(raw_text)
+            document_metadata = self._document_metadata(file_path)
             chunks = self._structured_chunks(content_text, document_metadata.get("document_type", ""))
 
             # Lấy tiêu đề từ dòng đầu tiên nếu là markdown (# Tiêu đề)

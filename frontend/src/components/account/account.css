@@ -37,9 +37,9 @@
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 8px 12px;
+  padding: 7px 8px;
   border: 1px solid transparent;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-md, 10px);
   background: transparent;
   color: var(--text-primary);
   font: inherit;
@@ -107,13 +107,11 @@
 /* Render qua portal; left/bottom/width do AccountMenu tính từ vị trí nút. */
 .account-menu {
   position: fixed;
-  z-index: 1100;
+  z-index: 900;
   max-width: calc(100vw - 16px);
-  max-height: calc(100dvh - 24px);
-  overflow-y: auto;
   padding: 6px;
   border: 1px solid var(--border-subtle);
-  border-radius: 20px;
+  border-radius: var(--radius-lg, 14px);
   background: var(--bg-surface);
   box-shadow: var(--shadow-md);
   transform-origin: bottom center;
@@ -167,7 +165,7 @@
   margin: 2px 8px 8px;
   overflow: hidden;
   border: 1px solid var(--border-subtle);
-  border-radius: 14px;
+  border-radius: var(--radius-md, 10px);
   background: var(--border-subtle);
 }
 
@@ -208,8 +206,8 @@
 
 .account-menu__warning {
   margin: 0 8px 8px;
-  padding: 6px 12px;
-  border-radius: var(--radius-full);
+  padding: 6px 9px;
+  border-radius: var(--radius-sm, 8px);
   background: var(--danger-bg);
   color: var(--danger);
   font-size: 0.75rem;
@@ -227,9 +225,9 @@
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 8px 14px;
+  padding: 8px 10px;
   border: none;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-sm, 8px);
   background: transparent;
   color: var(--text-secondary);
   font: inherit;
@@ -254,7 +252,101 @@
   color: var(--brand-accent);
 }
 
-/* ---------- Shared settings controls ---------- */
+/* ---------- Settings dialog ---------- */
+.settings-window {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 640px;
+  /* Chiều cao cố định: đổi tab không làm hộp thoại co giãn. */
+  height: min(600px, 90vh);
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  background: var(--bg-surface);
+}
+
+.settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.settings-header h2 {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.settings-close {
+  display: inline-flex;
+  padding: 6px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.settings-close:hover {
+  background: var(--sidebar-hover);
+  color: var(--text-primary);
+}
+
+.settings-body {
+  display: grid;
+  grid-template-columns: 168px 1fr;
+  min-height: 0;
+  flex: 1;
+}
+
+.settings-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 8px;
+  border-right: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+}
+
+.settings-tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.settings-tab:hover {
+  background: var(--sidebar-hover);
+  color: var(--text-primary);
+}
+
+.settings-tab[aria-selected='true'] {
+  background: var(--brand-soft);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.settings-tab[aria-selected='true'] svg {
+  color: var(--brand-accent);
+}
+
+.settings-panel {
+  padding: 18px 20px 20px;
+  overflow-y: auto;
+}
+
 .settings-section + .settings-section {
   margin-top: 22px;
 }
@@ -275,9 +367,9 @@
 
 .settings-segment {
   display: inline-flex;
-  padding: 4px;
+  padding: 3px;
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-full);
+  border-radius: 10px;
   background: var(--bg-card);
 }
 
@@ -285,15 +377,14 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 16px;
+  padding: 6px 14px;
   border: none;
-  border-radius: var(--radius-full);
+  border-radius: 7px;
   background: transparent;
   color: var(--text-secondary);
   font: inherit;
   font-size: 0.83rem;
   cursor: pointer;
-  transition: all 140ms ease;
 }
 
 .settings-segment button[aria-checked='true'] {
@@ -351,9 +442,9 @@
 }
 
 .settings-input {
-  padding: 10px 14px;
+  padding: 9px 12px;
   border: 1px solid var(--border-subtle);
-  border-radius: 14px;
+  border-radius: 10px;
   background: var(--bg-card);
   color: var(--text-primary);
   font: inherit;
@@ -370,9 +461,9 @@
   grid-template-columns: auto 1fr;
   gap: 6px 16px;
   margin: 0;
-  padding: 14px 16px;
+  padding: 12px 14px;
   border: 1px solid var(--border-subtle);
-  border-radius: 18px;
+  border-radius: 12px;
   background: var(--bg-card);
   font-size: 0.83rem;
 }
@@ -399,16 +490,15 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 18px;
+  padding: 8px 14px;
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-full);
+  border-radius: 10px;
   background: var(--bg-card);
   color: var(--text-primary);
   font: inherit;
   font-size: 0.83rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 140ms ease;
 }
 
 .settings-button:hover:not(:disabled) {
@@ -456,6 +546,23 @@
   margin-bottom: 10px;
 }
 
+@media (max-width: 560px) {
+  .settings-body {
+    grid-template-columns: 1fr;
+  }
+
+  .settings-tabs {
+    flex-direction: row;
+    overflow-x: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+}
+
+.settings-window .spin {
+  animation: settings-spin 0.9s linear infinite;
+}
+
 @keyframes settings-spin {
   to {
     transform: rotate(360deg);
@@ -464,7 +571,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .account-menu,
-  .settings-page .spin {
+  .settings-window .spin {
     animation: none;
   }
 }

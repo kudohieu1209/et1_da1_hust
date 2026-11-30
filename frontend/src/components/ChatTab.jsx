@@ -1,10 +1,10 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { 
   Send, 
   Sparkles, 
   Copy, 
   Check, 
-  Plus,
+  Plus, 
   BookOpen,
   Mic,
   MicOff,
@@ -16,26 +16,9 @@ import { apiFetch, apiUrl, readError } from '../api';
 import BrandLogo from './BrandLogo';
 import StudentWelcome from './StudentWelcome';
 import StudentState from './StudentState';
-import './ChatTab.css';
-
-const CAPSULE_MAX_HEIGHT_PX = 160;
-
-function resizeTextarea(el, hasValue = Boolean(el?.value)) {
-  if (!el) return;
-  if (!hasValue) {
-    el.style.height = '';
-    el.style.overflowY = 'hidden';
-    return;
-  }
-  el.style.height = 'auto';
-  const scrollH = el.scrollHeight;
-  el.style.height = `${Math.min(scrollH, CAPSULE_MAX_HEIGHT_PX)}px`;
-  el.style.overflowY = scrollH > CAPSULE_MAX_HEIGHT_PX ? 'auto' : 'hidden';
-}
 
 export default function ChatTab({ 
   onOpenImport,
-  onShowToast,
   studentId,
   conversationId,
   onConversationCreated,
@@ -44,24 +27,27 @@ export default function ChatTab({
 }) {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
-  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
-  const [isThinking, setIsThinking] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [sendError, setSendError] = useState(null);
   const [historyError, setHistoryError] = useState(false);
   const [historyRetry, setHistoryRetry] = useState(0);
   const [copiedIndex, setCopiedIndex] = useState(null);
-  const [feedbackByIndex, setFeedbackByIndex] = useState({});
   const [isListening, setIsListening] = useState(false);
   const messagesEndRef = useRef(null);
   const recognitionRef = useRef(null);
   const textareaRef = useRef(null);
-  const sendAbortRef = useRef(null);
-  const isMountedRef = useRef(true);
-  const busy = isLoadingHistory || isThinking;
 
   // Auto-resize textarea dynamically based on content (up to 160px)
   useEffect(() => {
-    resizeTextarea(textareaRef.current, Boolean(input));
+    if (textareaRef.current) {
+      textareaRef.current.style.height = '36px';
+      if (input) {
+        const scrollH = textareaRef.current.scrollHeight;
+        if (scrollH > 36) {
+          textareaRef.current.style.height = `${Math.min(scrollH, 160)}px`;
+        }
+      }
+    }
   }, [input]);
 
   // Load the selected conversation from the API. A new chat has no ID until
@@ -70,14 +56,12 @@ export default function ChatTab({
     let cancelled = false;
     setSendError(null);
     setHistoryError(false);
-    setFeedbackByIndex({});
     if (!conversationId) {
       setMessages([]);
-      setIsLoadingHistory(false);
       return undefined;
     }
 
-    setIsLoadingHistory(true);
+    setLoading(true);
     apiFetch(apiUrl(`/api/conversations/${conversationId}`))
       .then(res => res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`)))
       .then(data => {
@@ -85,6 +69,7 @@ export default function ChatTab({
         setMessages((data.messages || []).map(message => ({
           role: message.role,
           content: message.content,
+          suggested_actions: message.suggested_actions || [],
           data_context: message.data_context,
           sources: message.sources || [],
           model_used: message.model_used
@@ -98,24 +83,11 @@ export default function ChatTab({
         }
       })
       .finally(() => {
-        if (!cancelled) setIsLoadingHistory(false);
+        if (!cancelled) setLoading(false);
       });
 
     return () => { cancelled = true; };
   }, [conversationId, studentId, historyRetry]);
-
-  useEffect(() => {
-    isMountedRef.current = true;
-    return () => {
-      isMountedRef.current = false;
-      sendAbortRef.current?.abort();
-      try {
-        recognitionRef.current?.abort?.();
-      } catch {
-        // Ignore cleanup errors from inactive recognition instances.
-      }
-    };
-  }, []);
 
   const toggleListening = () => {
     if (isListening) {
@@ -128,9 +100,9 @@ export default function ChatTab({
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      onShowToast?.(language === 'vi'
-        ? 'Thiết bị chưa hỗ trợ nhập giọng nói trực tiếp; hãy dùng micro trên bàn phím.'
-        : 'Voice input is not supported in this browser; please use your keyboard microphone.');
+      alert(language === 'vi' 
+        ? 'Trình duyệt của bạn chưa hỗ trợ nhận diện giọng nói (Web Speech API). Vui lòng thử trên Google Chrome hoặc Edge.' 
+        : 'Your browser does not support Web Speech API. Please try on Google Chrome or Microsoft Edge.');
       return;
     }
 
@@ -154,12 +126,6 @@ export default function ChatTab({
       recognition.onerror = (event) => {
         console.error('Speech recognition error:', event.error);
         setIsListening(false);
-        const message = event.error === 'not-allowed' || event.error === 'service-not-allowed'
-          ? (language === 'vi' ? 'Chưa được cấp quyền micro.' : 'Microphone permission was denied.')
-          : event.error === 'no-speech'
-            ? (language === 'vi' ? 'Không nghe thấy giọng nói. Hãy thử lại.' : 'No speech detected. Please try again.')
-            : (language === 'vi' ? 'Không thể nhận diện giọng nói lúc này.' : 'Could not recognize speech right now.');
-        onShowToast?.(message);
       };
 
       recognition.onend = () => {
@@ -171,24 +137,22 @@ export default function ChatTab({
     } catch (err) {
       console.error('Lỗi khởi tạo Microphone:', err);
       setIsListening(false);
-      onShowToast?.(language === 'vi' ? 'Không khởi động được micro.' : 'Could not start microphone.');
     }
   };
 
 
 
   const scrollToBottom = () => {
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    messagesEndRef.current?.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth' });
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
   useEffect(() => {
     scrollToBottom();
-  }, [messages, busy, sendError]);
+  }, [messages, loading, sendError]);
 
   const handleSend = async (textToSend, isRetry = false) => {
     const query = typeof textToSend === 'string' ? textToSend.trim() : input.trim();
-    if (!query || busy) return;
+    if (!query || loading) return;
 
     // Guaranteed instant functional state update: Appends user question bubble immediately
     const userMsg = { role: 'user', content: query };
@@ -197,12 +161,10 @@ export default function ChatTab({
       setInput('');
     }
     setSendError(null);
-    resizeTextarea(textareaRef.current, false);
-    setIsThinking(true);
-
-    sendAbortRef.current?.abort();
-    const controller = new AbortController();
-    sendAbortRef.current = controller;
+    if (textareaRef.current) {
+      textareaRef.current.style.height = '36px';
+    }
+    setLoading(true);
 
     try {
       const res = await apiFetch(apiUrl('/api/chat'), {
@@ -212,8 +174,7 @@ export default function ChatTab({
         body: JSON.stringify({
           message: query,
           conversation_id: conversationId || null
-        }),
-        signal: controller.signal
+        })
       });
 
       if (!res.ok) {
@@ -224,12 +185,12 @@ export default function ChatTab({
       }
 
       const data = await res.json();
-      if (!isMountedRef.current || controller.signal.aborted) return;
       setMessages(prev => [
         ...prev,
         {
           role: 'assistant',
           content: data.reply,
+          suggested_actions: data.suggested_actions,
           data_context: data.data_context,
           sources: data.sources || [],
           model_used: data.model_used
@@ -241,7 +202,6 @@ export default function ChatTab({
         onConversationUpdated();
       }
     } catch (err) {
-      if (err.name === 'AbortError' || !isMountedRef.current) return;
       console.error('Chat error:', err);
       setSendError({
         query,
@@ -251,9 +211,7 @@ export default function ChatTab({
           : 'The server could not be reached. Your question is still here; check your connection and retry.'),
       });
     } finally {
-      if (isMountedRef.current && sendAbortRef.current === controller) {
-        setIsThinking(false);
-      }
+      setLoading(false);
     }
   };
 
@@ -268,24 +226,6 @@ export default function ChatTab({
     navigator.clipboard.writeText(text);
     setCopiedIndex(index);
     setTimeout(() => setCopiedIndex(null), 2000);
-  };
-
-  const toggleFeedback = (index, value) => {
-    setFeedbackByIndex(prev => {
-      const nextValue = prev[index] === value ? undefined : value;
-      const next = { ...prev };
-      if (nextValue) {
-        next[index] = nextValue;
-        onShowToast?.(
-          nextValue === 'up'
-            ? (language === 'vi' ? 'Cảm ơn phản hồi tích cực của bạn!' : 'Thanks for your feedback!')
-            : (language === 'vi' ? 'Đã ghi nhận phản hồi để cải thiện câu trả lời.' : 'Feedback noted to help improve answers.')
-        );
-      } else {
-        delete next[index];
-      }
-      return next;
-    });
   };
 
   // Helper to parse inline Markdown (bold, code, italic)
@@ -430,87 +370,198 @@ export default function ChatTab({
 
   const hasChatStarted = messages.length > 0;
 
-  // Thanh chat nổi đè lên vùng tin nhắn: đo chiều cao thật (textarea tự giãn) để
-  // chừa khoảng trống cuối danh sách và đặt vùng mờ đúng ngay dưới mép thanh.
-  const dockObserverRef = useRef(null);
-  const attachDock = useCallback(node => {
-    dockObserverRef.current?.disconnect();
-    dockObserverRef.current = null;
-    if (!node?.parentElement) return;
-    const host = node.parentElement;
-    const update = () => host.style.setProperty('--chat-dock-h', `${node.offsetHeight}px`);
-    update();
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(update);
-    observer.observe(node);
-    dockObserverRef.current = observer;
-  }, []);
+  const suggestionItems = [
+    {
+      id: 'thesis',
+      emoji: '🎓',
+      text: language === 'vi' ? 'Kiểm tra điều kiện nhận Đồ án tốt nghiệp tại HUST' : 'Check graduation thesis criteria at HUST',
+      query: language === 'vi'
+        ? 'Điều kiện để được nhận Đồ án tốt nghiệp tại HUST là gì? Em cần chuẩn bị những gì?'
+        : 'What are the requirements for Graduation Thesis and degree completion at HUST?'
+    },
+    {
+      id: 'cpa',
+      emoji: '📈',
+      text: language === 'vi' ? 'Kế hoạch cải thiện CPA lên bằng Khá (≥ 2.50)' : 'CPA improvement plan to reach Good standing (≥ 2.50)',
+      query: language === 'vi'
+        ? 'CPA hiện tại của em đang là 2.26. Em cần làm gì và học cải thiện những môn nào để kéo CPA lên bằng Khá?'
+        : 'My current CPA is 2.26. Which courses should I retake to raise my CPA to Good standing?'
+    },
+    {
+      id: 'warning',
+      emoji: '⚠️',
+      text: language === 'vi' ? 'Quy chế Cảnh báo học tập mức 1 & mức 2 của HUST' : 'HUST Academic Warning Level 1 & 2 regulations',
+      query: language === 'vi'
+        ? 'Quy chế cảnh báo học tập mức 1 và mức 2 của Đại học Bách Khoa Hà Nội quy định như thế nào?'
+        : 'What are the rules and credit limits for Academic Warning Level 1 and 2 at HUST?'
+    },
+    {
+      id: 'enroll',
+      emoji: '📅',
+      text: language === 'vi' ? 'Gợi ý danh sách môn nên đăng ký trong kỳ tới' : 'Course registration suggestions for next term',
+      query: language === 'vi'
+        ? 'Gợi ý cho em danh sách các môn nên đăng ký trong kỳ tới dựa trên tiến độ học tập hiện tại'
+        : 'Which courses should I register for next semester based on my current progress?'
+    }
+  ];
 
-  const renderInputCapsule = (isCentered = false) => {
-    const canSend = Boolean(input.trim() && !busy);
-    return (
-      <div className={`chat-capsule${isCentered ? ' chat-capsule--centered' : ''}`}>
-        {/* Import / attach HUST CTT transcript button */}
-        <button
-          onClick={onOpenImport}
-          type="button"
-          className="chat-capsule__btn"
-          title={language === 'vi' ? 'Dán / Nhập bảng điểm CTT Bách Khoa' : 'Attach / Paste HUST CTT Transcript'}
-          aria-label={language === 'vi' ? 'Nhập bảng điểm CTT' : 'Import HUST CTT transcript'}
-        >
-          <Plus size={18} aria-hidden="true" />
-        </button>
+  const renderInputCapsule = (isCentered = false) => (
+    <div style={{
+      display: 'flex',
+      alignItems: 'flex-end',
+      background: 'var(--bg-surface)',
+      border: '1px solid var(--border-subtle)',
+      borderRadius: '26px',
+      padding: '8px 10px 8px 12px',
+      boxShadow: isCentered ? '0 4px 24px rgba(0, 0, 0, 0.06)' : 'var(--shadow-md)',
+      backdropFilter: 'blur(20px)',
+      transition: 'border-color 0.2s ease, box-shadow 0.2s ease',
+      width: '100%',
+      boxSizing: 'border-box'
+    }}>
+      {/* Transcript import button */}
+      <button
+        type="button"
+        onClick={onOpenImport}
+        title={language === 'vi' ? 'Dán / Nhập bảng điểm CTT Bách Khoa' : 'Attach / Paste HUST CTT Transcript'}
+        style={{
+          width: '36px',
+          height: '36px',
+          minWidth: '36px',
+          minHeight: '36px',
+          background: 'transparent',
+          border: 'none',
+          color: 'var(--text-muted)',
+          cursor: 'pointer',
+          borderRadius: '50%',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          margin: 0,
+          marginRight: '4px',
+          flexShrink: 0,
+          transition: 'color 0.15s ease'
+        }}
+        onMouseEnter={e => e.currentTarget.style.color = 'var(--text-primary)'}
+        onMouseLeave={e => e.currentTarget.style.color = 'var(--text-muted)'}
+      >
+        <Plus size={19} />
+      </button>
 
-        {/* Auto-expanding Textarea (up to 160px height) */}
-        <textarea
-          ref={textareaRef}
-          rows={1}
-          aria-label={language === 'vi' ? 'Nhắn tin cho AHUST' : 'Message AHUST'}
-          autoFocus={isCentered && typeof window !== 'undefined' && window.innerWidth > 768}
-          className={`chat-capsule__input${isListening ? ' chat-capsule__input--listening' : ''}`}
-          value={input}
-          onChange={(e) => {
-            setInput(e.target.value);
-            resizeTextarea(e.target, Boolean(e.target.value));
-          }}
-          onKeyDown={handleKeyDown}
-          placeholder={isListening
-            ? (language === 'vi' ? 'Đang lắng nghe... Hãy nói câu hỏi của bạn' : 'Listening... Speak now')
-            : 'Ask AHUST'}
-        />
+      {/* Auto-expanding Textarea (up to 160px height) */}
+      <textarea
+        ref={textareaRef}
+        rows={1}
+        autoFocus={isCentered}
+        value={input}
+        onChange={e => {
+          setInput(e.target.value);
+          e.target.style.height = '36px';
+          const scrollH = e.target.scrollHeight;
+          if (scrollH > 36) {
+            e.target.style.height = `${Math.min(scrollH, 160)}px`;
+          }
+        }}
+        onKeyDown={handleKeyDown}
+        placeholder={isListening 
+          ? (language === 'vi' ? 'Đang lắng nghe... Hãy nói câu hỏi của bạn' : 'Listening... Speak now') 
+          : (language === 'vi' ? 'Hỏi bất cứ điều gì' : 'Ask anything')}
+        style={{
+          flex: 1,
+          background: 'transparent',
+          border: 'none',
+          color: isListening ? 'var(--brand-accent)' : 'var(--text-primary)',
+          fontWeight: isListening ? '600' : 'normal',
+          fontSize: '0.96rem',
+          outline: 'none',
+          fontFamily: 'inherit',
+          resize: 'none',
+          lineHeight: '20px',
+          height: '36px',
+          minHeight: '36px',
+          maxHeight: '160px',
+          boxSizing: 'border-box',
+          overflowY: (textareaRef.current && textareaRef.current.scrollHeight > 160) ? 'auto' : 'hidden',
+          padding: '8px 4px',
+          margin: '0 8px 0 2px',
+          display: 'block'
+        }}
+      />
 
-        {/* Voice input button */}
-        <button
-          onClick={toggleListening}
-          type="button"
-          className={`chat-capsule__btn${isListening ? ' chat-capsule__btn--listening' : ''}`}
-          title={isListening
-            ? (language === 'vi' ? 'Dừng ghi âm' : 'Stop recording')
-            : (language === 'vi' ? 'Dùng Giọng nói' : 'Voice input')}
-          aria-label={isListening
-            ? (language === 'vi' ? 'Dừng ghi âm' : 'Stop recording')
-            : (language === 'vi' ? 'Dùng Giọng nói' : 'Voice input')}
-        >
-          {isListening ? <MicOff size={18} /> : <Mic size={18} />}
-        </button>
+      {/* Voice input button */}
+      <button
+        onClick={toggleListening}
+        type="button"
+        title={isListening 
+          ? (language === 'vi' ? 'Dừng ghi âm' : 'Stop recording') 
+          : (language === 'vi' ? 'Dùng Giọng nói' : 'Voice input')}
+        style={{
+          width: '36px',
+          height: '36px',
+          minWidth: '36px',
+          minHeight: '36px',
+          borderRadius: '50%',
+          background: isListening ? 'var(--hust-red)' : 'transparent',
+          color: isListening ? '#fff' : 'var(--text-muted)',
+          border: isListening ? '1px solid var(--hust-red)' : 'none',
+          cursor: 'pointer',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          transition: 'all 0.2s ease',
+          flexShrink: 0,
+          margin: 0,
+          marginRight: '6px',
+          boxShadow: isListening ? '0 0 12px rgba(213, 19, 42, 0.6)' : 'none'
+        }}
+        onMouseEnter={e => {
+          if (!isListening) {
+            e.currentTarget.style.color = 'var(--text-primary)';
+            e.currentTarget.style.background = 'var(--sidebar-hover)';
+          }
+        }}
+        onMouseLeave={e => {
+          if (!isListening) {
+            e.currentTarget.style.color = 'var(--text-muted)';
+            e.currentTarget.style.background = 'transparent';
+          }
+        }}
+      >
+        {isListening ? <MicOff size={17} /> : <Mic size={17} />}
+      </button>
 
-        {/* Circular Send Button */}
-        <button
-          onClick={() => handleSend()}
-          disabled={!canSend}
-          type="button"
-          className={`chat-capsule__send${canSend ? ' chat-capsule__send--active' : ''}`}
-          title={language === 'vi' ? 'Gửi tin nhắn (Enter)' : 'Send message (Enter)'}
-          aria-label={language === 'vi' ? 'Gửi tin nhắn' : 'Send message'}
-        >
-          <Send size={16} />
-        </button>
-      </div>
-    );
-  };
+      {/* Circular Send Button */}
+      <button
+        onClick={() => handleSend()}
+        disabled={!input.trim() || loading}
+        type="button"
+        title={language === 'vi' ? 'Gửi tin nhắn (Enter)' : 'Send message (Enter)'}
+        style={{
+          width: '36px',
+          height: '36px',
+          minWidth: '36px',
+          minHeight: '36px',
+          borderRadius: '50%',
+          background: input.trim() ? 'var(--hust-red)' : 'var(--sidebar-hover)',
+          color: input.trim() ? '#fff' : 'var(--text-muted)',
+          border: 'none',
+          cursor: input.trim() && !loading ? 'pointer' : 'default',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          transition: 'all 0.2s ease',
+          flexShrink: 0,
+          margin: 0,
+          boxShadow: input.trim() ? '0 2px 10px rgba(213, 19, 42, 0.4)' : 'none'
+        }}
+      >
+        <Send size={15} />
+      </button>
+    </div>
+  );
 
   if (historyError) {
-    return <div style={{ maxWidth: '700px', margin: '0 auto', padding: 'calc(var(--app-header-height) + 24px) 20px 32px' }}>
+    return <div style={{ maxWidth: '700px', margin: '32px auto', padding: '0 20px' }}>
       <StudentState variant="offline" role="alert"
         title={language === 'vi' ? 'Chưa tải được cuộc trò chuyện' : 'Could not load this conversation'}
         description={language === 'vi' ? 'Lịch sử chưa tải được từ máy chủ. Hãy thử kết nối lại để tiếp tục đoạn chat này.' : 'The server could not load the history. Retry to continue this conversation.'}
@@ -518,21 +569,107 @@ export default function ChatTab({
     </div>;
   }
 
-  if (isLoadingHistory && !hasChatStarted) {
-    return <p role="status" style={{ padding: 'calc(var(--app-header-height) + 32px) 32px 32px', textAlign: 'center', color: 'var(--text-secondary)' }}>
+  if (conversationId && loading && !hasChatStarted) {
+    return <p role="status" style={{ padding: '32px', textAlign: 'center', color: 'var(--text-secondary)' }}>
       {language === 'vi' ? 'Đang tải cuộc trò chuyện…' : 'Loading conversation…'}
     </p>;
   }
 
-  // New conversation: mascot and input
+  // New conversation: heading, input and suggested questions
   if (!hasChatStarted) {
     return (
-      <div className="chat-empty">
-        <div className="chat-empty__stage">
+      <div style={{
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'safe center',
+        padding: '24px 20px',
+        minHeight: 0,
+        overflowY: 'auto',
+        position: 'relative',
+        background: 'transparent'
+      }}>
+        <div style={{
+          maxWidth: '780px',
+          width: '100%',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: '20px',
+          flexShrink: 0
+        }}>
+          {/* Header Title */}
           <StudentWelcome language={language} />
-        </div>
-        <div className="chat-empty__composer">
-          {renderInputCapsule(true)}
+          <h1 style={{
+            fontSize: '1.9rem',
+            fontWeight: '600',
+            color: 'var(--text-primary)',
+            letterSpacing: '-0.02em',
+            margin: '0 0 2px 0',
+            textAlign: 'center'
+          }}>
+            {language === 'vi' ? 'Chúng ta nên bắt đầu từ đâu?' : 'Where should we start?'}
+          </h1>
+
+          {/* Centered Input Capsule */}
+          <div style={{ width: '100%' }}>
+            {renderInputCapsule(true)}
+          </div>
+
+          {/* Suggested questions */}
+          <div style={{
+            width: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'flex-start',
+            gap: '2px',
+            marginTop: '2px',
+            padding: '0 6px'
+          }}>
+            {suggestionItems.map(item => (
+              <button
+                key={item.id}
+                onClick={() => !loading && handleSend(item.query)}
+                className="apple-press"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '10px',
+                  padding: '7px 12px',
+                  borderRadius: '10px',
+                  border: 'none',
+                  background: 'transparent',
+                  color: 'var(--text-muted)',
+                  fontSize: '0.88rem',
+                  cursor: loading ? 'default' : 'pointer',
+                  textAlign: 'left',
+                  width: '100%',
+                  transition: 'all 0.15s ease'
+                }}
+                onMouseEnter={e => {
+                  if (!loading) {
+                    e.currentTarget.style.background = 'var(--sidebar-hover)';
+                    e.currentTarget.style.color = 'var(--text-primary)';
+                  }
+                }}
+                onMouseLeave={e => {
+                  e.currentTarget.style.background = 'transparent';
+                  e.currentTarget.style.color = 'var(--text-muted)';
+                }}
+              >
+                <span style={{ fontSize: '0.96rem', flexShrink: 0, lineHeight: 1 }}>{item.emoji}</span>
+                <span style={{
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap'
+                }}>
+                  {item.text}
+                </span>
+              </button>
+            ))}
+          </div>
+
         </div>
       </div>
     );
@@ -540,9 +677,21 @@ export default function ChatTab({
 
   // 🌟 Active Chat View (Messages Stream + Bottom Docked Capsule)
   return (
-    <div className="chat-active">
-      {/* Tin nhắn cuộn xuống tận đáy, nằm dưới thanh chat nổi và mờ dần ở mép dưới. */}
-      <div className="chat-scroll">
+    <div style={{
+      height: '100%',
+      display: 'flex',
+      flexDirection: 'column',
+      position: 'relative',
+      background: 'transparent'
+    }}>
+      {/* Messages Scroll Area */}
+      <div style={{
+        flex: 1,
+        overflowY: 'auto',
+        padding: '24px 20px 140px',
+        display: 'flex',
+        flexDirection: 'column'
+      }}>
         <div style={{ maxWidth: '820px', width: '100%', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '24px' }}>
           
           {/* Chat Message Stream */}
@@ -562,13 +711,13 @@ export default function ChatTab({
                   }}
                 >
                   <div style={{
-                    maxWidth: 'min(88%, 680px)',
-                    padding: '11px 18px',
+                    maxWidth: '80%',
+                    padding: '12px 20px',
                     borderRadius: '20px',
                     background: 'var(--chat-user-bubble)',
                     border: '1px solid var(--chat-user-bubble-border)',
                     color: 'var(--text-primary)',
-                    fontSize: '1rem',
+                    fontSize: '0.96rem',
                     fontWeight: '500',
                     lineHeight: '1.55',
                     wordBreak: 'break-word',
@@ -596,7 +745,7 @@ export default function ChatTab({
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
                   <BrandLogo size={32} decorative />
                   <span style={{ fontSize: '0.8rem', fontWeight: '600', color: 'var(--text-secondary)' }}>
-                    AHUST
+                    HUST Advisor
                   </span>
                 </div>
                 {/* AI Text Content */}
@@ -653,14 +802,13 @@ export default function ChatTab({
                               key={idx} 
                               {...(SourceTag === 'a' ? { href: s.source_url, target: '_blank', rel: 'noopener noreferrer' } : {})}
                               title={s.title || cleanName}
-                              className="gemini-pill"
                               style={{
                                 fontSize: '0.74rem',
                                 background: 'rgba(213, 19, 42, 0.08)',
                                 color: 'var(--text-secondary)',
                                 border: '1px solid rgba(213, 19, 42, 0.2)',
-                                padding: '4px 10px',
-                                borderRadius: 'var(--radius-full)',
+                                padding: '3px 8px',
+                                borderRadius: '6px',
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: '4px'
@@ -676,52 +824,163 @@ export default function ChatTab({
                 </div>
 
                 {/* Message actions: copy, feedback and retry */}
-                <div className="chat-msg-actions">
+                <div style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  marginTop: '10px',
+                  color: 'var(--text-muted)'
+                }}>
                   <button
-                    type="button"
-                    className="chat-msg-action"
                     onClick={() => copyToClipboard(msg.content, index)}
-                    aria-label={language === 'vi' ? 'Sao chép câu trả lời' : 'Copy response'}
                     title={language === 'vi' ? 'Sao chép' : 'Copy'}
+                    style={{
+                      background: 'transparent',
+                      border: 'none',
+                      color: 'var(--text-muted)',
+                      cursor: 'pointer',
+                      padding: '6px',
+                      borderRadius: '6px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      transition: 'all 0.15s ease'
+                    }}
+                    onMouseEnter={e => {
+                      e.currentTarget.style.color = 'var(--text-primary)';
+                      e.currentTarget.style.background = 'var(--sidebar-hover)';
+                    }}
+                    onMouseLeave={e => {
+                      e.currentTarget.style.color = 'var(--text-muted)';
+                      e.currentTarget.style.background = 'transparent';
+                    }}
                   >
                     {copiedIndex === index ? <Check size={15} color="var(--success)" /> : <Copy size={15} />}
                   </button>
 
                   <button
-                    type="button"
-                    className={`chat-msg-action${feedbackByIndex[index] === 'up' ? ' is-active-up' : ''}`}
-                    aria-pressed={feedbackByIndex[index] === 'up'}
-                    aria-label={language === 'vi' ? 'Phản hồi tốt' : 'Good response'}
                     title={language === 'vi' ? 'Phản hồi tốt' : 'Good response'}
-                    onClick={() => toggleFeedback(index, 'up')}
+                    style={{
+                      background: 'transparent',
+                      border: 'none',
+                      color: 'var(--text-muted)',
+                      cursor: 'pointer',
+                      padding: '6px',
+                      borderRadius: '6px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      transition: 'all 0.15s ease'
+                    }}
+                    onMouseEnter={e => {
+                      e.currentTarget.style.color = 'var(--text-primary)';
+                      e.currentTarget.style.background = 'var(--sidebar-hover)';
+                    }}
+                    onMouseLeave={e => {
+                      e.currentTarget.style.color = 'var(--text-muted)';
+                      e.currentTarget.style.background = 'transparent';
+                    }}
                   >
                     <ThumbsUp size={15} />
                   </button>
 
                   <button
-                    type="button"
-                    className={`chat-msg-action${feedbackByIndex[index] === 'down' ? ' is-active-down' : ''}`}
-                    aria-pressed={feedbackByIndex[index] === 'down'}
-                    aria-label={language === 'vi' ? 'Phản hồi chưa tốt' : 'Bad response'}
                     title={language === 'vi' ? 'Phản hồi chưa tốt' : 'Bad response'}
-                    onClick={() => toggleFeedback(index, 'down')}
+                    style={{
+                      background: 'transparent',
+                      border: 'none',
+                      color: 'var(--text-muted)',
+                      cursor: 'pointer',
+                      padding: '6px',
+                      borderRadius: '6px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      transition: 'all 0.15s ease'
+                    }}
+                    onMouseEnter={e => {
+                      e.currentTarget.style.color = 'var(--text-primary)';
+                      e.currentTarget.style.background = 'var(--sidebar-hover)';
+                    }}
+                    onMouseLeave={e => {
+                      e.currentTarget.style.color = 'var(--text-muted)';
+                      e.currentTarget.style.background = 'transparent';
+                    }}
                   >
                     <ThumbsDown size={15} />
                   </button>
 
                   <button
-                    type="button"
-                    className="chat-msg-action"
                     onClick={() => {
                       const prevUserMsg = messages.slice(0, index).reverse().find(m => m.role === 'user');
                       if (prevUserMsg) handleSend(prevUserMsg.content);
                     }}
-                    aria-label={language === 'vi' ? 'Tạo lại câu trả lời' : 'Regenerate response'}
                     title={language === 'vi' ? 'Tạo lại câu trả lời' : 'Regenerate'}
+                    style={{
+                      background: 'transparent',
+                      border: 'none',
+                      color: 'var(--text-muted)',
+                      cursor: 'pointer',
+                      padding: '6px',
+                      borderRadius: '6px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      transition: 'all 0.15s ease'
+                    }}
+                    onMouseEnter={e => {
+                      e.currentTarget.style.color = 'var(--text-primary)';
+                      e.currentTarget.style.background = 'var(--sidebar-hover)';
+                    }}
+                    onMouseLeave={e => {
+                      e.currentTarget.style.color = 'var(--text-muted)';
+                      e.currentTarget.style.background = 'transparent';
+                    }}
                   >
                     <RotateCcw size={15} />
                   </button>
                 </div>
+
+                {/* Suggestion Chips */}
+                {msg.suggested_actions && msg.suggested_actions.length > 0 && (
+                  <div style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: '8px',
+                    marginTop: '10px'
+                  }}>
+                    {msg.suggested_actions.map((act, i) => (
+                      <button
+                        key={i}
+                        className="apple-chip"
+                        onClick={() => handleSend(act)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          padding: '6px 14px',
+                          borderRadius: '16px',
+                          border: '1px solid var(--border-subtle)',
+                          background: 'var(--bg-card)',
+                          color: 'var(--text-secondary)',
+                          fontSize: '0.8rem',
+                          cursor: 'pointer'
+                        }}
+                        onMouseEnter={e => {
+                          e.currentTarget.style.background = 'var(--sidebar-hover)';
+                          e.currentTarget.style.color = 'var(--text-primary)';
+                        }}
+                        onMouseLeave={e => {
+                          e.currentTarget.style.background = 'var(--bg-card)';
+                          e.currentTarget.style.color = 'var(--text-secondary)';
+                        }}
+                      >
+                        <Sparkles size={12} color="var(--brand-accent)" />
+                        <span>{act}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             );
           })}
@@ -732,25 +991,67 @@ export default function ChatTab({
             actionLabel={language === 'vi' ? 'Thử lại câu hỏi' : 'Retry question'}
             onAction={() => handleSend(sendError.query, true)} />}
 
-          <div ref={messagesEndRef} role="status">
-            {isThinking && (
-              <div className="chat-thinking">
-                <span className="chat-thinking__icon" aria-hidden="true">
-                  <Sparkles size={17} />
-                </span>
-                <span className="chat-thinking__label">
-                  {language === 'vi' ? 'AHUST đang suy nghĩ…' : 'AHUST is thinking…'}
+          {/* Loading Indicator with Apple Siri Fluid Wave */}
+          {loading && (
+            <div className="apple-bubble-ai" style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%' }}>
+              <BrandLogo size={32} />
+              <div style={{
+                padding: '10px 18px',
+                borderRadius: '20px',
+                background: 'var(--bg-card)',
+                backdropFilter: 'blur(20px)',
+                border: '1px solid var(--border-subtle)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                color: 'var(--text-secondary)',
+                fontSize: '0.85rem',
+                boxShadow: '0 4px 16px rgba(0, 0, 0, 0.2)'
+              }}>
+                <div className="apple-siri-indicator">
+                  <span className="apple-siri-dot" />
+                  <span className="apple-siri-dot" />
+                  <span className="apple-siri-dot" />
+                </div>
+                <span style={{ fontWeight: '500' }}>
+                  {language === 'vi' 
+                    ? 'AI đang đối chiếu CTĐT & quy chế Bách Khoa...' 
+                    : 'AI is evaluating HUST regulations and student transcript...'}
                 </span>
               </div>
-            )}
-          </div>
+            </div>
+          )}
+
+          <div ref={messagesEndRef} />
         </div>
       </div>
 
       {/* Message input */}
-      <div className="chat-dock" ref={attachDock}>
-        <div className="chat-dock__inner">
+      <div style={{
+        position: 'absolute',
+        bottom: 0,
+        left: 0,
+        right: 0,
+        background: 'linear-gradient(to top, var(--bg-dark) 70%, transparent 100%)',
+        padding: '16px 20px 18px',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        zIndex: 20
+      }}>
+        <div style={{ maxWidth: '820px', width: '100%', display: 'flex', flexDirection: 'column', gap: '10px' }}>
           {renderInputCapsule(false)}
+
+          <div style={{
+            textAlign: 'center',
+            fontSize: '0.72rem',
+            color: 'var(--text-muted)',
+            letterSpacing: '0.01em'
+          }}>
+            {language === 'vi' 
+              ? 'HUST Advisor có thể đưa ra câu trả lời cần kiểm chứng. Hãy đối chiếu với trang đào tạo CTT Bách Khoa.' 
+              : 'HUST Advisor may make mistakes. Verify important information with HUST CTT portal.'}
+          </div>
         </div>
       </div>
     </div>

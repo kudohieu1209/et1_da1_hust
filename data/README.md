@@ -189,7 +189,8 @@ backend/.venv/bin/python data/scripts/promote_hust_curriculum_candidate.py \
 Bản tóm tắt dễ đọc cho quá trình duyệt nằm ở
 `reports/curriculum_candidates_review.md`.
 
-`DocumentLoader` chỉ lập chỉ mục các tài liệu có nhãn `rag_status: VERIFIED` (hiện gồm 14 văn bản chính thức) và loại trừ mọi tài liệu chưa kiểm chứng hoặc gắn marker `RAG_STATUS: UNVERIFIED` (các bản nháp cũ từ giai đoạn đầu đã được dọn khỏi thư mục chỉ mục).
+Các tài liệu demo cũ có marker `RAG_STATUS: UNVERIFIED` được giữ lại để
+đối chiếu, nhưng `DocumentLoader` sẽ không đưa chúng vào kho vector.
 
 ## Nhập CTĐT công khai đã trích xuất
 

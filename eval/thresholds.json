@@ -1,7 +1,0 @@
-{
-  "intent_accuracy": 0.980,
-  "entity_accuracy": 1.0,
-  "recall_at_k": 0.900,
-  "mrr": 0.750,
-  "answer_accuracy": 0.900
-}

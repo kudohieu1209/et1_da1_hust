@@ -90,10 +90,6 @@ class SlidingWindowLimiter:
             del self._events[key]  # không giữ khóa rỗng mãi trong bộ nhớ
         return events
 
-    def _prune_stale_keys(self, now: datetime) -> None:
-        for stale_key in list(self._events):
-            self._prune(stale_key, now)
-
     def retry_after(self, key: str, now: datetime) -> Optional[int]:
         """Số giây phải chờ nếu đã chạm hạn mức, ngược lại None (không ghi nhận)."""
         with self._lock:
@@ -104,8 +100,6 @@ class SlidingWindowLimiter:
 
     def record(self, key: str, now: datetime) -> None:
         with self._lock:
-            if len(self._events) > 1024:
-                self._prune_stale_keys(now)
             self._events[key].append(now)
 
     def reset(self, key: str) -> None:
@@ -114,14 +108,10 @@ class SlidingWindowLimiter:
 
     def hit(self, key: str, now: datetime) -> Optional[int]:
         """Ghi nhận một lần thử; trả về số giây phải chờ nếu đã vượt hạn mức."""
-        with self._lock:
-            if len(self._events) > 1024:
-                self._prune_stale_keys(now)
-            events = self._prune(key, now)
-            if len(events) >= self.max_events:
-                return int((events[0] + self.window - now).total_seconds()) + 1
-            self._events[key].append(now)
-            return None
+        wait = self.retry_after(key, now)
+        if wait is None:
+            self.record(key, now)
+        return wait
 
 
 class AuthService:
@@ -135,9 +125,7 @@ class AuthService:
         self._password_change_failures = SlidingWindowLimiter(LOCK_DURATION, PASSWORD_CHANGE_FAILURE_LIMIT)
 
     # --- Phiên ---------------------------------------------------------
-    def _start_session(self, student_id: str, previous_token: Optional[str] = None) -> str:
-        if previous_token:
-            self.logout(previous_token)
+    def _start_session(self, student_id: str) -> str:
         token = secrets.token_urlsafe(32)
         now = self.clock()
         self.store.create_session(hash_token(token), student_id, now, now + SESSION_TTL)
@@ -150,17 +138,9 @@ class AuthService:
         session = self.store.get_session(token_hash)
         if session is None:
             return None
-        now = self.clock()
-        if session["expires_at"] <= now:
+        if session["expires_at"] <= self.clock():
             self.store.delete_session(token_hash)
             return None
-        user = self.store.get_user(session["student_id"])
-        if user is None:
-            self.store.delete_session(token_hash)
-            return None
-        # Không xét locked_until ở đây: khóa do nhập sai mật khẩu chỉ chặn đăng
-        # nhập mới. Nếu khóa cả phiên đang mở, ai biết MSSV cũng có thể cố tình
-        # nhập sai để đá chủ tài khoản ra khỏi ứng dụng.
         return session["student_id"]
 
     def logout(self, token: Optional[str]) -> None:
@@ -239,7 +219,7 @@ class AuthService:
         return self._start_session(student_id)
 
     # --- Đăng nhập -----------------------------------------------------
-    def login(self, student_id: str, password: str, client_ip: str, previous_token: Optional[str] = None) -> str:
+    def login(self, student_id: str, password: str, client_ip: str) -> str:
         now = self.clock()
         wait = self._ip_limiter.hit(client_ip or "unknown", now)
         if wait is not None:
@@ -247,9 +227,6 @@ class AuthService:
 
         student_id = str(student_id or "").strip()
         user = self.store.get_user(student_id) if STUDENT_ID_PATTERN.fullmatch(student_id) else None
-        if user and user.get("auth_provider") == "ctt":
-            verify_password(password or "", DUMMY_HASH)  # cân bằng thời gian phản hồi
-            raise InvalidCredentialsError("Tài khoản này dùng đăng nhập trường. Hãy chọn Tài khoản trường để tiếp tục.")
         if user is None:
             verify_password(password or "", DUMMY_HASH)  # cân bằng thời gian phản hồi
             raise InvalidCredentialsError("MSSV hoặc mật khẩu không đúng.")
@@ -261,7 +238,6 @@ class AuthService:
 
         locked_until = user["locked_until"]
         if locked_until and locked_until > now:
-            verify_password(password or "", DUMMY_HASH)
             raise AccountLockedError(int((locked_until - now).total_seconds()))
 
         if not verify_password(password or "", user["password_hash"]):
@@ -271,13 +247,10 @@ class AuthService:
 
         self._pair_failures.reset(pair_key)
         self.store.record_successful_login(student_id, now)
-        return self._start_session(student_id, previous_token=previous_token)
+        return self._start_session(student_id)
 
     def change_password(self, student_id: str, current_password: str, new_password: str) -> None:
         now = self.clock()
-        school_user = self.store.get_user(student_id)
-        if school_user and school_user.get("auth_provider") == "ctt":
-            raise InvalidCredentialsError("Tài khoản trường quản lý mật khẩu tại HUST. Ứng dụng không đổi mật khẩu trường.")
         # Phiên bị đánh cắp không được dùng để dò mật khẩu hiện tại không giới hạn.
         wait = self._password_change_failures.retry_after(student_id, now)
         if wait is not None:

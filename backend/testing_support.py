@@ -1,52 +1,9 @@
-"""Synthetic profiles and isolated MongoDB fixtures for tests/evaluation only.
+"""Synthetic profiles and isolated MongoDB fixtures for tests only.
 
 Never reads personal transcripts or connects to a real database.
 """
-import gc
 import json
-import logging
-import shutil
-import sys
 from pathlib import Path
-
-logger = logging.getLogger(__name__)
-
-
-def cleanup_vector_db_dir(path: Path) -> None:
-    """Đóng Chroma rồi xóa thư mục chỉ mục tạm; Windows không xóa được file còn mở."""
-    try:
-        target = path.resolve()
-        vs_mod = sys.modules.get("app.rag.vector_store")
-        if vs_mod is not None:
-            manager = getattr(vs_mod, "vector_store", None)
-            if manager is not None and getattr(manager, "persist_dir", None):
-                if Path(manager.persist_dir).resolve() == target:
-                    client = getattr(manager, "client", None)
-                    if client is not None and hasattr(client, "close"):
-                        client.close()
-                    manager.client = None
-                    manager.collection = None
-        shared = sys.modules.get("chromadb.api.client")
-        if shared is not None and hasattr(shared, "SharedSystemClient"):
-            cls = shared.SharedSystemClient
-            for identifier in list(cls._identifier_to_system):
-                try:
-                    same = Path(identifier).resolve() == target
-                except OSError:
-                    same = identifier in (str(target), str(path))
-                if same:
-                    system = cls._identifier_to_system.pop(identifier, None)
-                    cls._identifier_to_refcount.pop(identifier, None)
-                    if system is not None:
-                        system.stop()
-    except Exception as exc:
-        logger.warning("Không đóng được ChromaDB tạm %s: %r", path.name, exc)
-    gc.collect()
-    shutil.rmtree(path, ignore_errors=True)
-    try:
-        path.parent.rmdir()
-    except OSError:
-        pass  # Thư mục cha còn chỉ mục của tiến trình khác.
 
 
 def sample_profiles():

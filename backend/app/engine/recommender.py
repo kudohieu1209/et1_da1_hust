@@ -1,12 +1,7 @@
 from typing import Dict, List, Set, Any, Optional
 from app.services.data_loader import data_loader
 from app.engine.rule_engine import rule_engine
-from app.core.hust_rules import (
-    assess_academic_warning,
-    credit_limits_for_warning,
-    is_excluded_from_cpa,
-    non_cpa_course_codes,
-)
+from app.core.hust_rules import assess_academic_warning, credit_limits_for_warning
 
 
 LEGACY_TRACK_ALIASES = {
@@ -34,48 +29,20 @@ class CourseRecommender:
         3. Ưu tiên 3: Môn tự chọn định hướng chuyên ngành (theo track mà SV chọn)
         4. Giới hạn số tín chỉ tối đa theo mức cảnh cáo học tập
         """
-        explicit_profile = student_profile is not None
         if student_profile is None:
             student_profile = data_loader.get_student_profile()
 
         passed_codes = set(c["code"] for c in student_profile.get("passed_courses", []))
         failed_codes = set(c["code"] for c in student_profile.get("failed_courses", []))
-        info = student_profile.get("info") or {}
 
         # Hạn mức tín chỉ theo mức cảnh báo học tập (Điều 19 QĐ 5445)
         warning = assess_academic_warning(student_profile)
-        limit_info = credit_limits_for_warning(warning, program_code=info.get("program_code"))
+        limit_info = credit_limits_for_warning(warning)
         allowed_max = limit_info["summer_max"] if is_summer else limit_info["max"]
-        default_cap = 20 if max_credits is None else max(0, int(max_credits))
-        target_max_credits = min(default_cap, allowed_max)
-
-        curriculum = data_loader.get_curriculum() or {}
-        excluded_cpa = non_cpa_course_codes(curriculum)
-
-        in_progress_codes: Set[str] = set()
-        for key in ("timetable", "temporary_timetable"):
-            for rec in (student_profile.get(key) or {}).get("records", []):
-                if c_code := rec.get("course_code"):
-                    in_progress_codes.add(str(c_code).strip().upper())
-        sid = info.get("student_id")
-        if sid and (not explicit_profile or student_profile.get("school_sync")):
-            from app.services.extra_student_services import extra_student_services
-            for section_name in ("timetable", "temporary_timetable"):
-                try:
-                    section = extra_student_services._section(sid, section_name, profile=student_profile)
-                    for rec in section.get("records", []):
-                        if c_code := rec.get("course_code"):
-                            in_progress_codes.add(str(c_code).strip().upper())
-                except Exception:
-                    pass
+        target_max_credits = min(max_credits or 20, allowed_max)
 
         all_courses = data_loader.get_all_courses()
-        unlearned_courses = [
-            c for c in all_courses
-            if c["code"] not in passed_codes
-            and c["code"] not in in_progress_codes
-            and not is_excluded_from_cpa(c["code"], c.get("credits"), excluded_cpa)
-        ]
+        unlearned_courses = [c for c in all_courses if c["code"] not in passed_codes]
 
         recommended_items = []
         current_credits = 0.0
@@ -94,9 +61,9 @@ class CourseRecommender:
 
         # Nhóm 1: Môn nợ (Failed courses)
         for code in sorted(failed_codes):
-            if code not in passed_codes and code not in selected_codes and code not in in_progress_codes:
+            if code not in passed_codes and code not in selected_codes:
                 c = data_loader.get_course(code)
-                if not c or is_excluded_from_cpa(code, c.get("credits"), excluded_cpa):
+                if not c:
                     continue
                 c_credits = c.get("credits", 0.0)
                 if current_credits + c_credits <= target_max_credits:
@@ -186,35 +153,11 @@ class CourseRecommender:
                         if completed_track_credits + selected_track_credits >= float(track_info["required_credits"]):
                             break
 
-        # Nhóm 4: Môn tự chọn chung / môn khác trong khung CTĐT nếu còn chỉ tiêu tín chỉ
+        # Nhóm 4: Môn tự chọn chung / môn khác nếu còn chỉ tiêu tín chỉ
         if current_credits < target_max_credits:
-            allowed_elective_codes: Optional[Set[str]] = None
-            try:
-                path = data_loader.get_graduation_path()
-                groups_by_id = {g["id"]: set(g.get("course_codes") or []) for g in data_loader.get_groups()}
-                non_credit_ids = set(curriculum.get("non_credit_group_ids") or [])
-                valid_codes: Set[str] = set()
-                for comp in path.get("components", []):
-                    if comp.get("type") == "GROUP_CREDITS":
-                        gid = comp.get("group_id")
-                        if gid not in non_credit_ids:
-                            valid_codes |= groups_by_id.get(gid, set())
-                    elif comp.get("type") == "ONE_OF_GROUPS":
-                        if track_info:
-                            valid_codes |= groups_by_id.get(normalized_track, set())
-                        else:
-                            for opt in comp.get("options", []):
-                                valid_codes |= groups_by_id.get(opt.get("group_id"), set())
-                if valid_codes:
-                    allowed_elective_codes = valid_codes
-            except (LookupError, AttributeError):
-                allowed_elective_codes = None
-
             other_electives = [
                 c for c in unlearned_courses 
-                if not c.get("is_compulsory")
-                and c["code"] not in selected_codes
-                and (allowed_elective_codes is None or c["code"] in allowed_elective_codes)
+                if not c.get("is_compulsory") and c["code"] not in selected_codes and not c["code"].startswith("PE")
             ]
             other_electives.sort(key=lambda x: (x.get("suggested_semester") or 99, x["code"]))
             for c in other_electives:

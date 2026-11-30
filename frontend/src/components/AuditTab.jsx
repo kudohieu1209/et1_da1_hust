@@ -1,470 +1,784 @@
-import React, { useState } from 'react';
-import { TranscriptEmptyState } from './StudentState';
-import EnglishStandardCard from './audit/EnglishStandardCard';
-import GradeDistributionCard from './audit/GradeDistributionCard';
-import NonCreditEvidence from './audit/NonCreditEvidence';
-import TermTrendCard from './audit/TermTrendCard';
+import React from 'react';
+import { AcademicMilestone, TranscriptEmptyState } from './StudentState';
 import {
-  AlertTriangle,
   CheckCircle2,
-  ChevronDown,
-  ChevronUp,
+  AlertTriangle,
+  GraduationCap,
+  ArrowRight,
+  ShieldCheck,
   Clock,
   Sparkles,
+  Layers,
+  Calendar
 } from 'lucide-react';
-import './AuditTab.css';
 
-const COMPULSORY_PREVIEW_COUNT = 8;
-
-const STATUS_ICONS = {
-  success: CheckCircle2,
-  warning: Clock,
-  danger: AlertTriangle,
-};
-
-const ENGLISH_RANKS = {
-  'Xuất sắc': 'Outstanding',
-  'Giỏi': 'Excellent',
-  'Khá': 'Good',
-  'Trung bình': 'Average',
-  'Yếu': 'Weak',
-  'Kém': 'Poor',
-};
-
-export default function AuditTab({
-  auditData,
-  onNavigateTab,
-  onOpenSchoolSync,
+export default function AuditTab({ 
+  auditData, 
+  onNavigateTab, 
+  onOpenImport,
   hasTranscript,
-  language = 'vi',
+  language = 'vi'
 }) {
-  const [showAllCompulsory, setShowAllCompulsory] = useState(false);
-  const t = (vi, en) => (language === 'en' ? en : vi);
-
   if (!auditData) {
     return (
-      <div className="audit-page" role="status" aria-busy="true">
-        <span className="audit-sr-only">{t('Đang tải tiến độ học tập…', 'Loading academic progress…')}</span>
-        <div className="audit-skeleton audit-skeleton--hero" aria-hidden="true" />
-        <div className="audit-overview-grid" aria-hidden="true">
-          <div className="audit-skeleton audit-skeleton--panel" />
-          <div className="audit-skeleton audit-skeleton--panel" />
-        </div>
+      <div style={{ color: 'var(--text-secondary)', textAlign: 'center', padding: '60px 20px' }}>
+        <div style={{ fontSize: '1.2rem', fontWeight: '600', marginBottom: '8px' }}>Đang tải báo cáo tiến độ học tập...</div>
+        <div style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>Vui lòng đợi giây lát trong khi hệ thống đồng bộ dữ liệu CTĐT Bách Khoa.</div>
       </div>
     );
   }
 
   const {
+    student_info = {},
+    curriculum = {},
     cpa = 0,
     warning_level = null,
-    warning_description = 'Chưa xác định',
+    warning_description = 'Chưa xác định mức cảnh báo',
+    warning_basis = '',
     credit_limit = {},
     total_credits_accumulated = 0,
     total_credits_required = 0,
+    completion_percentage = 0,
     passed_count = 0,
     failed_count = 0,
-    academic_classification = { rank: 'Trung bình' },
-    grade_stats = null,
+    academic_classification = { rank: 'Trung bình', color: 'var(--warning)', desc: '2.00 ≤ CPA < 2.50' },
     target_kha_advice = null,
     unlearned_compulsory_courses = [],
     unlearned_elective_courses = [],
     graduation_group_audit = [],
     non_credit_requirements = [],
     graduation_ready = false,
-    graduation_status = 'unverified',
+    graduation_status = 'unverified'
   } = auditData;
 
-  const hasAnyTranscriptData = hasTranscript ?? (passed_count + failed_count > 0);
-  const classificationTone = !hasAnyTranscriptData
-    ? 'muted'
-    : ['Xuất sắc', 'Giỏi', 'Khá'].includes(academic_classification.rank)
-      ? 'success'
-      : ['Yếu', 'Kém'].includes(academic_classification.rank)
-        ? 'danger'
-        : 'warning';
-
+  const classificationTone = ['Xuất sắc', 'Giỏi', 'Khá'].includes(academic_classification.rank)
+    ? 'success'
+    : ['Yếu', 'Kém'].includes(academic_classification.rank) ? 'danger' : 'warning';
+  const classificationColor = `var(--${classificationTone})`;
   const warningTone = warning_level == null || warning_level > 0 ? 'warning' : 'success';
-  const requirementLabels = {
-    completed: t('Đã hoàn thành', 'Completed'),
-    incomplete: t('Chưa hoàn thành', 'Incomplete'),
-    unverified: t('Chưa xác minh', 'Unverified'),
-  };
+  const requirementLabels = { completed: 'Đã hoàn thành (theo khai báo)', incomplete: 'Chưa hoàn thành', unverified: 'Chưa xác minh' };
 
-  const remainingCredits = Math.max(0, total_credits_required - total_credits_accumulated);
-  const compulsoryCreditsMissing = unlearned_compulsory_courses.reduce(
-    (sum, course) => sum + (course.credits || 0),
-    0,
-  );
-  const electiveCreditsMissing = Math.max(0, remainingCredits - compulsoryCreditsMissing);
-  const moduleRequirement = graduation_group_audit.find((item) => item.type === 'ONE_OF_GROUPS');
+  const remaining_credits = Math.max(0, total_credits_required - total_credits_accumulated);
+  const compulsory_credits_missing = unlearned_compulsory_courses.reduce((sum, c) => sum + (c.credits || 0), 0);
+  const elective_credits_missing = Math.max(0, remaining_credits - compulsory_credits_missing);
+  const moduleRequirement = graduation_group_audit.find(item => item.type === 'ONE_OF_GROUPS');
   const moduleCount = moduleRequirement?.options?.length || 0;
   const maxCreditsPerSemester = Number(credit_limit.max || 24);
-  const theoreticalMinSemesters = remainingCredits > 0
-    ? Math.ceil(remainingCredits / Math.max(1, maxCreditsPerSemester))
+  const theoreticalMinSemesters = remaining_credits > 0
+    ? Math.ceil(remaining_credits / Math.max(1, maxCreditsPerSemester))
     : 0;
 
-  const completedGroupCount = graduation_group_audit.filter((group) => group.is_complete).length;
-  const displayedCompulsory = showAllCompulsory
-    ? unlearned_compulsory_courses
-    : unlearned_compulsory_courses.slice(0, COMPULSORY_PREVIEW_COUNT);
-  const hiddenCompulsoryCount = Math.max(0, unlearned_compulsory_courses.length - COMPULSORY_PREVIEW_COUNT);
-
-  const creditsDone = total_credits_accumulated >= total_credits_required;
-  const compulsoryDone = unlearned_compulsory_courses.length === 0;
-  const cpaDone = cpa >= 2.0;
-  const nonCreditDone =
-    non_credit_requirements.length > 0 &&
-    non_credit_requirements.every((item) => item.status === 'completed');
-
-  const checkItems = [
-    {
-      id: 'credits',
-      tone: creditsDone ? 'success' : 'warning',
-      title: t(`Tích lũy tối thiểu ${total_credits_required} TC`, `At least ${total_credits_required} credits earned`),
-      status: creditsDone ? t('Đạt', 'Met') : t(`Thiếu ${remainingCredits.toFixed(1)} TC`, `${remainingCredits.toFixed(1)} cr short`),
-    },
-    {
-      id: 'compulsory',
-      tone: compulsoryDone ? 'success' : 'warning',
-      title: t('Học phần bắt buộc', 'Compulsory courses'),
-      status: compulsoryDone ? t('Đạt', 'Met') : t('Chưa đạt', 'Incomplete'),
-    },
-    {
-      id: 'cpa',
-      tone: cpaDone ? 'success' : 'danger',
-      title: t('CPA tối thiểu ≥ 2.00', 'Minimum CPA ≥ 2.00'),
-      status: cpaDone ? t('Đạt', 'Met') : t('Chưa đạt', 'Unmet'),
-    },
-  ];
-
-  const rankText = language === 'en'
-    ? (ENGLISH_RANKS[academic_classification.rank] ?? academic_classification.rank)
-    : academic_classification.rank;
-
-  const warningMetaText = language === 'en' && warning_description === 'Chưa xác định'
-    ? 'Unverified'
-    : language === 'en' && warning_level === 0
-      ? 'No academic warning'
-      : warning_description;
-
-  const summaryStats = [
-    {
-      label: t('Xếp loại', 'Standing'),
-      value: hasAnyTranscriptData ? rankText : '—',
-      meta: hasAnyTranscriptData ? null : t('Chưa có điểm', 'No grades'),
-      tone: classificationTone,
-    },
-    {
-      label: t('Cảnh báo', 'Warning'),
-      value: warning_level == null ? '—' : t(`Mức ${warning_level}`, `Level ${warning_level}`),
-      meta: warningMetaText,
-      tone: warningTone,
-    },
-  ];
-
-  const gradStatusLabel = graduation_ready
-    ? t('Đạt hồ sơ', 'Requirements met')
-    : graduation_status === 'unverified'
-      ? t('Chưa xác minh', 'Unverified')
-      : t('Đang hoàn thiện', 'In progress');
-
-  const formatNonCreditItem = (item) => {
-    if (item.source === 'coursework') {
-      const state = item.status === 'completed'
-        ? t('Đạt', 'Passed')
-        : item.status === 'incomplete'
-          ? t('Chưa đủ', 'Incomplete')
-          : t('Chưa có điểm', 'No grade');
-      return `${state} (${item.coursework?.passed_count || 0}/${item.coursework?.required_count || 0})`;
-    }
-    if (item.status === 'completed' && item.source === 'ctt') return t('Đã hoàn thành (CTT)', 'Completed (CTT)');
-    return requirementLabels[item.status] || t('Chưa xác minh', 'Unverified');
-  };
-
-  let adviceSummary = null;
-  if (hasAnyTranscriptData && cpa < 2.5 && target_kha_advice) {
-    if (target_kha_advice.remaining_credits === 0) {
-      adviceSummary = language === 'en' ? (
-        <>Credits met, but current CPA is <strong>{cpa.toFixed(2)}</strong> — retake courses to reach ≥ 2.50.</>
-      ) : (
-        <>Đã đủ tín chỉ nhưng CPA hiện tại là <strong>{cpa.toFixed(2)}</strong> — cần học cải thiện để đạt ≥ 2.50.</>
-      );
-    } else if (target_kha_advice.is_achievable) {
-      adviceSummary = language === 'en' ? (
-        <>Target CPA 2.50: need an average GPA of <strong>{target_kha_advice.gpa_needed_remaining}</strong> over the remaining {target_kha_advice.remaining_credits} credits.</>
-      ) : (
-        <>Mục tiêu CPA 2.50: cần GPA trung bình <strong>{target_kha_advice.gpa_needed_remaining}</strong> cho {target_kha_advice.remaining_credits} TC còn lại.</>
-      );
-    } else {
-      adviceSummary = language === 'en' ? (
-        <>Target CPA 2.50 exceeds 4.00 for the remaining {target_kha_advice.remaining_credits} credits — combine with grade improvement retakes.</>
-      ) : (
-        <>Mục tiêu CPA 2.50 vượt mức 4.00 cho {target_kha_advice.remaining_credits} TC còn lại — nên kết hợp học cải thiện.</>
-      );
-    }
-  }
-
-  const NonCreditIcon = nonCreditDone ? CheckCircle2 : AlertTriangle;
-
-  const hasGrades = hasAnyTranscriptData && Number(grade_stats?.total_credits) > 0;
+  // SVG Circular progress
+  const radius = 38;
+  const strokeWidth = 7;
+  const circumference = 2 * Math.PI * radius;
+  const strokeDashoffset = circumference - (completion_percentage / 100) * circumference;
 
   return (
-    <div className="audit-page">
-      {hasAnyTranscriptData === false && (
-        <TranscriptEmptyState onOpenSchoolSync={onOpenSchoolSync} language={language} />
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '22px', paddingBottom: '32px' }}>
+      {(hasTranscript ?? (passed_count + failed_count > 0)) === false && (
+        <TranscriptEmptyState onImport={onOpenImport} language={language} />
       )}
-
-      {/* 1. Header */}
-      <header className="audit-header">
-        <h2>{t('Tiến độ học tập', 'Academic progress')}</h2>
-      </header>
-
-      {/* 2. One donut + term trend */}
-      <div className={`audit-charts-grid${hasGrades ? '' : ' audit-charts-grid--single'}`}>
-        <GradeDistributionCard
-          distribution={hasGrades ? grade_stats.distribution : []}
-          totalCredits={hasGrades ? grade_stats.total_credits : 0}
-          cpa={hasAnyTranscriptData ? cpa : null}
-          earnedCredits={total_credits_accumulated}
-          requiredCredits={total_credits_required}
-          language={language}
-        >
-          <p className="audit-summary__sub">
-            {language === 'en' ? (
-              <>
-                Passed <strong>{passed_count}</strong> · Failed <strong>{failed_count}</strong>
-                {remainingCredits > 0 && (
-                  <> · {credit_limit.is_provisional ? 'Est.' : 'Min.'} {theoreticalMinSemesters} term(s) (max {maxCreditsPerSemester} cr/term)</>
-                )}
-              </>
-            ) : (
-              <>
-                Đã qua <strong>{passed_count}</strong> môn · Nợ <strong>{failed_count}</strong> môn
-                {remainingCredits > 0 && (
-                  <> · {credit_limit.is_provisional ? 'Dự kiến' : 'Tối thiểu'} {theoreticalMinSemesters} kỳ (tối đa {maxCreditsPerSemester} TC/kỳ)</>
-                )}
-              </>
-            )}
+      <AcademicMilestone auditData={auditData} language={language} />
+      {/* 1. Standardized Page Header */}
+      <div style={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '16px',
+        paddingBottom: '16px',
+        borderBottom: '1px solid var(--border-subtle)'
+      }}>
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
+            <span className="badge badge-hust">{curriculum.program_code || 'CTĐT'} • {curriculum.curriculum_version || '—'}</span>
+            <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Nguồn CTĐT đã chuẩn hóa</span>
+          </div>
+          <h2 style={{ fontSize: '1.55rem', color: 'var(--text-primary)', margin: 0 }}>
+            Tiến độ Học tập & Chuẩn Tốt nghiệp
+          </h2>
+          <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
+            Ngành {curriculum.name || student_info.program_name || '—'} ({curriculum.program_code || '—'}) • Sinh viên: <strong style={{ color: 'var(--text-primary)' }}>{student_info.student_name || '—'}</strong> (MSSV: {student_info.student_id || '—'})
           </p>
-          <dl className="audit-summary__stats">
-            {summaryStats.map((stat) => (
-              <div key={stat.label} className="audit-stat">
-                <dt>{stat.label}</dt>
-                <dd className={`audit-stat__val${stat.meta ? '' : ` is-${stat.tone}`}`}>{stat.value}</dd>
-                {stat.meta && <dd className={`audit-stat__meta is-${stat.tone}`}>{stat.meta}</dd>}
-              </div>
-            ))}
-          </dl>
-        </GradeDistributionCard>
-        {hasGrades && (
-          <TermTrendCard
-            terms={grade_stats.terms}
-            unassignedCredits={grade_stats.unassigned_credits}
-            language={language}
-          />
-        )}
+        </div>
+
+        {/* Quick status pills on top right */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <div style={{
+            padding: '6px 14px',
+            borderRadius: 'var(--radius-md)',
+            background: 'var(--bg-card)',
+            border: '1px solid var(--border-subtle)',
+            fontSize: '0.82rem'
+          }}>
+            <span style={{ color: 'var(--text-muted)' }}>Tích lũy: </span>
+            <strong style={{ color: 'var(--text-primary)' }}>{total_credits_accumulated}/{total_credits_required} TC</strong>
+          </div>
+          <div style={{
+            padding: '6px 14px',
+            borderRadius: 'var(--radius-md)',
+            background: 'var(--bg-card)',
+            border: '1px solid var(--border-subtle)',
+            fontSize: '0.82rem'
+          }}>
+            <span style={{ color: 'var(--text-muted)' }}>CPA: </span>
+            <strong style={{ color: classificationColor }}>{cpa.toFixed(2)}</strong>
+          </div>
+        </div>
       </div>
 
-      {/* Inline CPA Advice note */}
-      {adviceSummary && (
-        <div className="audit-advice">
-          <Sparkles size={15} className="audit-advice__icon" aria-hidden="true" />
-          <p className="audit-advice__text">{adviceSummary}</p>
-        </div>
-      )}
-
-      {/* 3. Overview Panels */}
-      <div className="audit-overview-grid">
-        {/* Left: Curriculum Knowledge Groups */}
-        <section className="audit-panel" aria-labelledby="audit-groups-heading">
-          <div className="audit-panel__head">
-            <h3 id="audit-groups-heading" className="audit-panel__title">{t('Khối kiến thức CTĐT', 'Curriculum blocks')}</h3>
-            <span className="audit-panel__meta">
-              {completedGroupCount}/{graduation_group_audit.length} {t('đạt', 'met')}
+      {/* 2. Top 4 Metric Bento Cards (Uniform Height & Balanced Whitespace) */}
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+        gap: '16px'
+      }}>
+        {/* Card 1: Credit Progress */}
+        <div className="glass-panel" style={{
+          padding: '20px',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+          minHeight: '175px'
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: '700', letterSpacing: '0.04em' }}>
+              TIẾN ĐỘ TÍN CHỈ
+            </span>
+            <span className="badge badge-success" style={{ fontSize: '0.7rem' }}>
+              {completion_percentage >= 90 ? 'Gần cán đích' : 'Đang tích lũy'}
             </span>
           </div>
 
-          <ul className="audit-group-list">
-            {graduation_group_audit.map((group, index) => {
-              const required = Number(group.required_credits || 0);
-              const earned = Number(group.earned_credits || 0);
-              const pct = required > 0
-                ? Math.min(100, Math.round((earned / required) * 100))
-                : (group.is_complete ? 100 : 0);
-              const hasOptions = Boolean(group.options && group.options.length > 0);
-              return (
-                <li key={group.group_id || `choice-${index}`} className="audit-group-item">
-                  <div className="audit-group-item__row">
-                    <span className="audit-group-item__name">{group.name}</span>
-                    <span className={`audit-group-item__credits is-${group.is_complete ? 'success' : 'warning'}`}>
-                      {earned}/{required} {t('TC', 'cr')}
-                    </span>
-                  </div>
-                  <div className="audit-progress-track">
-                    <div
-                      className={`audit-progress-fill is-${group.is_complete ? 'success' : 'warning'}`}
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                  {hasOptions && (
-                    <div className="audit-modules">
-                      {group.options.map((option, optionIndex) => (
-                        <span
-                          key={option.group_id}
-                          className={`audit-module-chip${option.is_complete ? ' is-complete' : ''}`}
-                        >
-                          {t(`Mô-đun ${optionIndex + 1}`, `Module ${optionIndex + 1}`)} · {option.earned_credits}/{option.required_credits}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px', margin: '8px 0' }}>
+            <div style={{ position: 'relative', width: '96px', height: '96px', flexShrink: 0 }}>
+              <svg viewBox="0 0 96 96" style={{ transform: 'rotate(-90deg)', width: '96px', height: '96px', overflow: 'visible' }}>
+                <circle
+                  cx="48"
+                  cy="48"
+                  r={radius}
+                  stroke="var(--border-subtle)"
+                  strokeWidth={strokeWidth}
+                  fill="transparent"
+                />
+                <circle
+                  cx="48"
+                  cy="48"
+                  r={radius}
+                  stroke="url(#hustProgressGradient)"
+                  strokeWidth={strokeWidth}
+                  strokeDasharray={circumference}
+                  strokeDashoffset={strokeDashoffset}
+                  strokeLinecap="round"
+                  fill="transparent"
+                  style={{ transition: 'stroke-dashoffset 1.4s var(--ease-apple)' }}
+                />
+                <defs>
+                  <linearGradient id="hustProgressGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="var(--hust-red)" />
+                    <stop offset="100%" stopColor="var(--brand-gold)" />
+                  </linearGradient>
+                </defs>
+              </svg>
+              <div style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                width: '100%',
+                height: '100%',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}>
+                <span style={{ fontSize: '1.15rem', fontWeight: '800', color: 'var(--text-primary)' }}>
+                  {completion_percentage}%
+                </span>
+              </div>
+            </div>
 
-        {/* Right: Graduation Checklist */}
-        <section className="audit-panel" aria-labelledby="audit-checklist-heading">
-          <div className="audit-panel__head">
-            <h3 id="audit-checklist-heading" className="audit-panel__title">{t('Điều kiện tốt nghiệp', 'Graduation checklist')}</h3>
-            <span className={`audit-panel__meta is-${graduation_ready ? 'success' : 'warning'}`}>
-              {gradStatusLabel}
-            </span>
-          </div>
-
-          <div className="audit-check-list">
-            {checkItems.map((item) => {
-              const Icon = STATUS_ICONS[item.tone];
-              return (
-                <div key={item.id} className="audit-check-row">
-                  <Icon size={16} className={`audit-check-icon is-${item.tone}`} aria-hidden="true" />
-                  <span className="audit-check-title">{item.title}</span>
-                  <span className={`audit-check-status is-${item.tone}`}>{item.status}</span>
-                </div>
-              );
-            })}
-
-            <div className="audit-check-row audit-check-row--full">
-              <NonCreditIcon
-                size={16}
-                className={`audit-check-icon is-${nonCreditDone ? 'success' : 'warning'}`}
-                aria-hidden="true"
-              />
-              <div className="audit-check-body">
-                <div className="audit-check-head">
-                  <span className="audit-check-title">{t('GDTC, GDQP & Tiếng Anh', 'PE, Defense & English')}</span>
-                  <span className={`audit-check-status is-${nonCreditDone ? 'success' : 'warning'}`}>
-                    {nonCreditDone ? t('Đã ghi nhận', 'Recorded') : t('Cần đối chiếu', 'Needs check')}
-                  </span>
-                </div>
-                {non_credit_requirements.length > 0 && (
-                  <div className="audit-check-sublist">
-                    {non_credit_requirements.map((item) => (
-                      <div key={item.group_id} className="audit-check-subitem">
-                        <span>{item.name}</span>
-                        <span className="audit-check-subval">{formatNonCreditItem(item)}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-                <details className="audit-evidence-details">
-                  <summary>{t('Xem căn cứ', 'View evidence')}</summary>
-                  <div className="audit-evidence-content">
-                    <EnglishStandardCard
-                      language={language}
-                      onOpenSchoolSync={onOpenSchoolSync}
-                      refreshKey={auditData}
-                    />
-                    <NonCreditEvidence
-                      language={language}
-                      refreshKey={auditData}
-                    />
-                  </div>
-                </details>
+            <div>
+              <div style={{ fontSize: '1.25rem', fontWeight: '800', color: 'var(--text-primary)' }}>
+                {total_credits_accumulated} / {total_credits_required}
+              </div>
+              <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                Tín chỉ tích lũy
+              </div>
+              <div style={{ fontSize: '0.78rem', color: 'var(--brand-accent)', fontWeight: '600', marginTop: '4px' }}>
+                Còn thiếu {remaining_credits.toFixed(1)} TC
               </div>
             </div>
           </div>
-        </section>
-      </div>
 
-      {/* 4. Unified Remaining Compulsory + Electives Panel */}
-      <section className="audit-panel" aria-labelledby="audit-next-heading">
-        <div className="audit-panel__head">
-          <h3 id="audit-next-heading" className="audit-panel__title">{t('Cần học tiếp', 'Remaining courses')}</h3>
-          <span className="audit-panel__meta">
-            {unlearned_compulsory_courses.length} {t('bắt buộc', 'compulsory')} · {compulsoryCreditsMissing.toFixed(0)} {t('TC', 'cr')}
-          </span>
+          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+            Đã hoàn thành {completion_percentage}% khối lượng CTĐT
+          </div>
         </div>
 
-        {compulsoryDone ? (
-          <div className="audit-all-done">
-            {t('Đã hoàn thành 100% các học phần bắt buộc trong CTĐT.', 'All compulsory curriculum courses completed.')}
-          </div>
-        ) : (
-          <>
-            <ul className="audit-course-list">
-              {displayedCompulsory.map((course) => {
-                const subParts = [
-                  course.suggested_semester ? t(`Kỳ ${course.suggested_semester}`, `Term ${course.suggested_semester}`) : null,
-                  course.category || t('Bắt buộc CTĐT', 'Compulsory'),
-                ].filter(Boolean);
-                return (
-                  <li key={course.code} className="audit-course-row">
-                    <div className="audit-course-row__main">
-                      <div className="audit-course-row__title">
-                        <strong>{course.code}</strong> · {course.name || t('Chưa có tên học phần', 'Untitled course')}
-                      </div>
-                      <div className="audit-course-row__meta">{subParts.join(' · ')}</div>
-                    </div>
-                    <span className="audit-course-row__cr">{course.credits || 0} {t('TC', 'cr')}</span>
-                  </li>
-                );
-              })}
-            </ul>
-
-            {hiddenCompulsoryCount > 0 && (
-              <button
-                type="button"
-                className="audit-course-toggle"
-                onClick={() => setShowAllCompulsory((prev) => !prev)}
-              >
-                {showAllCompulsory ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-                <span>
-                  {showAllCompulsory
-                    ? t('Thu gọn danh sách', 'Collapse list')
-                    : t(`Xem tất cả ${unlearned_compulsory_courses.length} môn (+${hiddenCompulsoryCount} môn)`, `Show all ${unlearned_compulsory_courses.length} courses (+${hiddenCompulsoryCount})`)}
-                </span>
-              </button>
-            )}
-          </>
-        )}
-
-        {(electiveCreditsMissing > 0 || unlearned_elective_courses.length > 0) && (
-          <div className="audit-elective-strip">
-            <span className="audit-elective-strip__text">
-              {language === 'en' ? (
-                <>
-                  <strong>{electiveCreditsMissing.toFixed(0)} elective cr</strong> remaining
-                  {moduleCount ? ` (choose 1 of ${moduleCount} modules)` : ''} · {unlearned_elective_courses.length} available
-                </>
-              ) : (
-                <>
-                  <strong>{electiveCreditsMissing.toFixed(0)} TC tự chọn</strong> còn thiếu
-                  {moduleCount ? ` (chọn 1 trong ${moduleCount} mô-đun)` : ''} · {unlearned_elective_courses.length} môn khả dụng
-                </>
-              )}
+        {/* Card 2: CPA Status */}
+        <div className="glass-panel" style={{
+          padding: '20px',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+          minHeight: '175px'
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: '700', letterSpacing: '0.04em' }}>
+              ĐIỂM CPA HIỆN TẠI
             </span>
-            <button
-              type="button"
-              onClick={() => onNavigateTab('chat')}
-              className="audit-link"
-            >
-              {t('Hỏi AHUST chọn môn →', 'Ask AHUST for course advice →')}
-            </button>
+            <span className={`badge badge-${classificationTone}`} style={{
+              fontSize: '0.7rem',
+              fontWeight: '700'
+            }}>
+              Loại {academic_classification.rank}
+            </span>
           </div>
-        )}
-      </section>
+
+          <div style={{ margin: '6px 0' }}>
+            <div style={{
+              fontSize: '2.1rem',
+              fontWeight: '800',
+              color: classificationColor,
+              lineHeight: '1.1'
+            }}>
+              {cpa.toFixed(2)}
+            </div>
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
+              Thang điểm 4.0 • {academic_classification.desc}
+            </div>
+          </div>
+
+          {/* Mini Progress bar towards CPA 2.50 (Bằng Khá) */}
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem', marginBottom: '4px' }}>
+              <span style={{ color: 'var(--text-muted)' }}>Chuẩn Bằng Khá (≥ 2.50)</span>
+              <span style={{ fontWeight: '600', color: 'var(--text-primary)' }}>{cpa.toFixed(2)} / 2.50</span>
+            </div>
+            <div style={{ width: '100%', height: '5px', background: 'var(--border-subtle)', borderRadius: '3px', overflow: 'hidden' }}>
+              <div style={{
+                width: `${Math.min(100, (cpa / 2.5) * 100)}%`,
+                height: '100%',
+                background: cpa >= 2.5 ? 'var(--success)' : 'var(--warning)',
+                borderRadius: '3px'
+              }} />
+            </div>
+          </div>
+        </div>
+
+        {/* Card 3: Academic Standing */}
+        <div className="glass-panel" style={{
+          padding: '20px',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+          minHeight: '175px'
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: '700', letterSpacing: '0.04em' }}>
+              CẢNH BÁO HỌC TẬP
+            </span>
+            <span className={`badge badge-${warningTone}`} style={{ fontSize: '0.7rem' }}>
+              {warning_level == null ? 'Chưa xác định' : `Mức ${warning_level}`}
+            </span>
+          </div>
+
+          <div style={{ margin: '6px 0' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <ShieldCheck size={24} color={`var(--${warningTone})`} />
+              <span style={{ fontSize: '1.25rem', fontWeight: '700', color: `var(--${warningTone})` }}>
+                {warning_description}
+              </span>
+            </div>
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
+              {warning_basis || 'Hãy đối chiếu mức cảnh báo hiện tại trên CTT.'}
+            </div>
+          </div>
+
+          <div style={{
+            fontSize: '0.75rem',
+            color: 'var(--text-muted)',
+            padding: '6px 10px',
+            background: 'var(--bg-surface)',
+            borderRadius: 'var(--radius-sm)',
+            border: '1px solid var(--border-subtle)'
+          }}>
+            {credit_limit.is_provisional ? 'Hạn mức kế hoạch tạm thời' : 'Hạn mức đăng ký'}: <strong style={{ color: 'var(--text-primary)' }}>Tối đa {credit_limit.max || 14} TC</strong> / kỳ chính
+          </div>
+        </div>
+
+        {/* Card 4: Graduation Overview */}
+        <div className="glass-panel" style={{
+          padding: '20px',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+          minHeight: '175px'
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: '700', letterSpacing: '0.04em' }}>
+              XÉT TỐT NGHIỆP
+            </span>
+            <span className={graduation_ready ? "badge badge-success" : "badge badge-warning"} style={{ fontSize: '0.7rem' }}>
+              {graduation_ready ? 'Đạt theo hồ sơ khai báo' : graduation_status === 'unverified' ? 'Chưa xác minh' : 'Đang hoàn thiện'}
+            </span>
+          </div>
+
+          <div style={{ margin: '6px 0' }}>
+            <div style={{ fontSize: '1.05rem', fontWeight: '700', color: 'var(--text-primary)' }}>
+              Đã qua <span style={{ color: 'var(--success)' }}>{passed_count} môn</span> • <span style={{ color: failed_count > 0 ? 'var(--danger)' : 'var(--text-muted)' }}>Nợ {failed_count} môn</span>
+            </div>
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
+              Còn <strong style={{ color: 'var(--text-primary)' }}>{unlearned_compulsory_courses.length} môn bắt buộc</strong> ({compulsory_credits_missing.toFixed(0)} TC) và các nhóm tín chỉ chưa đủ.
+            </div>
+          </div>
+
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px',
+            fontSize: '0.75rem',
+            color: 'var(--brand-accent)',
+            fontWeight: '600'
+          }}>
+            <Calendar size={14} />
+            <span>{credit_limit.is_provisional ? 'Dự kiến' : 'Ít nhất'} {theoreticalMinSemesters} học kỳ {credit_limit.is_provisional ? 'với hạn mức kế hoạch tạm thời' : 'theo giới hạn tín chỉ'}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Credit groups from the versioned graduation formula */}
+      <div className="glass-panel" style={{ padding: '20px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginBottom: '14px', flexWrap: 'wrap' }}>
+          <div>
+            <h3 style={{ fontSize: '1.05rem', color: 'var(--text-primary)', margin: 0 }}>
+              Tiến độ theo nhóm trong công thức tốt nghiệp
+            </h3>
+            <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '4px' }}>
+              {curriculum.graduation_formula || 'Chưa có công thức CTĐT'}
+            </p>
+          </div>
+          <span className="badge badge-indigo">{graduation_group_audit.length} thành phần</span>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '10px' }}>
+          {graduation_group_audit.map((group, index) => (
+            <div key={group.group_id || `choice-${index}`} style={{ padding: '12px', border: '1px solid var(--border-subtle)', borderRadius: '10px', background: 'var(--bg-surface)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+                <strong style={{ color: 'var(--text-primary)', fontSize: '0.82rem' }}>{group.name}</strong>
+                <span style={{ color: group.is_complete ? 'var(--success)' : 'var(--warning)', fontSize: '0.78rem', whiteSpace: 'nowrap' }}>
+                  {group.earned_credits}/{group.required_credits} TC
+                </span>
+              </div>
+              {group.options && (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', marginTop: '9px' }}>
+                  {group.options.map((option, optionIndex) => (
+                    <span key={option.group_id} className={option.is_complete ? 'badge badge-success' : 'badge badge-indigo'} style={{ fontSize: '0.66rem' }}>
+                      Mô-đun {optionIndex + 1}: {option.earned_credits}/{option.required_credits}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* 3. AI Smart Advisor Banner (Horizontal Full-Width Banner) */}
+      {cpa < 2.5 && target_kha_advice && (
+        <div style={{
+          padding: '16px 20px',
+          borderRadius: 'var(--radius-lg)',
+          background: 'linear-gradient(135deg, rgba(213, 19, 42, 0.08) 0%, rgba(213, 19, 42, 0.08) 100%)',
+          border: '1px solid rgba(213, 19, 42, 0.25)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '16px',
+          flexWrap: 'wrap'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', flex: '1 1 500px' }}>
+            <div style={{
+              width: '36px',
+              height: '36px',
+              borderRadius: '10px',
+              background: 'rgba(213, 19, 42, 0.15)',
+              color: 'var(--brand-accent)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0
+            }}>
+              <Sparkles size={20} />
+            </div>
+            <div>
+              <div style={{ fontSize: '0.92rem', fontWeight: '700', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span>Mục tiêu CPA ≥ 2.50</span>
+                <span className="badge badge-indigo" style={{ fontSize: '0.68rem', padding: '2px 8px' }}>Khuyến nghị</span>
+              </div>
+              <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', marginTop: '4px', lineHeight: '1.45', margin: 0 }}>
+                {target_kha_advice.remaining_credits === 0 ? (
+                  <>Bạn đã đủ khối lượng tín chỉ nhưng CPA hiện tại là <strong>{cpa.toFixed(2)}</strong>. Cần xem phương án học cải thiện để đạt CPA 2.50.</>
+                ) : target_kha_advice.is_achievable ? (
+                  <>Với CPA hiện tại <strong>{cpa.toFixed(2)}</strong>, GPA trung bình cần đạt cho {target_kha_advice.remaining_credits} TC còn lại là <strong>{target_kha_advice.gpa_needed_remaining}</strong>.</>
+                ) : (
+                  <>Chỉ hoàn thành {target_kha_advice.remaining_credits} TC còn lại chưa đủ đạt CPA 2.50 vì GPA cần đạt vượt 4.0. Cần xem thêm phương án học cải thiện.</>
+                )}
+                {' '}Ước tính dựa trên bảng điểm đã nhập; số môn và mức điểm cải thiện cần được tính riêng.
+              </p>
+            </div>
+          </div>
+
+        </div>
+      )}
+
+      {/* 4. Main 2-Column Grid */}
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(380px, 1fr))',
+        gap: '20px'
+      }}>
+        {/* Left Column: Breakdown of remaining credits */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          {/* Section 4A: Missing Compulsory Courses */}
+          <div className="glass-panel" style={{ padding: '22px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div style={{
+                  width: '32px',
+                  height: '32px',
+                  borderRadius: '8px',
+                  background: 'var(--warning-bg)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: 'var(--warning)'
+                }}>
+                  <AlertTriangle size={18} />
+                </div>
+                <div>
+                  <h3 style={{ fontSize: '1.05rem', color: 'var(--text-primary)', margin: 0 }}>
+                    Môn Bắt buộc Cốt lõi Còn lại ({unlearned_compulsory_courses.length})
+                  </h3>
+                  <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                    Tổng cộng: {compulsory_credits_missing.toFixed(1)} Tín chỉ
+                  </span>
+                </div>
+              </div>
+              <span className="badge badge-warning">Cần ưu tiên</span>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              {unlearned_compulsory_courses.length === 0 ? (
+                <div style={{
+                  padding: '24px',
+                  textAlign: 'center',
+                  color: 'var(--success)',
+                  background: 'var(--success-bg)',
+                  borderRadius: 'var(--radius-md)'
+                }}>
+                  🎉 Chúc mừng! Bạn đã hoàn thành 100% các học phần bắt buộc trong CTĐT!
+                </div>
+              ) : unlearned_compulsory_courses.map((course) => (
+                  <div key={course.code} style={{
+                    padding: '14px 16px',
+                    background: 'var(--bg-card-hover)',
+                    border: '1px solid var(--border-subtle)',
+                    borderRadius: 'var(--radius-md)',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center'
+                  }}>
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <span style={{
+                          fontWeight: '800',
+                          color: 'var(--brand-accent)',
+                          fontFamily: 'monospace',
+                          fontSize: '1rem',
+                          padding: '2px 6px',
+                          borderRadius: '4px',
+                          background: 'rgba(213, 19, 42, 0.1)'
+                        }}>
+                          {course.code}
+                        </span>
+                        <strong style={{ fontSize: '0.95rem', color: 'var(--text-primary)' }}>
+                          {course.name || 'Chưa có tên học phần'}
+                        </strong>
+                        {course.suggested_semester && (
+                          <span className="badge badge-indigo" style={{ fontSize: '0.68rem', padding: '2px 8px' }}>
+                            Kỳ gợi ý {course.suggested_semester}
+                          </span>
+                        )}
+                      </div>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '6px' }}>
+                        {course.category || 'Học phần bắt buộc trong công thức tốt nghiệp'}
+                      </div>
+                    </div>
+                    <span className="badge badge-indigo" style={{ fontWeight: '700' }}>{course.credits || 0} TC</span>
+                  </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Section 4B: Elective Credits Explanation */}
+          <div className="glass-panel" style={{ padding: '22px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div style={{
+                  width: '32px',
+                  height: '32px',
+                  borderRadius: '8px',
+                  background: 'rgba(213, 19, 42, 0.12)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: 'var(--brand-accent)'
+                }}>
+                  <Layers size={18} />
+                </div>
+                <div>
+                  <h3 style={{ fontSize: '1.05rem', color: 'var(--text-primary)', margin: 0 }}>
+                    Tín chỉ Tự chọn Định hướng Còn thiếu
+                  </h3>
+                  <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                    Cần tích lũy thêm: {elective_credits_missing.toFixed(1)} Tín chỉ
+                  </span>
+                </div>
+              </div>
+              <span className="badge badge-indigo">{elective_credits_missing.toFixed(0)} TC</span>
+            </div>
+
+            <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', lineHeight: '1.5', margin: 0 }}>
+              Bạn cần hoàn thành đúng các nhóm trong công thức tốt nghiệp{moduleCount ? `, trong đó chọn một trong ${moduleCount} mô-đun` : ''} và tích lũy đủ <strong>{total_credits_required} tín chỉ</strong>.
+            </p>
+
+            <div style={{
+              marginTop: '16px',
+              paddingTop: '14px',
+              borderTop: '1px solid var(--border-subtle)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '12px'
+            }}>
+              <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                {unlearned_elective_courses.length} môn tự chọn khả dụng trong CTĐT
+              </span>
+              <button
+                onClick={() => onNavigateTab('recommend')}
+                className="btn-primary"
+                style={{
+                  fontSize: '0.82rem',
+                  padding: '7px 14px',
+                  borderRadius: '8px'
+                }}
+              >
+                <span>Xem Gợi ý chọn môn</span>
+                <ArrowRight size={14} />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Column: Graduation Checklist & Criteria */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          <div className="glass-panel" style={{ padding: '22px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div style={{
+                  width: '32px',
+                  height: '32px',
+                  borderRadius: '8px',
+                  background: 'var(--hust-red-glow)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: 'var(--brand-accent)'
+                }}>
+                  <GraduationCap size={20} />
+                </div>
+                <div>
+                  <h3 style={{ fontSize: '1.05rem', color: 'var(--text-primary)', margin: 0 }}>
+                    Tiêu chuẩn xét tốt nghiệp theo chương trình đào tạo
+                  </h3>
+                  <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                    Quy chế Đào tạo Đại học Bách Khoa Hà Nội
+                  </span>
+                </div>
+              </div>
+              <span className="badge badge-hust">HUST Criteria</span>
+            </div>
+
+            {/* Checklist Items with Proper Semantic Icons & Visual Styles */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              {/* Item 1: Credits requirement (Pending) */}
+              <div style={{
+                padding: '14px 16px',
+                borderRadius: 'var(--radius-md)',
+                background: total_credits_accumulated >= total_credits_required ? 'rgba(16, 185, 129, 0.06)' : 'rgba(245, 158, 11, 0.06)',
+                border: total_credits_accumulated >= total_credits_required ? '1px solid rgba(16, 185, 129, 0.25)' : '1px solid rgba(245, 158, 11, 0.25)'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '10px' }}>
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
+                    {total_credits_accumulated >= total_credits_required ? (
+                      <CheckCircle2 size={18} color="var(--success)" style={{ flexShrink: 0, marginTop: '2px' }} />
+                    ) : (
+                      <Clock size={18} color="var(--warning)" style={{ flexShrink: 0, marginTop: '2px' }} />
+                    )}
+                    <div>
+                      <div style={{ fontWeight: '700', color: 'var(--text-primary)', fontSize: '0.9rem' }}>
+                        Tích lũy tối thiểu {total_credits_required} Tín chỉ
+                      </div>
+                      <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                        Hiện tại: <strong style={{ color: 'var(--text-primary)' }}>{total_credits_accumulated} / {total_credits_required} TC</strong> ({completion_percentage}%)
+                      </div>
+                    </div>
+                  </div>
+                  <span className={total_credits_accumulated >= total_credits_required ? "badge badge-success" : "badge badge-warning"} style={{ fontSize: '0.7rem' }}>
+                    {total_credits_accumulated >= total_credits_required ? "Đạt" : `Thiếu ${remaining_credits.toFixed(1)} TC`}
+                  </span>
+                </div>
+                {/* Progress bar inside */}
+                <div style={{ width: '100%', height: '5px', background: 'var(--border-subtle)', borderRadius: '3px', marginTop: '10px', overflow: 'hidden' }}>
+                  <div style={{
+                    width: `${Math.min(100, completion_percentage)}%`,
+                    height: '100%',
+                    background: total_credits_accumulated >= total_credits_required ? 'var(--success)' : 'var(--warning)',
+                    borderRadius: '3px'
+                  }} />
+                </div>
+              </div>
+
+              {/* Item 2: Compulsory courses (Pending) */}
+              <div style={{
+                padding: '14px 16px',
+                borderRadius: 'var(--radius-md)',
+                background: unlearned_compulsory_courses.length === 0 ? 'rgba(16, 185, 129, 0.06)' : 'rgba(245, 158, 11, 0.06)',
+                border: unlearned_compulsory_courses.length === 0 ? '1px solid rgba(16, 185, 129, 0.25)' : '1px solid rgba(245, 158, 11, 0.25)',
+                display: 'flex',
+                alignItems: 'flex-start',
+                justifyContent: 'space-between',
+                gap: '10px'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
+                  {unlearned_compulsory_courses.length === 0 ? (
+                    <CheckCircle2 size={18} color="var(--success)" style={{ flexShrink: 0, marginTop: '2px' }} />
+                  ) : (
+                    <AlertTriangle size={18} color="var(--warning)" style={{ flexShrink: 0, marginTop: '2px' }} />
+                  )}
+                  <div>
+                    <div style={{ fontWeight: '700', color: 'var(--text-primary)', fontSize: '0.9rem' }}>
+                      Hoàn thành toàn bộ môn bắt buộc trong CTĐT
+                    </div>
+                    <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                      {unlearned_compulsory_courses.length === 0 ? (
+                        'Đã hoàn thành 100% học phần bắt buộc.'
+                      ) : (
+                        <span>Còn <strong style={{ color: 'var(--text-primary)' }}>{unlearned_compulsory_courses.length} môn bắt buộc</strong> ({compulsory_credits_missing.toFixed(1)} TC).</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <span className={unlearned_compulsory_courses.length === 0 ? "badge badge-success" : "badge badge-warning"} style={{ fontSize: '0.7rem' }}>
+                  {unlearned_compulsory_courses.length === 0 ? "Đạt" : `Còn ${unlearned_compulsory_courses.length} môn`}
+                </span>
+              </div>
+
+              {/* Item 3: CPA requirement */}
+              <div style={{
+                padding: '14px 16px',
+                borderRadius: 'var(--radius-md)',
+                background: cpa >= 2.0 ? 'rgba(16, 185, 129, 0.06)' : 'rgba(244, 63, 94, 0.06)',
+                border: cpa >= 2.0 ? '1px solid rgba(16, 185, 129, 0.25)' : '1px solid rgba(244, 63, 94, 0.25)',
+                display: 'flex',
+                alignItems: 'flex-start',
+                justifyContent: 'space-between',
+                gap: '10px'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
+                  <CheckCircle2 size={18} color={cpa >= 2.0 ? 'var(--success)' : 'var(--danger)'} style={{ flexShrink: 0, marginTop: '2px' }} />
+                  <div>
+                    <div style={{ fontWeight: '700', color: 'var(--text-primary)', fontSize: '0.9rem' }}>
+                      Điểm trung bình tích lũy CPA ≥ 2.00
+                    </div>
+                    <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                      Hiện tại: <strong style={{ color: cpa >= 2.0 ? 'var(--success)' : 'var(--danger)' }}>CPA {cpa.toFixed(2)}</strong>{' '}
+                      {cpa >= 2.0 ? '(Đạt chuẩn học lực cử nhân Bách Khoa).' : '(Chưa đạt mức tối thiểu 2.00 để xét tốt nghiệp).'}
+                    </div>
+                  </div>
+                </div>
+                <span className={cpa >= 2.0 ? 'badge badge-success' : 'badge badge-danger'} style={{ fontSize: '0.7rem' }}>
+                  {cpa >= 2.0 ? 'Đạt chuẩn' : 'Chưa đạt'}
+                </span>
+              </div>
+
+              {/* Item 4: non-credit requirements need separate evidence */}
+              <div style={{
+                padding: '14px 16px',
+                borderRadius: 'var(--radius-md)',
+                background: 'rgba(245, 158, 11, 0.06)',
+                border: '1px solid rgba(245, 158, 11, 0.25)',
+                display: 'flex',
+                alignItems: 'flex-start',
+                justifyContent: 'space-between',
+                gap: '10px'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
+                  <AlertTriangle size={18} color="var(--warning)" style={{ flexShrink: 0, marginTop: '2px' }} />
+                  <div>
+                    <div style={{ fontWeight: '700', color: 'var(--text-primary)', fontSize: '0.9rem' }}>
+                      Chứng chỉ GDTC, GDQP & Chuẩn tiếng Anh
+                    </div>
+                    <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                      {non_credit_requirements.map((item) => (
+                        <div key={item.group_id}>{item.name}: {requirementLabels[item.status] || 'Chưa xác minh'}</div>
+                      ))}
+                      Đối chiếu hồ sơ chính thức; cập nhật khi nhập bảng điểm.
+                    </div>
+                  </div>
+                </div>
+                <span className="badge badge-warning" style={{ fontSize: '0.7rem' }}>
+                  {non_credit_requirements.length > 0 && non_credit_requirements.every((item) => item.status === 'completed') ? 'Đã khai báo hoàn thành' : 'Cần đối chiếu'}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Graduation Roadmap Forecast Box */}
+          <div className="glass-panel" style={{
+            padding: '18px 20px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '14px',
+            background: 'var(--bg-card)'
+          }}>
+            <div style={{
+              width: '38px',
+              height: '38px',
+              borderRadius: '10px',
+              background: 'var(--hust-red-glow)',
+              color: 'var(--brand-accent)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0
+            }}>
+              <Calendar size={20} />
+            </div>
+            <div>
+              <div style={{ fontSize: '0.88rem', fontWeight: '700', color: 'var(--text-primary)' }}>
+                Dự báo Kế hoạch Tốt nghiệp
+              </div>
+              <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '2px', lineHeight: '1.4' }}>
+                Còn {remaining_credits.toFixed(1)} TC, {credit_limit.is_provisional ? 'hạn mức kế hoạch tạm thời' : 'hạn mức đăng ký'} {maxCreditsPerSemester} TC/kỳ. {credit_limit.is_provisional ? 'Nếu giữ hạn mức này, dự kiến' : 'Về mặt khối lượng, cần ít nhất'} <strong>{theoreticalMinSemesters} học kỳ</strong>; thời gian thực tế còn phụ thuộc điều kiện học phần và lịch mở lớp.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

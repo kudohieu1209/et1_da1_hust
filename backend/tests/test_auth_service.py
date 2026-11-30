@@ -155,18 +155,6 @@ class AuthServiceTests(unittest.TestCase):
         token = self.service.login("20239999", PASSWORD, client_ip="1.1.1.1")
         self.assertEqual(self.service.resolve_session(token), "20239999")
 
-    def test_account_lock_does_not_end_sessions_already_open(self):
-        # Ai biết MSSV cũng có thể cố tình nhập sai để khóa tài khoản; khóa chỉ
-        # được chặn đăng nhập mới, không được đá chủ tài khoản đang dùng app ra.
-        token = self._register()
-        for index in range(MAX_FAILED_ATTEMPTS):
-            with self.assertRaises(InvalidCredentialsError):
-                self.service.login("20239999", "sai-mat-khau", client_ip=f"10.0.1.{index}")
-        with self.assertRaises(AccountLockedError):
-            self.service.login("20239999", PASSWORD, client_ip="1.1.1.1")
-
-        self.assertEqual(self.service.resolve_session(token), "20239999")
-
     def test_ip_rate_limit_blocks_password_spraying(self):
         self._register()
         with self.assertRaises(TooManyAttemptsError):

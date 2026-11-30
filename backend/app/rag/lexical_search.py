@@ -18,40 +18,19 @@ def tokenize(text: str) -> list[str]:
     return tokens
 
 
-def prepare_bm25_index(documents: list[str]) -> dict:
-    """Tiền tính túi từ, độ dài tài liệu và bảng IDF cho kho văn bản."""
+def bm25_scores(query: str, documents: list[str]) -> list[float]:
     bags = [Counter(tokenize(document)) for document in documents]
     lengths = [sum(bag.values()) for bag in bags]
     average = sum(lengths) / max(1, len(lengths)) or 1
     frequency = Counter(token for bag in bags for token in bag)
-    num_docs = len(bags)
-    idf = {
-        term: math.log(1 + (num_docs - doc_freq + 0.5) / (doc_freq + 0.5))
-        for term, doc_freq in frequency.items()
-    }
-    return {
-        "count": num_docs,
-        "bags": bags,
-        "lengths": lengths,
-        "average": average,
-        "idf": idf,
-    }
-
-
-def bm25_scores(query: str, documents: list[str], index: dict | None = None) -> list[float]:
-    if index is None or (documents and index.get("count") != len(documents)):
-        index = prepare_bm25_index(documents)
-    bags = index["bags"]
-    lengths = index["lengths"]
-    average = index["average"]
-    idf_table = index["idf"]
     terms = set(tokenize(query))
     scores = []
     for bag, length in zip(bags, lengths):
         score = 0.0
         for term in terms:
-            count = bag.get(term, 0)
+            count = bag[term]
             if count:
-                score += idf_table[term] * count * 2.5 / (count + 1.5 * (0.25 + 0.75 * length / average))
+                idf = math.log(1 + (len(bags) - frequency[term] + 0.5) / (frequency[term] + 0.5))
+                score += idf * count * 2.5 / (count + 1.5 * (0.25 + 0.75 * length / average))
         scores.append(score)
     return scores

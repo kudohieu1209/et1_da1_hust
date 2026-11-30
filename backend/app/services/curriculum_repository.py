@@ -21,11 +21,6 @@ class CurriculumNotFoundError(LookupError):
     """Raised when a student profile has no matching, verified curriculum."""
 
 
-def cohort_from_class_name(class_name: str) -> Optional[int]:
-    match = re.search(r"\bK(\d{2})\b", class_name, re.IGNORECASE)
-    return int(match.group(1)) if match else None
-
-
 class CurriculumRepository:
     def __init__(self, curricula_dir: Path = CURRICULA_DIR):
         self.curricula_dir = Path(curricula_dir)
@@ -77,8 +72,6 @@ class CurriculumRepository:
     def resolve_profile(self, profile: Dict[str, Any]) -> Dict[str, Any]:
         info = profile.get("info", {})
         program = str(info.get("program_code") or info.get("program_id") or "").upper()
-        if not program:
-            program = self.infer_program_code(str(info.get("class_name", ""))) or ""
         stored_version = str(info.get("curriculum_version") or "")
         entry_year = self._infer_version(info)
         if not program:
@@ -97,53 +90,6 @@ class CurriculumRepository:
                 f"nhưng đang trỏ tới CTĐT {stored_version}."
             )
         return curriculum
-
-    @staticmethod
-    def infer_program_code(class_name: str) -> Optional[str]:
-        """Tự động suy luận mã CTĐT (program_code) từ tên lớp của sinh viên."""
-        if not class_name:
-            return None
-        import unicodedata
-        for code in ["BF-E19", "TE-EP", "BF1", "BF2", "ED2", "EE1", "EE2", "ET1", "ET2", "EV1", "EV2", "FL2", "FL3", "ME1", "MS1"]:
-            if re.search(rf"\b{re.escape(code)}\b", class_name, re.I):
-                return code
-        if re.search(r"\b(?:[A-Z]{2,4}-(?:E\d+|EP|LUH|NUT|VUW|TROY)|(?:IT|ME|ET|EE|BF|ED|EV|FL|MS|CH|EM|PH|MI|TE|TX|HE)\d+)\b", class_name, re.I):
-            return None
-        folded = unicodedata.normalize("NFD", class_name.lower().replace("đ", "d"))
-        folded = " ".join("".join(c for c in folded if not unicodedata.combining(c)).split()).strip(" :")
-        if ("sinh hoc" in folded or "bf" in folded) and ("tien tien" in folded or "elitech" in folded or "e19" in folded):
-            return "BF-E19"
-        if "pfiev" in folded or "co khi hang khong" in folded:
-            return "TE-EP"
-        if any(marker in folded for marker in ("elitech", "tien tien", "chat luong cao", "viet nhat", "hedspi", "troy", "leibniz")) or re.search(r"\b(?:cttt|clc|ict)\b", folded):
-            return None
-        if "co dien tu" in folded:
-            return "ME1"
-        if "y sinh" in folded:
-            return "ET2"
-        if "dien tu" in folded or "vien thong" in folded or "dtvt" in folded:
-            return "ET1"
-        if "sinh hoc" in folded:
-            return "BF1"
-        if "thuc pham" in folded:
-            return "BF2"
-        if "giao duc" in folded:
-            return "ED2"
-        if "tu dong" in folded or "dieu khien" in folded or "tdh" in folded:
-            return "EE2"
-        if "ky thuat dien" in folded or "he thong dien" in folded or "dien luc" in folded or re.search(r"\bdien\s+\d", folded):
-            return "EE1"
-        if "tai nguyen" in folded:
-            return "EV2"
-        if "moi truong" in folded:
-            return "EV1"
-        if "tieng trung" in folded:
-            return "FL3"
-        if "tieng anh" in folded or "anh van" in folded:
-            return "FL2"
-        if "vat lieu" in folded:
-            return "MS1"
-        return None
 
     def supports_profile(self, profile: Dict[str, Any]) -> bool:
         try:
@@ -165,10 +111,10 @@ class CurriculumRepository:
     @staticmethod
     def _infer_version(info: Dict[str, Any]) -> Optional[str]:
         class_name = str(info.get("class_name", ""))
-        cohort = cohort_from_class_name(class_name)
-        if cohort is not None:
+        cohort_match = re.search(r"\bK(\d{2})\b", class_name, re.IGNORECASE)
+        if cohort_match:
             # K67 entered in 2022, K68 in 2023, ...
-            return str(1955 + cohort)
+            return str(1955 + int(cohort_match.group(1)))
 
         program_name = str(info.get("program_name", ""))
         year_match = re.search(r"\b(20\d{2})\b", program_name)

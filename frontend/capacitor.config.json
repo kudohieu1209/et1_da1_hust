@@ -1,9 +1,0 @@
-{
-  "appId": "vn.hust.advisor",
-  "appName": "AHUST",
-  "webDir": "dist",
-  "server": {
-    "url": "https://hust-course-advisor.onrender.com",
-    "androidScheme": "https"
-  }
-}
