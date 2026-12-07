@@ -87,20 +87,6 @@
   margin-bottom: 4px;
 }
 
-.auth-card__eyebrow {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 10px;
-  border-radius: var(--radius-full);
-  background: var(--gold-soft);
-  border: 1px solid var(--gold-border);
-  color: var(--gold-ink);
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
 .auth-card__header h1 {
   margin: 2px 0 0;
   font-family: var(--font-heading);

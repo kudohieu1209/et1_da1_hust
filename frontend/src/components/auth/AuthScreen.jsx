@@ -194,9 +194,6 @@ export default function AuthScreen({ onAuthenticated, notice, language = 'vi', t
           <div className="auth-card__logo-ring">
             <BrandLogo size={52} />
           </div>
-          <span className="auth-card__eyebrow">
-            {t('Đại học Bách Khoa Hà Nội', 'Hanoi University of Science and Technology')}
-          </span>
           <h1>AHUST</h1>
           <p>{t('Tư vấn học tập cho sinh viên Bách Khoa', 'Academic advising for HUST students')}</p>
         </header>
@@ -238,12 +235,10 @@ export default function AuthScreen({ onAuthenticated, notice, language = 'vi', t
                 className="auth-input"
                 inputMode="numeric"
                 autoComplete="username"
-                placeholder="20220001"
                 maxLength={8}
                 value={login.student_id}
                 onChange={setLoginField('student_id')}
                 required
-                autoFocus
               />
             </label>
             <div className="auth-field">
