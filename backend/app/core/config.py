@@ -12,23 +12,27 @@ load_dotenv(PROJECT_DIR / ".env")
 DATA_DIR = PROJECT_DIR / "data" / "processed"
 CURRICULA_DIR = DATA_DIR / "curricula"
 DOCUMENTS_DIR = PROJECT_DIR / "data" / "documents"
-# ChromaDB lưu file cục bộ không an toàn khi nhiều tiến trình cùng mở, nên
-# kiểm thử/đánh giá trỏ biến này sang thư mục riêng khi backend dev đang chạy.
-VECTOR_DB_DIR = Path(os.getenv("VECTOR_DB_DIR") or PROJECT_DIR / "data" / "vector_db")
-# MongoDB là kho nghiệp vụ duy nhất; ChromaDB chỉ phục vụ chỉ mục RAG.
+# MongoDB là kho dữ liệu thống nhất cho Academic Data, User Data và RAG Vector Search.
 MONGODB_URI = os.getenv("MONGODB_URI", "").strip()
 MONGODB_DB = os.getenv("MONGODB_DB", "hust_course_advisor").strip() or "hust_course_advisor"
+MONGODB_VECTOR_INDEX = os.getenv("MONGODB_VECTOR_INDEX", "rag_chunks_vector_index").strip() or "rag_chunks_vector_index"
+
+EMBEDDING_MODEL_NAME = "all-MiniLM-L6-v2"
+EMBEDDING_DIMENSIONS = 384
+EMBEDDING_MODEL_DIR = os.getenv("EMBEDDING_MODEL_DIR", "").strip()
 
 # Cookie phiên đăng nhập (HttpOnly, SameSite=Lax). Đặt COOKIE_SECURE=true khi
 # chạy sau HTTPS để cookie không bao giờ đi qua HTTP thường.
 SESSION_COOKIE_NAME = "hust_session"
 COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false").strip().lower() in {"1", "true", "yes"}
 
+# Các đường dẫn dữ liệu nguồn (chỉ dùng cho migration, kiểm chứng và đồng bộ vào MongoDB)
 RAW_CONDITIONS_FILE = PROJECT_DIR / "data" / "raw" / "ctt_et_conditions.json"
 PROGRAM_CATALOG_FILE = PROJECT_DIR / "data" / "raw" / "hust_undergraduate_programs.json"
 PROGRAM_SOURCES_FILE = PROJECT_DIR / "data" / "raw" / "hust_program_curriculum_sources.json"
 PROGRAM_CANDIDATES_FILE = PROJECT_DIR / "data" / "raw" / "hust_curriculum_candidates.json"
 CURRICULUM_REFERENCES_DIR = PROJECT_DIR / "data" / "raw" / "official_curricula"
+REVIEWED_CURRICULA_DIR = PROJECT_DIR / "data" / "raw" / "reviewed_curricula"
 
 API_HOST = os.getenv("API_HOST", "0.0.0.0")
 API_PORT = int(os.getenv("API_PORT", 8000))

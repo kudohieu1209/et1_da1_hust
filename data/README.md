@@ -3,8 +3,14 @@
 Thư mục này phân tách ba lớp dữ liệu:
 
 - `raw/`: bản chụp nguồn, không chỉnh sửa bằng tay.
-- `processed/curricula/`: dataset CTĐT có phiên bản, sinh tự động từ nguồn.
-- `documents/`: tài liệu cho RAG; chỉ index tài liệu đã xác minh.
+- `processed/curricula/`: dataset CTĐT có phiên bản, sinh tự động từ nguồn (nguồn để migrate vào MongoDB).
+- `documents/`: tài liệu cho RAG; chỉ tài liệu `rag_status: VERIFIED` được đồng bộ vào MongoDB `rag_chunks`.
+
+> **Lưu ý vận hành:** Khi ứng dụng chạy, toàn bộ dữ liệu CTĐT, danh mục ngành, điều kiện học phần và RAG chunks được truy xuất trực tiếp từ **MongoDB**. Sau khi cập nhật file trong `data/processed/` hoặc `data/documents/`, cần chạy lại lệnh migration để đồng bộ sang MongoDB:
+>
+> ```bash
+> backend/.venv/bin/python backend/migrate_mongodb.py --backup --all --verify
+> ```
 
 ## ET1 2022
 

@@ -2,8 +2,20 @@
 
 Never reads personal transcripts or connects to a real database.
 """
+import copy
 import json
 from pathlib import Path
+
+_CACHED_ACADEMIC_PLAN = None
+
+
+def _academic_plan():
+    global _CACHED_ACADEMIC_PLAN
+    if _CACHED_ACADEMIC_PLAN is None:
+        from app.services.academic_migration import build_academic_migration_plan
+
+        _CACHED_ACADEMIC_PLAN = build_academic_migration_plan()
+    return copy.deepcopy(_CACHED_ACADEMIC_PLAN)
 
 
 def sample_profiles():
@@ -30,9 +42,14 @@ def sample_profiles():
     return profiles
 
 
-def isolated_database(seed=False):
+def isolated_database(seed=False, seed_academic=True):
     import mongomock
+
     database = mongomock.MongoClient()["advisor_test"]
+    if seed_academic:
+        from app.services.academic_migration import migrate_academic_data
+
+        migrate_academic_data(database, plan=_academic_plan())
     if seed:
         for key, profile in sample_profiles().items():
             database["student_profiles"].insert_one({"_id": key, "student_id": profile["info"]["student_id"], "profile": profile})

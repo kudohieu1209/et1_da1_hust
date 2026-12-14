@@ -8,10 +8,6 @@ if ! PYTHON_BIN="$(find_backend_python)"; then
   exit 1
 fi
 export PYTHONIOENCODING=utf-8
-# Vector DB riêng cho kiểm thử: không tranh chấp file với backend dev đang chạy
-# và không ghi đè chỉ mục mà backend dev đang dùng.
-# tests/__init__.py tự tạo thư mục riêng cho mỗi tiến trình
-# nếu VECTOR_DB_DIR chưa được đặt. Không tái sử dụng HNSW từ lần chạy trước.
 # Kiểm thử dùng mongomock trong bộ nhớ và hồ sơ tổng hợp từ CTĐT công khai.
 # Không kết nối MongoDB Atlas thật hay đọc bảng điểm cá nhân.
 export MONGODB_URI=""

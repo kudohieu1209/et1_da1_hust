@@ -14,14 +14,22 @@ from app.rag.vector_store import (
 
 def _manager(rows, semantic_order):
     manager = object.__new__(VectorStoreManager)
+    manager._database = None
+    manager.collection_name = "rag_chunks"
+    manager.vector_index_name = "rag_chunks_vector_index"
+    manager.embedder = mock.Mock()
+    manager.embedder.embed_query.return_value = [0.0] * 384
+    manager._indexes_ensured = True
+    manager._corpus_cache = None
+    manager._last_vector_search_error = None
     manager.collection = mock.Mock()
-    manager.collection.count.return_value = len(rows)
-    manager.collection.get.return_value = {
-        "ids": [row[0] for row in rows],
-        "documents": [row[1] for row in rows],
-        "metadatas": [row[2] for row in rows],
-    }
-    manager.collection.query.return_value = {"ids": [semantic_order]}
+    manager.collection.count_documents.return_value = len(rows)
+    manager.collection.find.return_value = [
+        {"_id": row[0], "text": row[1], "metadata": row[2]} for row in rows
+    ]
+    manager.collection.aggregate.return_value = [
+        {"_id": identifier, "score": 1.0 / idx} for idx, identifier in enumerate(semantic_order, 1)
+    ]
     return manager
 
 

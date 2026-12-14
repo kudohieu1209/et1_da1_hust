@@ -43,53 +43,79 @@ class DocumentTrustTests(unittest.TestCase):
         self.assertEqual(point[1]["education_level"], "undergraduate")
         self.assertEqual(chunks[-1][1]["education_level"], "master")
 
-    def test_requested_graduate_scope_does_not_leak_into_student_queries(self):
+    def _mock_vector_manager(self, docs, semantic_order):
         from unittest import mock
         from app.rag.vector_store import VectorStoreManager
-        manager = object.__new__(VectorStoreManager)
+
+        manager = VectorStoreManager()
+        manager.embedder = mock.Mock()
+        manager.embedder.embed_query.return_value = [0.0] * 384
+        manager._indexes_ensured = True
         manager.collection = mock.Mock()
-        manager.collection.count.return_value = 2
-        manager.collection.get.return_value = {
-            "ids": ["student", "master"],
-            "documents": ["Sinh viên bị buộc thôi học theo điều kiện đại học.",
-                          "Học viên thạc sĩ bị buộc thôi học theo các điều kiện sau."],
-            "metadatas": [{"education_level": "undergraduate"}, {"education_level": "master"}],
-        }
-        manager.collection.query.return_value = {"ids": [["master", "student"]]}
+        manager.collection.count_documents.return_value = len(docs)
+        manager.collection.find.return_value = docs
+        manager.collection.aggregate.return_value = [
+            {"_id": identifier, "score": 1.0 / rank}
+            for rank, identifier in enumerate(semantic_order, 1)
+        ]
+        return manager
+
+    def test_requested_graduate_scope_does_not_leak_into_student_queries(self):
+        manager = self._mock_vector_manager(
+            [
+                {
+                    "_id": "student",
+                    "text": "Sinh viên bị buộc thôi học theo điều kiện đại học.",
+                    "metadata": {"education_level": "undergraduate"},
+                },
+                {
+                    "_id": "master",
+                    "text": "Học viên thạc sĩ bị buộc thôi học theo các điều kiện sau.",
+                    "metadata": {"education_level": "master"},
+                },
+            ],
+            ["master", "student"],
+        )
         self.assertEqual([row["id"] for row in manager.similarity_search("Sinh viên bị buộc thôi học khi nào?")], ["student"])
         self.assertEqual([row["id"] for row in manager.similarity_search("Học viên thạc sĩ bị buộc thôi học khi nào?")], ["master"])
 
     def test_programme_code_does_not_force_topic_questions_into_curriculum_documents(self):
-        from unittest import mock
-        from app.rag.vector_store import VectorStoreManager
-        manager = object.__new__(VectorStoreManager)
-        manager.collection = mock.Mock()
-        manager.collection.count.return_value = 2
-        manager.collection.get.return_value = {
-            "ids": ["curriculum", "language"],
-            "documents": ["CTĐT ET1 năm 2023 có tổng 132 tín chỉ.", "Sinh viên ET1 K71 cần TOEIC 500 để tốt nghiệp."],
-            "metadatas": [{"document_type": "curriculum", "effective_period": "2023"},
-                          {"document_type": "language_regulation", "effective_period": "Từ K71"}],
-        }
-        manager.collection.query.return_value = {"ids": [["curriculum", "language"]]}
+        manager = self._mock_vector_manager(
+            [
+                {
+                    "_id": "curriculum",
+                    "text": "CTĐT ET1 năm 2023 có tổng 132 tín chỉ.",
+                    "metadata": {"document_type": "curriculum", "effective_period": "2023"},
+                },
+                {
+                    "_id": "language",
+                    "text": "Sinh viên ET1 K71 cần TOEIC 500 để tốt nghiệp.",
+                    "metadata": {"document_type": "language_regulation", "effective_period": "Từ K71"},
+                },
+            ],
+            ["curriculum", "language"],
+        )
         self.assertEqual(manager.similarity_search("Sinh viên ET1 K71 cần TOEIC bao nhiêu?")[0]["id"], "language")
 
     def test_retrieved_points_expand_to_complete_clause_and_keep_page_range(self):
-        from unittest import mock
-        from app.rag.vector_store import VectorStoreManager
-        manager = object.__new__(VectorStoreManager)
-        manager.collection = mock.Mock()
-        manager.collection.count.return_value = 2
         header = "Điều 15. Hạng tốt nghiệp\n2. Hạng giỏi bị giảm một mức khi:"
         common = {"file_name": "regulation.md", "article": "Điều 15. Hạng tốt nghiệp",
                   "clause": "2. Hạng giỏi bị giảm một mức khi:", "education_level": "undergraduate"}
-        manager.collection.get.return_value = {
-            "ids": ["retake", "discipline"],
-            "documents": [header + "\n\na) Khối lượng học lại vượt quá 5% tổng số tín chỉ.",
-                          header + "\n\nb) Sinh viên đã chịu kỷ luật từ cảnh cáo trở lên."],
-            "metadatas": [{**common, "chunk_index": 1, "page": 16}, {**common, "chunk_index": 2, "page": 17}],
-        }
-        manager.collection.query.return_value = {"ids": [["retake", "discipline"]]}
+        manager = self._mock_vector_manager(
+            [
+                {
+                    "_id": "retake",
+                    "text": header + "\n\na) Khối lượng học lại vượt quá 5% tổng số tín chỉ.",
+                    "metadata": {**common, "chunk_index": 1, "page": 16},
+                },
+                {
+                    "_id": "discipline",
+                    "text": header + "\n\nb) Sinh viên đã chịu kỷ luật từ cảnh cáo trở lên.",
+                    "metadata": {**common, "chunk_index": 2, "page": 17},
+                },
+            ],
+            ["retake", "discipline"],
+        )
         result = manager.similarity_search("Học lại nhiều có bị giảm hạng tốt nghiệp không?")
         self.assertEqual(len(result), 1)
         self.assertIn("5%", result[0]["text"])
@@ -105,14 +131,19 @@ class DocumentTrustTests(unittest.TestCase):
 
     def test_revoking_all_sources_removes_stale_index_entries(self):
         from unittest import mock
+        import mongomock
         from app.rag.vector_store import VectorStoreManager
-        manager = object.__new__(VectorStoreManager)
-        manager.collection = mock.Mock()
-        manager.collection.count.return_value = 2
-        manager.collection.get.return_value = {"ids": ["old-1", "old-2"]}
+
+        database = mongomock.MongoClient()["trust_test"]
+        manager = VectorStoreManager(database=database)
+        manager.collection.insert_many([
+            {"_id": "old-1", "text": "x", "metadata": {}},
+            {"_id": "old-2", "text": "y", "metadata": {}},
+        ])
         with mock.patch("app.rag.vector_store.document_loader.load_all_chunks", return_value=[]):
-            manager.sync_documents()
-        manager.collection.delete.assert_called_once_with(ids=["old-1", "old-2"])
+            res = manager.sync_documents()
+        self.assertEqual(res["status"], "empty")
+        self.assertEqual(manager.collection.count_documents({}), 0)
 
 
 if __name__ == "__main__":

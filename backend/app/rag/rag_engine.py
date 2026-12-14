@@ -18,7 +18,7 @@ class RAGEngine:
     ) -> Dict[str, Any]:
         """
         Thực hiện chu trình RAG hoàn chỉnh:
-        1. Retrieval: Tìm kiếm các chunk văn bản quy chế liên quan nhất trong ChromaDB.
+        1. Retrieval: Tìm kiếm các chunk văn bản quy chế liên quan nhất trong MongoDB Vector Store.
         2. Augmentation & Generation: Truyền Context vào Gemini LLM để tổng hợp câu trả lời chính xác và trích dẫn điều khoản.
         """
         retrieved_chunks = self.vector_store.similarity_search(question, k=k)

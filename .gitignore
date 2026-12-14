@@ -63,6 +63,7 @@ pnpm-debug.log*
 vector_db/
 vector_db_test/
 vector_db.broken-*/
+/data/backups/
 
 # Large files (>100MB exceeds GitHub push limits)
 /data/raw/So tay sinh vien_2026.pdf

@@ -6,11 +6,11 @@ from contextvars import ContextVar, Token
 from dataclasses import dataclass
 from typing import Any, Dict, Iterator, List, Optional, Tuple
 
-from app.core.config import RAW_CONDITIONS_FILE
 from app.services.curriculum_repository import (
     CurriculumNotFoundError,
     curriculum_repository,
 )
+from app.services.mongo_client import get_mongo_database
 from app.services.profile_repository import create_profile_repository, is_valid_profile_key
 
 DEFAULT_STUDENT_ID = "20220001"
@@ -78,6 +78,11 @@ def _build_state(profile: Dict[str, Any], curriculum: Dict[str, Any], student_id
 
 def _placeholder_profile() -> Dict[str, Any]:
     """Hồ sơ rỗng gắn với CTĐT đầu tiên đang hỗ trợ."""
+    if not curriculum_repository.available_keys:
+        raise CurriculumNotFoundError(
+            "Chưa có dữ liệu CTĐT trong MongoDB. Hãy chạy migration trước: "
+            "python backend/migrate_mongodb.py --academic"
+        )
     program_code, version = curriculum_repository.available_keys[0]
     return {
         "info": {"student_id": "", "program_code": program_code, "curriculum_version": version},
@@ -96,8 +101,9 @@ class DataLoader:
     dùng ``profile_scope``: hồ sơ đó chỉ hiển thị trong context của request ấy.
     """
 
-    def __init__(self, profiles=None):
-        # Kho hồ sơ nghiệp vụ dùng MongoDB; kiểm thử tiêm repository riêng.
+    def __init__(self, profiles=None, database=None):
+        # Kho hồ sơ nghiệp vụ và dữ liệu học vụ đều dùng MongoDB; kiểm thử tiêm repository riêng.
+        self._database = database
         self._profiles = profiles if profiles is not None else create_profile_repository()
         self.aux_courses: Dict[str, Dict[str, Any]] = {}
         self._state: Optional[ProfileState] = None
@@ -142,13 +148,16 @@ class DataLoader:
         curriculum_repository.reload()
 
         aux_courses = {}
-        if RAW_CONDITIONS_FILE.exists():
-            for course in self._read_json(RAW_CONDITIONS_FILE):
-                aux_courses[course["code"]] = {
-                    "code": course["code"],
-                    "name": course["name"],
-                    "credits": float(course.get("credits", 0) or 0),
-                }
+        database = self._database if self._database is not None else get_mongo_database()
+        for course in database["academic_auxiliary_courses"].find({}):
+            code = str(course.get("code", "")).strip().upper()
+            if not code:
+                continue
+            aux_courses[code] = {
+                "code": code,
+                "name": course.get("name", ""),
+                "credits": float(course.get("credits", 0) or 0),
+            }
         self.aux_courses = aux_courses
 
         student_id = self._state.student_id if self._state else DEFAULT_STUDENT_ID

@@ -16,11 +16,11 @@ from app.rag.rag_engine import rag_engine
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Khởi tạo và tự động đồng bộ tài liệu vào ChromaDB khi backend khởi động
+    # Đồng bộ tài liệu vào MongoDB RAG Vector Store khi backend khởi động
     try:
         # Reconcile approvals and chunk metadata even when the index already exists.
         result = rag_engine.sync_knowledge_base()
-        print(f"[Startup] Đã đồng bộ kho RAG đã phê duyệt: {result.get('total_chunks', 0)} chunks.")
+        print(f"[Startup] Đã đồng bộ kho RAG trong MongoDB: {result.get('total_chunks', 0)} chunks.")
     except Exception as e:
         print(f"[Startup] Cảnh báo đồng bộ RAG: {e}")
     yield
@@ -89,6 +89,7 @@ def root():
         "scope": "Sinh viên Đại học Bách Khoa Hà Nội",
         "data_scope": "Tra cứu CTĐT đang hỗ trợ tại /api/programs?supported_only=true; danh mục ngành không đồng nghĩa với CTĐT đã được hỗ trợ.",
         "storage": "mongodb",
+        "vector_backend": "mongodb_vector_search",
         "rag_status": "/api/rag/status",
         "docs_url": "/docs",
         "status": "online"

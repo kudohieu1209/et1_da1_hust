@@ -1,33 +1,31 @@
-"""Read-only catalog of HUST undergraduate programs.
+"""Read-only catalog of HUST undergraduate programs backed by MongoDB.
 
 The admissions catalog is useful for selecting/searching a program, but it is
-not itself a curriculum.  ``curriculum_supported`` is derived from the
-validated JSON files currently loaded by CurriculumRepository. Public HTML/PDF
+not itself a curriculum. ``curriculum_supported`` is derived from the
+validated datasets currently loaded by CurriculumRepository. Public HTML/PDF
 candidate records are exposed separately as review metadata and never count as
 supported curricula.
 """
 
 from __future__ import annotations
 
-import json
-from pathlib import Path
-from typing import Any
+from typing import Any, Optional
 
-from app.core.config import PROGRAM_CANDIDATES_FILE, PROGRAM_CATALOG_FILE, PROGRAM_SOURCES_FILE
-from app.services.curriculum_repository import curriculum_repository
+from pymongo import ASCENDING
+from pymongo.database import Database
+
 from app.services.curriculum_reference import curriculum_references
+from app.services.curriculum_repository import curriculum_repository
+from app.services.mongo_client import get_mongo_database
+
+_INTERNAL_PROGRAM_KEYS = frozenset(
+    {"_id", "order", "curriculum_source_record", "curriculum_candidates", "migrated_at"}
+)
 
 
 class ProgramCatalog:
-    def __init__(
-        self,
-        path: Path = PROGRAM_CATALOG_FILE,
-        sources_path: Path = PROGRAM_SOURCES_FILE,
-        candidates_path: Path = PROGRAM_CANDIDATES_FILE,
-    ):
-        self.path = Path(path)
-        self.sources_path = Path(sources_path)
-        self.candidates_path = Path(candidates_path)
+    def __init__(self, database: Optional[Database] = None):
+        self._database = database
         self.source: dict[str, Any] = {}
         self.programs: list[dict[str, Any]] = []
         self.curriculum_sources: dict[str, dict[str, Any]] = {}
@@ -37,34 +35,30 @@ class ProgramCatalog:
         self.reload()
 
     def reload(self) -> None:
-        if not self.path.exists():
-            self.source = {}
-            self.programs = []
-            return
-        with self.path.open("r", encoding="utf-8") as stream:
-            payload = json.load(stream)
-        programs = payload.get("programs", [])
-        if not isinstance(programs, list):
-            raise ValueError(f"Danh mục chương trình không hợp lệ: {self.path}")
-        self.source = dict(payload.get("source", {}))
-        self.programs = [dict(item) for item in programs if isinstance(item, dict)]
-        self.curriculum_sources = {}
-        self.curriculum_sources_discovered_at = None
-        if self.sources_path.exists():
-            with self.sources_path.open("r", encoding="utf-8") as stream:
-                source_payload = json.load(stream)
-            self.curriculum_sources_discovered_at = source_payload.get("discovered_at")
-            for item in source_payload.get("records", []):
-                if isinstance(item, dict) and item.get("admission_code"):
-                    self.curriculum_sources[str(item["admission_code"]).upper()] = item
-        self.curriculum_candidates = {}
-        if self.candidates_path.exists():
-            with self.candidates_path.open("r", encoding="utf-8") as stream:
-                candidate_payload = json.load(stream)
-            for item in candidate_payload.get("records", []):
-                if isinstance(item, dict) and item.get("admission_code"):
-                    code = str(item["admission_code"]).upper()
-                    self.curriculum_candidates.setdefault(code, []).append(item)
+        database = self._database if self._database is not None else get_mongo_database()
+        metadata = database["migration_metadata"].find_one({"_id": "academic_data_v1"}) or {}
+        self.source = dict(metadata.get("catalog_source") or {})
+        self.curriculum_sources_discovered_at = metadata.get("curriculum_sources_discovered_at")
+
+        programs: list[dict[str, Any]] = []
+        sources: dict[str, dict[str, Any]] = {}
+        candidates: dict[str, list[dict[str, Any]]] = {}
+
+        for doc in database["academic_programs"].find({}).sort("order", ASCENDING):
+            code = str(doc.get("admission_code", "")).upper()
+            if not code:
+                continue
+            source_record = doc.get("curriculum_source_record")
+            if isinstance(source_record, dict):
+                sources[code] = source_record
+            candidate_list = doc.get("curriculum_candidates")
+            if isinstance(candidate_list, list) and candidate_list:
+                candidates[code] = list(candidate_list)
+            programs.append({k: v for k, v in doc.items() if k not in _INTERNAL_PROGRAM_KEYS})
+
+        self.programs = programs
+        self.curriculum_sources = sources
+        self.curriculum_candidates = candidates
 
     def _with_support_status(self, program: dict[str, Any]) -> dict[str, Any]:
         result = dict(program)
