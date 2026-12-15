@@ -52,9 +52,9 @@ class RAGEngine:
             ]
         }
 
-    def sync_knowledge_base(self, force: bool = False) -> Dict[str, Any]:
+    def sync_knowledge_base(self, force: bool = False, allow_prune: bool = False) -> Dict[str, Any]:
         """Đồng bộ lại toàn bộ tài liệu vào Vector Store"""
-        return self.vector_store.sync_documents(force=force)
+        return self.vector_store.sync_documents(force=force, allow_prune=allow_prune)
 
     def get_status(self) -> Dict[str, Any]:
         """Lấy tổng quan tình trạng của hệ thống RAG & Gemini"""

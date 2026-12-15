@@ -146,6 +146,22 @@ sequenceDiagram
    backend/.venv/bin/python backend/migrate_mongodb.py --rollback --from-backup data/backups/<thư-mục-backup>
    ```
 
+### Các chốt an toàn
+
+- Chạy không tham số chỉ in hướng dẫn, không ghi gì.
+- Backend khởi động chỉ đọc trạng thái `rag_chunks`, không đồng bộ hay xóa.
+  Đồng bộ tài liệu bằng `--rag` hoặc `POST /api/rag/sync` (admin).
+- Dữ liệu có trong MongoDB nhưng không còn trong nguồn local (`data/processed`, `data/raw`,
+  `data/documents`) chỉ bị xóa khi có `--allow-prune` (API: `allow_prune=true`).
+  Thiếu cờ này, cả lần chạy bị từ chối trước khi ghi (mã thoát 3). Xem trước bằng `--dry-run`.
+  Riêng RAG: chunk thừa của một file vẫn còn trong nguồn (file ngắn đi) được dọn bình thường.
+- `--force-rag` tính lại embedding và ghi đè tại chỗ, không xóa trước; lỗi giữa chừng không làm mất dữ liệu cũ.
+- `--dry-run` và `--verify` chỉ đọc; `--verify` không tạo Vector Search index.
+- `--rollback` bắt buộc có `--from-backup`, không dùng chung với `--dry-run` hay cờ migration.
+  Toàn bộ backup được kiểm tra theo `manifest.json` (đủ file, đúng số document, đúng database)
+  trước khi đụng MongoDB, và trạng thái hiện tại được lưu vào `data/backups/pre_rollback_<thời-gian>/` trước khi thay.
+- Mã thoát: 0 thành công, 1 kiểm tra thất bại, 2 sai tham số, 3 bị từ chối hoặc backup không hợp lệ.
+
 ---
 
 ## 5. Lưu ý môi trường Local vs MongoDB Atlas

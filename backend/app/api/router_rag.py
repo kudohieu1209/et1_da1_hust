@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from typing import Optional, List, Dict, Any
 from app.rag.rag_engine import rag_engine
+from app.rag.vector_store import UnsafeSyncError
 from app.rag.gemini_service import gemini_service
 from app.auth.dependencies import current_admin, llm_rate_limit
 
@@ -20,10 +21,19 @@ def get_rag_status():
     return rag_engine.get_status()
 
 @router.post("/sync", dependencies=[Depends(current_admin)])
-def sync_knowledge_base(force: Optional[bool] = False):
-    """Quét và đồng bộ tài liệu từ thư mục data/documents vào ChromaDB"""
-    result = rag_engine.sync_knowledge_base(force=force)
-    return result
+def sync_knowledge_base(force: Optional[bool] = False, allow_prune: Optional[bool] = False):
+    """Quét và đồng bộ tài liệu từ thư mục data/documents vào MongoDB rag_chunks.
+
+    Tài liệu đã có trong MongoDB nhưng không còn trong data/documents/ chỉ bị gỡ
+    khi gửi kèm ``allow_prune=true``; nếu không, trả 409 và không ghi gì.
+    """
+    try:
+        return rag_engine.sync_knowledge_base(force=bool(force), allow_prune=bool(allow_prune))
+    except UnsafeSyncError as exc:
+        raise HTTPException(
+            status_code=409,
+            detail={"message": str(exc), "missing_files": exc.missing_files, "chunks": exc.chunk_count},
+        )
 
 @router.post("/query", dependencies=[Depends(llm_rate_limit)])
 def query_rag(req: RAGQueryRequest):

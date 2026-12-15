@@ -16,13 +16,20 @@ from app.rag.rag_engine import rag_engine
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Đồng bộ tài liệu vào MongoDB RAG Vector Store khi backend khởi động
+    # Khởi động chỉ ĐỌC trạng thái kho RAG, không bao giờ ghi hay xóa rag_chunks.
+    # Đồng bộ tài liệu là thao tác có chủ đích: `migrate_mongodb.py --rag`
+    # hoặc POST /api/rag/sync (admin).
     try:
-        # Reconcile approvals and chunk metadata even when the index already exists.
-        result = rag_engine.sync_knowledge_base()
-        print(f"[Startup] Đã đồng bộ kho RAG trong MongoDB: {result.get('total_chunks', 0)} chunks.")
+        stats = rag_engine.vector_store.get_stats()
+        total = stats.get("total_chunks", 0)
+        index_status = stats.get("vector_search_status")
+        print(f"[Startup] Kho RAG trong MongoDB: {total} chunks, Vector Index: {index_status}.")
+        if not total:
+            print("[Startup] Cảnh báo: rag_chunks trống. Chạy `migrate_mongodb.py --rag` để nạp tài liệu.")
+        elif index_status != "ready":
+            print("[Startup] Cảnh báo: Vector Search chưa sẵn sàng, chatbot sẽ chỉ dùng BM25.")
     except Exception as e:
-        print(f"[Startup] Cảnh báo đồng bộ RAG: {e}")
+        print(f"[Startup] Cảnh báo đọc trạng thái RAG: {e}")
     yield
 
 app = FastAPI(

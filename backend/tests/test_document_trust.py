@@ -140,9 +140,17 @@ class DocumentTrustTests(unittest.TestCase):
             {"_id": "old-1", "text": "x", "metadata": {}},
             {"_id": "old-2", "text": "y", "metadata": {}},
         ])
+        from app.rag.vector_store import UnsafeSyncError
+
         with mock.patch("app.rag.vector_store.document_loader.load_all_chunks", return_value=[]):
-            res = manager.sync_documents()
+            # An empty source must never silently wipe the index.
+            with self.assertRaises(UnsafeSyncError):
+                manager.sync_documents()
+            self.assertEqual(manager.collection.count_documents({}), 2)
+            # Revocation is applied only when explicitly allowed.
+            res = manager.sync_documents(allow_prune=True)
         self.assertEqual(res["status"], "empty")
+        self.assertEqual(res["deleted_chunks"], 2)
         self.assertEqual(manager.collection.count_documents({}), 0)
 
 

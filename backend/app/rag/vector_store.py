@@ -26,6 +26,38 @@ from app.services.mongo_client import get_mongo_database
 
 # Strong enough that a topical document (e.g. a language standard) outranks
 # another document type that merely repeats the programme names in the question.
+class UnsafeSyncError(RuntimeError):
+    """Sync would delete chunks of whole files that are missing from data/documents."""
+
+    def __init__(self, missing_files: List[str], chunk_count: int):
+        self.missing_files = missing_files
+        self.chunk_count = chunk_count
+        preview = ", ".join(missing_files[:5]) + (" ..." if len(missing_files) > 5 else "")
+        super().__init__(
+            f"Từ chối đồng bộ: {len(missing_files)} tài liệu có trong MongoDB nhưng không còn trong "
+            f"data/documents/ ({preview}); sẽ xóa {chunk_count} chunks. Kiểm tra lại thư mục nguồn. "
+            "Nếu thật sự muốn gỡ các tài liệu này, chạy lại với allow_prune (CLI: --allow-prune)."
+        )
+
+
+def _stored_file_name(doc: Dict[str, Any]) -> str:
+    name = doc.get("file_name") or (doc.get("metadata") or {}).get("file_name")
+    if name:
+        return str(name)
+    doc_id = str(doc.get("_id", ""))
+    return doc_id.rsplit("_chunk_", 1)[0] if "_chunk_" in doc_id else doc_id
+
+
+def _missing_file_chunks(existing: Dict[str, Dict[str, Any]], source_files: set) -> Dict[str, int]:
+    """Count stored chunks per file whose whole file is absent from the local source."""
+    missing: Dict[str, int] = {}
+    for doc in existing.values():
+        name = _stored_file_name(doc)
+        if name not in source_files:
+            missing[name] = missing.get(name, 0) + 1
+    return missing
+
+
 PREFERRED_TYPE_BOOST = 1.5
 HEADING_INTENT_BOOST = 1.6
 
@@ -294,7 +326,9 @@ class VectorStoreManager:
         chunks = document_loader.load_all_chunks()
         existing = {
             doc["_id"]: doc
-            for doc in self.collection.find({}, {"_id": 1, "file_hash": 1, "embedding_model": 1})
+            for doc in self.collection.find(
+                {}, {"_id": 1, "file_hash": 1, "embedding_model": 1, "file_name": 1, "metadata.file_name": 1}
+            )
         }
         desired_ids: set[str] = set()
         to_insert = 0
@@ -315,6 +349,8 @@ class VectorStoreManager:
             else:
                 unchanged += 1
         to_delete = len(set(existing) - desired_ids)
+        source_files = {str(chunk.metadata.get("file_name", "")) for chunk in chunks}
+        missing = _missing_file_chunks(existing, source_files)
         return {
             "dry_run": True,
             "total_source_chunks": len(chunks),
@@ -323,32 +359,52 @@ class VectorStoreManager:
             "to_update": to_update,
             "unchanged": unchanged,
             "to_delete": to_delete,
+            "files_missing_from_source": sorted(missing),
+            "chunks_of_missing_files": sum(missing.values()),
+            "requires_allow_prune": bool(missing),
         }
 
-    def sync_documents(self, force: bool = False, ensure_index: bool = True) -> Dict[str, Any]:
-        """Synchronize verified chunks from ``data/documents`` into MongoDB ``rag_chunks``."""
-        self._ensure_standard_indexes()
+    def sync_documents(
+        self,
+        force: bool = False,
+        ensure_index: bool = True,
+        allow_prune: bool = False,
+    ) -> Dict[str, Any]:
+        """Synchronize verified chunks from ``data/documents`` into MongoDB ``rag_chunks``.
+
+        Safety rules:
+        - Chunks of a file that is still in the source are pruned freely (re-chunking).
+        - Chunks of a file that disappeared from the source (deleted, revoked, empty
+          folder, incomplete clone) are only removed with ``allow_prune=True``;
+          otherwise :class:`UnsafeSyncError` is raised before anything is written.
+        - ``force`` re-embeds every chunk and overwrites in place; it never empties
+          the collection first, so a failed embedding run leaves old data intact.
+        """
         chunks = document_loader.load_all_chunks()
+        existing_map: Dict[str, Dict[str, Any]] = {
+            doc["_id"]: doc
+            for doc in self.collection.find(
+                {}, {"_id": 1, "file_hash": 1, "embedding_model": 1, "text": 1, "metadata": 1, "file_name": 1}
+            )
+        }
+        source_files = {str(chunk.metadata.get("file_name", "")) for chunk in chunks}
+        missing = _missing_file_chunks(existing_map, source_files)
+        if missing and not allow_prune:
+            raise UnsafeSyncError(sorted(missing), sum(missing.values()))
+
+        self._ensure_standard_indexes()
         if not chunks:
-            deleted_res = self.collection.delete_many({})
+            deleted_count = 0
+            if existing_map:
+                res = self.collection.delete_many({"_id": {"$in": list(existing_map)}})
+                deleted_count = getattr(res, "deleted_count", len(existing_map))
             self._invalidate_cache()
             return {
                 "status": "empty",
                 "message": "Không tìm thấy tài liệu nào trong data/documents/",
                 "count": 0,
-                "total_chunks": 0,
-                "deleted_chunks": getattr(deleted_res, "deleted_count", 0),
-            }
-
-        if force:
-            self.collection.delete_many({})
-            existing_map: Dict[str, Dict[str, Any]] = {}
-        else:
-            existing_map = {
-                doc["_id"]: doc
-                for doc in self.collection.find(
-                    {}, {"_id": 1, "file_hash": 1, "embedding_model": 1, "text": 1, "metadata": 1}
-                )
+                "total_chunks": self.collection.count_documents({}),
+                "deleted_chunks": deleted_count,
             }
 
         model_name = getattr(self.embedder, "model_name", EMBEDDING_MODEL_NAME)
@@ -367,7 +423,8 @@ class VectorStoreManager:
 
             prev = existing_map.get(chunk_id)
             same_content = (
-                prev is not None
+                not force
+                and prev is not None
                 and prev.get("file_hash") == clean_meta["file_hash"]
                 and prev.get("embedding_model") == model_name
                 and prev.get("text") == chunk.text

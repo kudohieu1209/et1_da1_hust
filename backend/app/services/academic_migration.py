@@ -371,7 +371,20 @@ def ensure_academic_indexes(database: Database) -> None:
     database["academic_curriculum_references"].create_index([("program_code", ASCENDING)], name="idx_ref_program_code")
 
 
-def _collection_diff(collection, desired_docs: List[Dict[str, Any]], prune_stale: bool) -> Dict[str, Any]:
+class UnsafeMigrationError(RuntimeError):
+    """Migration would delete MongoDB documents that are missing from the local source."""
+
+    def __init__(self, deletions: Dict[str, int]):
+        self.deletions = deletions
+        detail = ", ".join(f"{name}: {count}" for name, count in deletions.items())
+        super().__init__(
+            f"Từ chối migration: sẽ xóa tài liệu MongoDB không còn trong nguồn local ({detail}). "
+            "Kiểm tra data/processed và data/raw, xem trước bằng --dry-run; nếu thật sự muốn xóa, "
+            "chạy lại với --allow-prune. Chưa có gì bị ghi."
+        )
+
+
+def _collection_diff(collection, desired_docs: List[Dict[str, Any]]) -> Dict[str, Any]:
     existing_docs = {doc["_id"]: doc for doc in collection.find({})}
     desired_ids = {doc["_id"] for doc in desired_docs}
     to_insert: List[Dict[str, Any]] = []
@@ -385,12 +398,11 @@ def _collection_diff(collection, desired_docs: List[Dict[str, Any]], prune_stale
             to_update.append(doc)
         else:
             unchanged += 1
-    to_delete = sorted(set(existing_docs) - desired_ids) if prune_stale else []
     return {
         "insert_docs": to_insert,
         "update_docs": to_update,
         "unchanged": unchanged,
-        "delete_ids": to_delete,
+        "delete_ids": sorted(set(existing_docs) - desired_ids),
     }
 
 
@@ -410,30 +422,45 @@ def migrate_academic_data(
     database: Database,
     *,
     dry_run: bool = False,
-    prune_stale: bool = True,
+    allow_prune: bool = False,
     plan: Optional[Dict[str, Any]] = None,
     **plan_kwargs: Any,
 ) -> Dict[str, Any]:
-    """Migrate Academic Data JSON files into MongoDB idempotently."""
+    """Migrate Academic Data JSON files into MongoDB idempotently.
+
+    All diffs are computed before anything is written. Documents that exist in
+    MongoDB but not in the local source are only deleted with ``allow_prune=True``;
+    otherwise :class:`UnsafeMigrationError` is raised and nothing is written, so an
+    empty or incomplete ``data/`` folder can never wipe MongoDB.
+    """
     target_plan = plan if plan is not None else build_academic_migration_plan(**plan_kwargs)
+
+    diffs: Dict[str, Dict[str, Any]] = {}
+    for name in ACADEMIC_COLLECTIONS:
+        if name in USER_COLLECTIONS:
+            raise RuntimeError(f"Refusing to mutate user collection: {name}")
+        diffs[name] = _collection_diff(database[name], target_plan[name])
+
+    deletions = {name: len(diff["delete_ids"]) for name, diff in diffs.items() if diff["delete_ids"]}
+    if deletions and not allow_prune and not dry_run:
+        raise UnsafeMigrationError(deletions)
+
     if not dry_run:
         ensure_academic_indexes(database)
 
     summary: Dict[str, Any] = {
         "dry_run": dry_run,
         "schema_version": ACADEMIC_MIGRATION_SCHEMA_VERSION,
+        "requires_allow_prune": bool(deletions),
         "collections": {},
     }
 
     for name in ACADEMIC_COLLECTIONS:
-        if name in USER_COLLECTIONS:
-            raise RuntimeError(f"Refusing to mutate user collection: {name}")
         desired = target_plan[name]
+        diff = diffs[name]
         collection = database[name]
-        diff = _collection_diff(collection, desired, prune_stale=prune_stale)
-        written_docs = diff["insert_docs"] + diff["update_docs"]
         if not dry_run:
-            _bulk_upsert(collection, written_docs)
+            _bulk_upsert(collection, diff["insert_docs"] + diff["update_docs"])
             if diff["delete_ids"]:
                 collection.delete_many({"_id": {"$in": diff["delete_ids"]}})
 
@@ -528,29 +555,82 @@ def backup_database(
     return manifest
 
 
+class InvalidBackupError(ValueError):
+    """Backup directory is missing, incomplete, or inconsistent with its manifest."""
+
+
+def load_backup_for_rollback(
+    backup_dir: Path,
+    targets: Sequence[str],
+    *,
+    database_name: Optional[str] = None,
+) -> Dict[str, List[Dict[str, Any]]]:
+    """Read and validate every target collection from a backup without touching MongoDB.
+
+    The manifest written by :func:`backup_database` is authoritative: a collection
+    listed there must have a file whose document count matches; a collection absent
+    from the manifest did not exist when the backup was taken and restores as empty.
+    """
+    backup_dir = Path(backup_dir)
+    manifest_file = backup_dir / "manifest.json"
+    if not manifest_file.is_file():
+        raise InvalidBackupError(f"Không tìm thấy {manifest_file}. Đây không phải thư mục backup hợp lệ.")
+    try:
+        manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
+        counts = manifest["collections"]
+    except (ValueError, KeyError, TypeError) as exc:
+        raise InvalidBackupError(f"manifest.json hỏng: {exc}") from exc
+    if database_name and manifest.get("database") and manifest["database"] != database_name:
+        raise InvalidBackupError(
+            f"Backup thuộc database '{manifest['database']}', không phải '{database_name}'."
+        )
+
+    loaded: Dict[str, List[Dict[str, Any]]] = {}
+    for name in targets:
+        if name not in counts:
+            loaded[name] = []
+            continue
+        backup_file = backup_dir / f"{name}.json"
+        if not backup_file.is_file():
+            raise InvalidBackupError(f"Thiếu {backup_file} dù manifest ghi {counts[name]} documents.")
+        try:
+            docs = json_util.loads(backup_file.read_text(encoding="utf-8"))
+        except Exception as exc:
+            raise InvalidBackupError(f"Không đọc được {backup_file}: {exc}") from exc
+        if not isinstance(docs, list) or len(docs) != int(counts[name]):
+            found = len(docs) if isinstance(docs, list) else type(docs).__name__
+            raise InvalidBackupError(f"{backup_file}: manifest ghi {counts[name]} documents, đọc được {found}.")
+        loaded[name] = docs
+    return loaded
+
+
 def rollback_academic_migration(
     database: Database,
-    backup_dir: Optional[Path] = None,
+    backup_dir: Path,
     *,
     include_rag: bool = False,
 ) -> Dict[str, Any]:
-    """Rollback ONLY academic (and optionally RAG) collections; never touches user collections."""
-    targets: Sequence[str] = ACADEMIC_COLLECTIONS + (RAG_COLLECTIONS if include_rag else ())
-    restored: Dict[str, Any] = {}
+    """Rollback ONLY academic (and optionally RAG) collections; never touches user collections.
 
+    The whole backup is read and validated first; MongoDB is modified only after
+    every target collection loaded successfully.
+    """
+    if backup_dir is None:
+        raise InvalidBackupError("Rollback bắt buộc phải chỉ định thư mục backup.")
+    targets: Sequence[str] = ACADEMIC_COLLECTIONS + (RAG_COLLECTIONS if include_rag else ())
     for name in targets:
         if name in USER_COLLECTIONS:
             raise RuntimeError(f"Refusing to rollback protected user collection: {name}")
+
+    loaded = load_backup_for_rollback(backup_dir, targets, database_name=getattr(database, "name", None))
+
+    restored: Dict[str, Any] = {}
+    for name in targets:
         collection = database[name]
+        docs = loaded[name]
         collection.delete_many({})
-        if backup_dir is not None:
-            backup_file = Path(backup_dir) / f"{name}.json"
-            if backup_file.exists():
-                docs = json_util.loads(backup_file.read_text(encoding="utf-8"))
-                if docs:
-                    collection.insert_many(docs)
-                restored[name] = {"action": "restored_from_backup", "count": len(docs)}
-                continue
-        restored[name] = {"action": "cleared", "count": 0}
+        if docs:
+            collection.insert_many(docs)
+        restored[name] = {"action": "restored_from_backup", "count": len(docs)}
 
     return {"rolled_back": restored, "protected_user_collections": list(USER_COLLECTIONS)}

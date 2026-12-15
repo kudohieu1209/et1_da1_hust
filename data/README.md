@@ -220,8 +220,10 @@ backend/.venv/bin/python data/scripts/build_verified_rag_documents.py
 ```
 
 Chỉ tài liệu có metadata `rag_status: VERIFIED` mới được lập chỉ mục; PDF cần
-sidecar `<tên-file>.pdf.metadata.json` có trạng thái tương ứng. Kho vector được
-đồng bộ lại khi backend khởi động để loại nguồn đã thu hồi phê duyệt.
+sidecar `<tên-file>.pdf.metadata.json` có trạng thái tương ứng. Backend khởi động
+không đồng bộ kho vector; sau khi đổi tài liệu, chạy
+`backend/migrate_mongodb.py --rag`. Gỡ một nguồn (xóa file hoặc thu hồi phê duyệt)
+cần thêm `--allow-prune`, nếu không lệnh sẽ từ chối và không ghi gì.
 
 
 Ghi chú snapshot công khai: `raw/program_sources/TROY-IT.html` là trang Google
