@@ -438,9 +438,9 @@
       ]
     },
     {
-      "name": "Kiến thức bổ trợ",
+      "name": "Kiến thức bổ trợ bắt buộc: Technical Writing and Presentation",
       "kind": "block",
-      "required_credits": 9,
+      "required_credits": 3,
       "counts_toward_degree": true,
       "courses": [
         {
@@ -449,7 +449,15 @@
           "credits": 3.0,
           "suggested_semester": null,
           "compulsory": true
-        },
+        }
+      ]
+    },
+    {
+      "name": "Kiến thức bổ trợ tự chọn (Soft skills)",
+      "kind": "block",
+      "required_credits": 6,
+      "counts_toward_degree": true,
+      "courses": [
         {
           "code": "CH2021",
           "name": "Đổi mới sáng tạo và khởi nghiệp (tự chọn)",
@@ -776,7 +784,8 @@
     "suggested_semester=null: bảng PDF/Excel có ô gộp hoặc không nêu học kỳ trực tiếp; chưa xác minh được toàn bộ vị trí cột sau trích xuất, không lấy số thứ tự hoặc tín chỉ làm học kỳ.",
     "Có thể có các lựa chọn không công bố mã học phần; giữ code=null hoặc mã mẫu đúng nguồn. Các ô gộp/đoạn văn không phân được chắc chắn không dùng để suy diễn học phần.",
     "code/name=null ở học phần có ô mã/tên trống hoặc ô gộp không tách chắc chắn; không bổ sung mã/tên từ CTĐT ngành khác.",
-    "Trang 5: tổng 132 TC được tính từ công thức điều kiện tốt nghiệp 13+32+50+9+20+(2+6 hoặc 8), không lấy tổng danh mục tự chọn."
+    "Trang 5: tổng 132 TC được tính từ công thức điều kiện tốt nghiệp 13+32+50+9+20+(2+6 hoặc 8), không lấy tổng danh mục tự chọn.",
+    "Khối bổ trợ 9 TC gồm hai phần đều bắt buộc: BF2020 Technical Writing and Presentation 3 TC và 6 TC kỹ năng khác (PDF trang 3); tách thành hai nhóm riêng."
   ],
   "source_review": {
     "reviewed_by": "source-review-20261101",
@@ -788,7 +797,8 @@
       }
     ],
     "resolution": [
-      "Trang 5: tổng 132 TC được tính từ công thức điều kiện tốt nghiệp 13+32+50+9+20+(2+6 hoặc 8), không lấy tổng danh mục tự chọn."
+      "Trang 5: tổng 132 TC được tính từ công thức điều kiện tốt nghiệp 13+32+50+9+20+(2+6 hoặc 8), không lấy tổng danh mục tự chọn.",
+      "Khối bổ trợ 9 TC gồm hai phần đều bắt buộc: BF2020 Technical Writing and Presentation 3 TC và 6 TC kỹ năng khác (PDF trang 3); tách thành hai nhóm riêng."
     ]
   }
 }

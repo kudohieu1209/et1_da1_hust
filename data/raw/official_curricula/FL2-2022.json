@@ -146,8 +146,8 @@
       ]
     },
     {
-      "name": "Ngoại ngữ 2 (chọn 1 trong 3 ngoại ngữ)",
-      "kind": "block",
+      "name": "Mô đun 1: Ngoại ngữ 2 – Tiếng Pháp",
+      "kind": "module",
       "required_credits": 10,
       "counts_toward_degree": true,
       "courses": [
@@ -178,7 +178,15 @@
           "credits": 2.0,
           "suggested_semester": null,
           "compulsory": null
-        },
+        }
+      ]
+    },
+    {
+      "name": "Mô đun 2: Ngoại ngữ 2 – Tiếng Nhật",
+      "kind": "module",
+      "required_credits": 10,
+      "counts_toward_degree": true,
+      "courses": [
         {
           "code": "FL1431",
           "name": "Tiếng Nhật I",
@@ -206,7 +214,15 @@
           "credits": 2.0,
           "suggested_semester": null,
           "compulsory": null
-        },
+        }
+      ]
+    },
+    {
+      "name": "Mô đun 3: Ngoại ngữ 2 – Tiếng Trung",
+      "kind": "module",
+      "required_credits": 10,
+      "counts_toward_degree": true,
+      "courses": [
         {
           "code": "FL1441",
           "name": "Tiếng Trung I",
@@ -476,6 +492,7 @@
     "Học kỳ đọc từ đúng 8 cột KỲ HỌC DỰ KIẾN của bảng HTML; ô trống hoặc không tách chắc chắn để suggested_semester=null. Không gán học kỳ từ chữ số trong mã học phần.",
     "Bảng thông tin cơ bản ghi Lần chỉnh sửa thứ hai: 2022 (triển khai từ 2021); giữ phiên bản 2022. Chưa có dòng xác nhận riêng K68.",
     "Ngoại ngữ 2 tính vào tổng 131 TC vì thuộc cấu trúc ngành Ngôn ngữ Anh, khác ngoại ngữ điều kiện ngoài tổng TC ở một số ngành kỹ thuật.",
-    "Đối chiếu required_credits (chỉ tính một lựa chọn ở mỗi nhóm mô-đun): 131 TC; total_credits=131 TC; chênh lệch +0 TC. Tổng khớp."
+    "Đối chiếu required_credits (chỉ tính một lựa chọn ở mỗi nhóm mô-đun): 131 TC; total_credits=131 TC; chênh lệch +0 TC. Tổng khớp.",
+    "Ngoại ngữ 2 là chọn một trong ba thứ tiếng, học đủ 10 TC của thứ tiếng đó; tách thành ba nhánh để không cộng lẫn."
   ]
 }

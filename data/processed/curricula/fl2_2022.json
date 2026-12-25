@@ -13,7 +13,7 @@
       "id": "public_curriculum_fl2",
       "kind": "PUBLIC_HUST_CURRICULUM_EXTRACTION",
       "file": "data/raw/official_curricula/FL2-2022.json",
-      "sha256": "545150462fe605c50f1c19bb072cc72cb5f776fb31232f49dd9d3c21bcd5c3b3",
+      "sha256": "53b8f7e2ff7c45f781778dca3ba3fc8db5c78570a47cd84c31c0f3e563b090bf",
       "authority": "Đại học Bách khoa Hà Nội / đơn vị quản lý chương trình",
       "contains_personal_data": false,
       "personal_data_included_in_output": false
@@ -33,12 +33,12 @@
         {
           "type": "GROUP_CREDITS",
           "group_id": "group_khoi_2",
-          "required_credits": 10
+          "required_credits": 87
         },
         {
           "type": "GROUP_CREDITS",
           "group_id": "group_khoi_3",
-          "required_credits": 87
+          "required_credits": 4
         },
         {
           "type": "GROUP_CREDITS",
@@ -48,12 +48,25 @@
         {
           "type": "GROUP_CREDITS",
           "group_id": "group_khoi_5",
-          "required_credits": 4
+          "required_credits": 8
         },
         {
-          "type": "GROUP_CREDITS",
-          "group_id": "group_khoi_6",
-          "required_credits": 8
+          "type": "ONE_OF_GROUPS",
+          "required_credits": 10,
+          "options": [
+            {
+              "group_id": "group_mod_1",
+              "required_credits": 10
+            },
+            {
+              "group_id": "group_mod_2",
+              "required_credits": 10
+            },
+            {
+              "group_id": "group_mod_3",
+              "required_credits": 10
+            }
+          ]
         }
       ],
       "total_required_credits": 131,
@@ -82,28 +95,6 @@
     {
       "id": "group_khoi_2",
       "source_group_code": "KHOI2",
-      "name": "Ngoại ngữ 2 (chọn 1 trong 3 ngoại ngữ)",
-      "course_count_reported": 12,
-      "catalog_credits": 30,
-      "course_codes": [
-        "FL1421",
-        "FL1422",
-        "FL1423",
-        "FL1424",
-        "FL1431",
-        "FL1432",
-        "FL1433",
-        "FL1434",
-        "FL1441",
-        "FL1442",
-        "FL1443",
-        "FL1444"
-      ],
-      "counts_toward_degree_credits": true
-    },
-    {
-      "id": "group_khoi_3",
-      "source_group_code": "KHOI3",
       "name": "Cơ sở và cốt lõi ngành",
       "course_count_reported": 24,
       "catalog_credits": 87,
@@ -136,8 +127,8 @@
       "counts_toward_degree_credits": true
     },
     {
-      "id": "group_khoi_4",
-      "source_group_code": "KHOI4",
+      "id": "group_khoi_3",
+      "source_group_code": "KHOI3",
       "name": "Môn tự chọn (chọn 1 trong 2 môn)",
       "course_count_reported": 2,
       "catalog_credits": 8,
@@ -148,8 +139,8 @@
       "counts_toward_degree_credits": true
     },
     {
-      "id": "group_khoi_5",
-      "source_group_code": "KHOI5",
+      "id": "group_khoi_4",
+      "source_group_code": "KHOI4",
       "name": "Work Placement (Thực tập tốt nghiệp)",
       "course_count_reported": 1,
       "catalog_credits": 4,
@@ -159,8 +150,8 @@
       "counts_toward_degree_credits": true
     },
     {
-      "id": "group_khoi_6",
-      "source_group_code": "KHOI6",
+      "id": "group_khoi_5",
+      "source_group_code": "KHOI5",
       "name": "Graduation Paper in English (Khóa luận tốt nghiệp)",
       "course_count_reported": 1,
       "catalog_credits": 8,
@@ -170,8 +161,8 @@
       "counts_toward_degree_credits": true
     },
     {
-      "id": "group_khoi_7",
-      "source_group_code": "KHOI7",
+      "id": "group_khoi_6",
+      "source_group_code": "KHOI6",
       "name": "Giáo dục thể chất",
       "course_count_reported": 5,
       "catalog_credits": 5,
@@ -185,8 +176,8 @@
       "counts_toward_degree_credits": false
     },
     {
-      "id": "group_khoi_8",
-      "source_group_code": "KHOI8",
+      "id": "group_khoi_7",
+      "source_group_code": "KHOI7",
       "name": "Giáo dục Quốc phòng – An ninh",
       "course_count_reported": 3,
       "catalog_credits": 10,
@@ -196,6 +187,48 @@
         "MIL1130"
       ],
       "counts_toward_degree_credits": false
+    },
+    {
+      "id": "group_mod_1",
+      "source_group_code": "MOD1",
+      "name": "Mô đun 1: Ngoại ngữ 2 – Tiếng Pháp",
+      "course_count_reported": 4,
+      "catalog_credits": 10,
+      "course_codes": [
+        "FL1421",
+        "FL1422",
+        "FL1423",
+        "FL1424"
+      ],
+      "counts_toward_degree_credits": true
+    },
+    {
+      "id": "group_mod_2",
+      "source_group_code": "MOD2",
+      "name": "Mô đun 2: Ngoại ngữ 2 – Tiếng Nhật",
+      "course_count_reported": 4,
+      "catalog_credits": 10,
+      "course_codes": [
+        "FL1431",
+        "FL1432",
+        "FL1433",
+        "FL1434"
+      ],
+      "counts_toward_degree_credits": true
+    },
+    {
+      "id": "group_mod_3",
+      "source_group_code": "MOD3",
+      "name": "Mô đun 3: Ngoại ngữ 2 – Tiếng Trung",
+      "course_count_reported": 4,
+      "catalog_credits": 10,
+      "course_codes": [
+        "FL1441",
+        "FL1442",
+        "FL1443",
+        "FL1444"
+      ],
+      "counts_toward_degree_credits": true
     }
   ],
   "courses": [
@@ -336,15 +369,771 @@
       "registration_condition_verified": true
     },
     {
+      "code": "FLE1101",
+      "name": "Language Communication Skills 1 (Kỹ năng giao tiếp bằng tiếng Anh 1)",
+      "credits": 4,
+      "suggested_semester": null,
+      "is_compulsory": true,
+      "category": "Cơ sở và cốt lõi ngành",
+      "department": "KNN",
+      "group_ids": [
+        "group_khoi_2"
+      ],
+      "registration_condition": {
+        "raw": "",
+        "any_of": []
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "FLE1204",
+      "name": "Language Communication Skills 2 (Kỹ năng giao tiếp bằng tiếng Anh 2)",
+      "credits": 4,
+      "suggested_semester": null,
+      "is_compulsory": true,
+      "category": "Cơ sở và cốt lõi ngành",
+      "department": "KNN",
+      "group_ids": [
+        "group_khoi_2"
+      ],
+      "registration_condition": {
+        "raw": "FLE1101",
+        "any_of": [
+          {
+            "all_of": [
+              {
+                "course_code": "FLE1101",
+                "relation": "PRIOR"
+              }
+            ]
+          }
+        ]
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "FLE2108",
+      "name": "Language Communication Skills 3 (Kỹ năng giao tiếp bằng tiếng Anh 3)",
+      "credits": 4,
+      "suggested_semester": null,
+      "is_compulsory": true,
+      "category": "Cơ sở và cốt lõi ngành",
+      "department": "KNN",
+      "group_ids": [
+        "group_khoi_2"
+      ],
+      "registration_condition": {
+        "raw": "FLE1204",
+        "any_of": [
+          {
+            "all_of": [
+              {
+                "course_code": "FLE1204",
+                "relation": "PRIOR"
+              }
+            ]
+          }
+        ]
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "FLE1102",
+      "name": "Dealing with Texts 1 (Kỹ năng đọc và xử lý văn bản tiếng Anh 1)",
+      "credits": 4,
+      "suggested_semester": null,
+      "is_compulsory": true,
+      "category": "Cơ sở và cốt lõi ngành",
+      "department": "KNN",
+      "group_ids": [
+        "group_khoi_2"
+      ],
+      "registration_condition": {
+        "raw": "",
+        "any_of": []
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "FLE1205",
+      "name": "Dealing with Texts 2 (Kỹ năng đọc và xử lý văn bản tiếng Anh 2)",
+      "credits": 3,
+      "suggested_semester": null,
+      "is_compulsory": true,
+      "category": "Cơ sở và cốt lõi ngành",
+      "department": "KNN",
+      "group_ids": [
+        "group_khoi_2"
+      ],
+      "registration_condition": {
+        "raw": "FLE1102",
+        "any_of": [
+          {
+            "all_of": [
+              {
+                "course_code": "FLE1102",
+                "relation": "PRIOR"
+              }
+            ]
+          }
+        ]
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "FLE2109",
+      "name": "Dealing with Texts 3 (Kỹ năng đọc và xử lý văn bản tiếng Anh 3)",
+      "credits": 3,
+      "suggested_semester": null,
+      "is_compulsory": true,
+      "category": "Cơ sở và cốt lõi ngành",
+      "department": "KNN",
+      "group_ids": [
+        "group_khoi_2"
+      ],
+      "registration_condition": {
+        "raw": "FLE1205",
+        "any_of": [
+          {
+            "all_of": [
+              {
+                "course_code": "FLE1205",
+                "relation": "PRIOR"
+              }
+            ]
+          }
+        ]
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "FLE1103",
+      "name": "Learning to Learn 1 (Kỹ năng học tập 1)",
+      "credits": 4,
+      "suggested_semester": null,
+      "is_compulsory": true,
+      "category": "Cơ sở và cốt lõi ngành",
+      "department": "KNN",
+      "group_ids": [
+        "group_khoi_2"
+      ],
+      "registration_condition": {
+        "raw": "",
+        "any_of": []
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "FLE1206",
+      "name": "Learning to Learn 2 (Kỹ năng học tập 2)",
+      "credits": 3,
+      "suggested_semester": null,
+      "is_compulsory": true,
+      "category": "Cơ sở và cốt lõi ngành",
+      "department": "KNN",
+      "group_ids": [
+        "group_khoi_2"
+      ],
+      "registration_condition": {
+        "raw": "FLE1103",
+        "any_of": [
+          {
+            "all_of": [
+              {
+                "course_code": "FLE1103",
+                "relation": "PRIOR"
+              }
+            ]
+          }
+        ]
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "FLE1207",
+      "name": "Professional Skills 1 (Kỹ năng nghề nghiệp 1)",
+      "credits": 4,
+      "suggested_semester": null,
+      "is_compulsory": true,
+      "category": "Cơ sở và cốt lõi ngành",
+      "department": "KNN",
+      "group_ids": [
+        "group_khoi_2"
+      ],
+      "registration_condition": {
+        "raw": "",
+        "any_of": []
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "FLE2110",
+      "name": "Professional Skills 2 (Kỹ năng nghề nghiệp 2)",
+      "credits": 4,
+      "suggested_semester": null,
+      "is_compulsory": true,
+      "category": "Cơ sở và cốt lõi ngành",
+      "department": "KNN",
+      "group_ids": [
+        "group_khoi_2"
+      ],
+      "registration_condition": {
+        "raw": "FLE1207",
+        "any_of": [
+          {
+            "all_of": [
+              {
+                "course_code": "FLE1207",
+                "relation": "PRIOR"
+              }
+            ]
+          }
+        ]
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "FLE2214",
+      "name": "Professional Skills 3 (Kỹ năng nghề nghiệp 3) (BTL)",
+      "credits": 4,
+      "suggested_semester": null,
+      "is_compulsory": true,
+      "category": "Cơ sở và cốt lõi ngành",
+      "department": "KNN",
+      "group_ids": [
+        "group_khoi_2"
+      ],
+      "registration_condition": {
+        "raw": "FLE2110",
+        "any_of": [
+          {
+            "all_of": [
+              {
+                "course_code": "FLE2110",
+                "relation": "PRIOR"
+              }
+            ]
+          }
+        ]
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "FLE2111",
+      "name": "International Studies 1 (Quốc tế học 1)",
+      "credits": 3,
+      "suggested_semester": null,
+      "is_compulsory": true,
+      "category": "Cơ sở và cốt lõi ngành",
+      "department": "KNN",
+      "group_ids": [
+        "group_khoi_2"
+      ],
+      "registration_condition": {
+        "raw": "FLE1205",
+        "any_of": [
+          {
+            "all_of": [
+              {
+                "course_code": "FLE1205",
+                "relation": "PRIOR"
+              }
+            ]
+          }
+        ]
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "FLE2215",
+      "name": "International Studies 2 (Quốc tế học 2)",
+      "credits": 3,
+      "suggested_semester": null,
+      "is_compulsory": true,
+      "category": "Cơ sở và cốt lõi ngành",
+      "department": "KNN",
+      "group_ids": [
+        "group_khoi_2"
+      ],
+      "registration_condition": {
+        "raw": "FLE1205",
+        "any_of": [
+          {
+            "all_of": [
+              {
+                "course_code": "FLE1205",
+                "relation": "PRIOR"
+              }
+            ]
+          }
+        ]
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "FLE2212",
+      "name": "English for Professional Purposes 1 (Tiếng Anh chuyên ngành 1)",
+      "credits": 4,
+      "suggested_semester": null,
+      "is_compulsory": true,
+      "category": "Cơ sở và cốt lõi ngành",
+      "department": "KNN",
+      "group_ids": [
+        "group_khoi_2"
+      ],
+      "registration_condition": {
+        "raw": "FLE2108",
+        "any_of": [
+          {
+            "all_of": [
+              {
+                "course_code": "FLE2108",
+                "relation": "PRIOR"
+              }
+            ]
+          }
+        ]
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "FLE3101",
+      "name": "English for Professional Purposes 2 (Tiếng Anh chuyên ngành 2)",
+      "credits": 4,
+      "suggested_semester": null,
+      "is_compulsory": true,
+      "category": "Cơ sở và cốt lõi ngành",
+      "department": "KNN",
+      "group_ids": [
+        "group_khoi_2"
+      ],
+      "registration_condition": {
+        "raw": "",
+        "any_of": []
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "FLE3205",
+      "name": "English for Professional Purposes 3 (Tiếng Anh chuyên ngành 3)",
+      "credits": 3,
+      "suggested_semester": null,
+      "is_compulsory": true,
+      "category": "Cơ sở và cốt lõi ngành",
+      "department": "KNN",
+      "group_ids": [
+        "group_khoi_2"
+      ],
+      "registration_condition": {
+        "raw": "",
+        "any_of": []
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "FLE2213",
+      "name": "Theory of Translation and Interpretation (Lý thuyết biên-phiên dịch)",
+      "credits": 2,
+      "suggested_semester": null,
+      "is_compulsory": true,
+      "category": "Cơ sở và cốt lõi ngành",
+      "department": "KNN",
+      "group_ids": [
+        "group_khoi_2"
+      ],
+      "registration_condition": {
+        "raw": "FLE1206",
+        "any_of": [
+          {
+            "all_of": [
+              {
+                "course_code": "FLE1206",
+                "relation": "PRIOR"
+              }
+            ]
+          }
+        ]
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "FLE3102",
+      "name": "Translation and Interpretation Practice 1 (Thực hành biên-phiên dịch 1)",
+      "credits": 4,
+      "suggested_semester": null,
+      "is_compulsory": true,
+      "category": "Cơ sở và cốt lõi ngành",
+      "department": "KNN",
+      "group_ids": [
+        "group_khoi_2"
+      ],
+      "registration_condition": {
+        "raw": "",
+        "any_of": []
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "FLE3206",
+      "name": "Translation and Interpretation Practice 2 (Thực hành biên-phiên dịch 2)",
+      "credits": 4,
+      "suggested_semester": null,
+      "is_compulsory": true,
+      "category": "Cơ sở và cốt lõi ngành",
+      "department": "KNN",
+      "group_ids": [
+        "group_khoi_2"
+      ],
+      "registration_condition": {
+        "raw": "",
+        "any_of": []
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "FLE4102",
+      "name": "Translation and Interpretation Practice 3 ((Thực hành biên-phiên dịch 3)",
+      "credits": 4,
+      "suggested_semester": null,
+      "is_compulsory": true,
+      "category": "Cơ sở và cốt lõi ngành",
+      "department": "KNN",
+      "group_ids": [
+        "group_khoi_2"
+      ],
+      "registration_condition": {
+        "raw": "",
+        "any_of": []
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "FLE3103",
+      "name": "Language Awareness (Nhận thức ngôn ngữ)",
+      "credits": 4,
+      "suggested_semester": null,
+      "is_compulsory": true,
+      "category": "Cơ sở và cốt lõi ngành",
+      "department": "KNN",
+      "group_ids": [
+        "group_khoi_2"
+      ],
+      "registration_condition": {
+        "raw": "",
+        "any_of": []
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "FLE3207",
+      "name": "Phonetics and Phonology (Ngữ âm và âm vị học)",
+      "credits": 3,
+      "suggested_semester": null,
+      "is_compulsory": true,
+      "category": "Cơ sở và cốt lõi ngành",
+      "department": "KNN",
+      "group_ids": [
+        "group_khoi_2"
+      ],
+      "registration_condition": {
+        "raw": "",
+        "any_of": []
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "FLE4103",
+      "name": "English Literature (Văn học Anh)",
+      "credits": 4,
+      "suggested_semester": null,
+      "is_compulsory": true,
+      "category": "Cơ sở và cốt lõi ngành",
+      "department": "KNN",
+      "group_ids": [
+        "group_khoi_2"
+      ],
+      "registration_condition": {
+        "raw": "",
+        "any_of": []
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "FLE3204",
+      "name": "Research Methodology (Phương pháp nghiên cứu khoa học) (BTL)",
+      "credits": 4,
+      "suggested_semester": null,
+      "is_compulsory": true,
+      "category": "Cơ sở và cốt lõi ngành",
+      "department": "KNN",
+      "group_ids": [
+        "group_khoi_2"
+      ],
+      "registration_condition": {
+        "raw": "",
+        "any_of": []
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "FLE4101",
+      "name": "English for Professional Purposes 4 (Tiếng Anh chuyên ngành 4)",
+      "credits": 4,
+      "suggested_semester": null,
+      "is_compulsory": false,
+      "category": "Môn tự chọn (chọn 1 trong 2 môn)",
+      "department": "KNN",
+      "group_ids": [
+        "group_khoi_3"
+      ],
+      "registration_condition": {
+        "raw": "",
+        "any_of": []
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "FLE4104",
+      "name": "Introduction to English Language Teaching (Phương pháp giảng dạy tiếng Anh) (BTL)",
+      "credits": 4,
+      "suggested_semester": null,
+      "is_compulsory": false,
+      "category": "Môn tự chọn (chọn 1 trong 2 môn)",
+      "department": "KNN",
+      "group_ids": [
+        "group_khoi_3"
+      ],
+      "registration_condition": {
+        "raw": "",
+        "any_of": []
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "FLE4205",
+      "name": "Work Placement (Thực tập tốt nghiệp)",
+      "credits": 4,
+      "suggested_semester": null,
+      "is_compulsory": true,
+      "category": "Work Placement (Thực tập tốt nghiệp)",
+      "department": "KNN",
+      "group_ids": [
+        "group_khoi_4"
+      ],
+      "registration_condition": {
+        "raw": "FLE3206",
+        "any_of": [
+          {
+            "all_of": [
+              {
+                "course_code": "FLE3206",
+                "relation": "PRIOR"
+              }
+            ]
+          }
+        ]
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "FLE4206",
+      "name": "Graduation Paper in English (Khóa luận tốt nghiệp)",
+      "credits": 8,
+      "suggested_semester": null,
+      "is_compulsory": true,
+      "category": "Graduation Paper in English (Khóa luận tốt nghiệp)",
+      "department": "KNN",
+      "group_ids": [
+        "group_khoi_5"
+      ],
+      "registration_condition": {
+        "raw": "FLE3204",
+        "any_of": [
+          {
+            "all_of": [
+              {
+                "course_code": "FLE3204",
+                "relation": "PRIOR"
+              }
+            ]
+          }
+        ]
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "PE1010",
+      "name": "Giáo dục thể chất A",
+      "credits": 1,
+      "suggested_semester": null,
+      "is_compulsory": false,
+      "category": "Giáo dục thể chất",
+      "department": "BGDTC",
+      "group_ids": [
+        "group_khoi_6"
+      ],
+      "registration_condition": {
+        "raw": "",
+        "any_of": []
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "PE1020",
+      "name": "Giáo dục thể chất B",
+      "credits": 1,
+      "suggested_semester": null,
+      "is_compulsory": false,
+      "category": "Giáo dục thể chất",
+      "department": "BGDTC",
+      "group_ids": [
+        "group_khoi_6"
+      ],
+      "registration_condition": {
+        "raw": "",
+        "any_of": []
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "PE1030",
+      "name": "Giáo dục thể chất C",
+      "credits": 1,
+      "suggested_semester": null,
+      "is_compulsory": false,
+      "category": "Giáo dục thể chất",
+      "department": "BGDTC",
+      "group_ids": [
+        "group_khoi_6"
+      ],
+      "registration_condition": {
+        "raw": "",
+        "any_of": []
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "PE2010",
+      "name": "Giáo dục thể chất D",
+      "credits": 1,
+      "suggested_semester": null,
+      "is_compulsory": false,
+      "category": "Giáo dục thể chất",
+      "department": "BGDTC",
+      "group_ids": [
+        "group_khoi_6"
+      ],
+      "registration_condition": {
+        "raw": "",
+        "any_of": []
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "PE2020",
+      "name": "Giáo dục thể chất E",
+      "credits": 1,
+      "suggested_semester": null,
+      "is_compulsory": false,
+      "category": "Giáo dục thể chất",
+      "department": "BGDTC",
+      "group_ids": [
+        "group_khoi_6"
+      ],
+      "registration_condition": {
+        "raw": "PE2010",
+        "any_of": [
+          {
+            "all_of": [
+              {
+                "course_code": "PE2010",
+                "relation": "PRIOR"
+              }
+            ]
+          }
+        ]
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "MIL1110",
+      "name": "Đường lối quân sự của Đảng Cộng sản Việt Nam",
+      "credits": 3,
+      "suggested_semester": null,
+      "is_compulsory": false,
+      "category": "Giáo dục Quốc phòng – An ninh",
+      "department": "KGDQP",
+      "group_ids": [
+        "group_khoi_7"
+      ],
+      "registration_condition": {
+        "raw": "",
+        "any_of": []
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "MIL1120",
+      "name": "Công tác Quốc phòng – An ninh",
+      "credits": 3,
+      "suggested_semester": null,
+      "is_compulsory": false,
+      "category": "Giáo dục Quốc phòng – An ninh",
+      "department": "KGDQP",
+      "group_ids": [
+        "group_khoi_7"
+      ],
+      "registration_condition": {
+        "raw": "MIL1110",
+        "any_of": [
+          {
+            "all_of": [
+              {
+                "course_code": "MIL1110",
+                "relation": "PRIOR"
+              }
+            ]
+          }
+        ]
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "MIL1130",
+      "name": "Quân sự chung",
+      "credits": 4,
+      "suggested_semester": null,
+      "is_compulsory": false,
+      "category": "Giáo dục Quốc phòng – An ninh",
+      "department": "KGDQP",
+      "group_ids": [
+        "group_khoi_7"
+      ],
+      "registration_condition": {
+        "raw": "MIL1120",
+        "any_of": [
+          {
+            "all_of": [
+              {
+                "course_code": "MIL1120",
+                "relation": "PRIOR"
+              }
+            ]
+          }
+        ]
+      },
+      "registration_condition_verified": true
+    },
+    {
       "code": "FL1421",
       "name": "Tiếng Pháp I",
       "credits": 3,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Ngoại ngữ 2 (chọn 1 trong 3 ngoại ngữ)",
+      "category": "Mô đun 1: Ngoại ngữ 2 – Tiếng Pháp",
       "department": "KNN",
       "group_ids": [
-        "group_khoi_2"
+        "group_mod_1"
       ],
       "registration_condition": {
         "raw": "",
@@ -358,10 +1147,10 @@
       "credits": 3,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Ngoại ngữ 2 (chọn 1 trong 3 ngoại ngữ)",
+      "category": "Mô đun 1: Ngoại ngữ 2 – Tiếng Pháp",
       "department": "KNN",
       "group_ids": [
-        "group_khoi_2"
+        "group_mod_1"
       ],
       "registration_condition": {
         "raw": "FL1421",
@@ -384,10 +1173,10 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Ngoại ngữ 2 (chọn 1 trong 3 ngoại ngữ)",
+      "category": "Mô đun 1: Ngoại ngữ 2 – Tiếng Pháp",
       "department": "KNN",
       "group_ids": [
-        "group_khoi_2"
+        "group_mod_1"
       ],
       "registration_condition": {
         "raw": "FL1422,FL1421",
@@ -414,10 +1203,10 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Ngoại ngữ 2 (chọn 1 trong 3 ngoại ngữ)",
+      "category": "Mô đun 1: Ngoại ngữ 2 – Tiếng Pháp",
       "department": "KNN",
       "group_ids": [
-        "group_khoi_2"
+        "group_mod_1"
       ],
       "registration_condition": {
         "raw": "FL1423,FL1421,FL1422",
@@ -448,10 +1237,10 @@
       "credits": 3,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Ngoại ngữ 2 (chọn 1 trong 3 ngoại ngữ)",
+      "category": "Mô đun 2: Ngoại ngữ 2 – Tiếng Nhật",
       "department": "KNN",
       "group_ids": [
-        "group_khoi_2"
+        "group_mod_2"
       ],
       "registration_condition": {
         "raw": "",
@@ -465,10 +1254,10 @@
       "credits": 3,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Ngoại ngữ 2 (chọn 1 trong 3 ngoại ngữ)",
+      "category": "Mô đun 2: Ngoại ngữ 2 – Tiếng Nhật",
       "department": "KNN",
       "group_ids": [
-        "group_khoi_2"
+        "group_mod_2"
       ],
       "registration_condition": {
         "raw": "FL1431/FL1410",
@@ -499,10 +1288,10 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Ngoại ngữ 2 (chọn 1 trong 3 ngoại ngữ)",
+      "category": "Mô đun 2: Ngoại ngữ 2 – Tiếng Nhật",
       "department": "KNN",
       "group_ids": [
-        "group_khoi_2"
+        "group_mod_2"
       ],
       "registration_condition": {
         "raw": "FL1432/FL1420",
@@ -533,10 +1322,10 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Ngoại ngữ 2 (chọn 1 trong 3 ngoại ngữ)",
+      "category": "Mô đun 2: Ngoại ngữ 2 – Tiếng Nhật",
       "department": "KNN",
       "group_ids": [
-        "group_khoi_2"
+        "group_mod_2"
       ],
       "registration_condition": {
         "raw": "FL1433,FL1431,FL1432",
@@ -567,10 +1356,10 @@
       "credits": 3,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Ngoại ngữ 2 (chọn 1 trong 3 ngoại ngữ)",
+      "category": "Mô đun 3: Ngoại ngữ 2 – Tiếng Trung",
       "department": "KNN",
       "group_ids": [
-        "group_khoi_2"
+        "group_mod_3"
       ],
       "registration_condition": {
         "raw": "",
@@ -584,10 +1373,10 @@
       "credits": 3,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Ngoại ngữ 2 (chọn 1 trong 3 ngoại ngữ)",
+      "category": "Mô đun 3: Ngoại ngữ 2 – Tiếng Trung",
       "department": "KNN",
       "group_ids": [
-        "group_khoi_2"
+        "group_mod_3"
       ],
       "registration_condition": {
         "raw": "FL1441",
@@ -610,10 +1399,10 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Ngoại ngữ 2 (chọn 1 trong 3 ngoại ngữ)",
+      "category": "Mô đun 3: Ngoại ngữ 2 – Tiếng Trung",
       "department": "KNN",
       "group_ids": [
-        "group_khoi_2"
+        "group_mod_3"
       ],
       "registration_condition": {
         "raw": "FL1442,FL1441",
@@ -640,10 +1429,10 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Ngoại ngữ 2 (chọn 1 trong 3 ngoại ngữ)",
+      "category": "Mô đun 3: Ngoại ngữ 2 – Tiếng Trung",
       "department": "KNN",
       "group_ids": [
-        "group_khoi_2"
+        "group_mod_3"
       ],
       "registration_condition": {
         "raw": "FL1443,FL1442,FL1441",
@@ -667,767 +1456,11 @@
         ]
       },
       "registration_condition_verified": true
-    },
-    {
-      "code": "FLE1101",
-      "name": "Language Communication Skills 1 (Kỹ năng giao tiếp bằng tiếng Anh 1)",
-      "credits": 4,
-      "suggested_semester": null,
-      "is_compulsory": true,
-      "category": "Cơ sở và cốt lõi ngành",
-      "department": "KNN",
-      "group_ids": [
-        "group_khoi_3"
-      ],
-      "registration_condition": {
-        "raw": "",
-        "any_of": []
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "FLE1204",
-      "name": "Language Communication Skills 2 (Kỹ năng giao tiếp bằng tiếng Anh 2)",
-      "credits": 4,
-      "suggested_semester": null,
-      "is_compulsory": true,
-      "category": "Cơ sở và cốt lõi ngành",
-      "department": "KNN",
-      "group_ids": [
-        "group_khoi_3"
-      ],
-      "registration_condition": {
-        "raw": "FLE1101",
-        "any_of": [
-          {
-            "all_of": [
-              {
-                "course_code": "FLE1101",
-                "relation": "PRIOR"
-              }
-            ]
-          }
-        ]
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "FLE2108",
-      "name": "Language Communication Skills 3 (Kỹ năng giao tiếp bằng tiếng Anh 3)",
-      "credits": 4,
-      "suggested_semester": null,
-      "is_compulsory": true,
-      "category": "Cơ sở và cốt lõi ngành",
-      "department": "KNN",
-      "group_ids": [
-        "group_khoi_3"
-      ],
-      "registration_condition": {
-        "raw": "FLE1204",
-        "any_of": [
-          {
-            "all_of": [
-              {
-                "course_code": "FLE1204",
-                "relation": "PRIOR"
-              }
-            ]
-          }
-        ]
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "FLE1102",
-      "name": "Dealing with Texts 1 (Kỹ năng đọc và xử lý văn bản tiếng Anh 1)",
-      "credits": 4,
-      "suggested_semester": null,
-      "is_compulsory": true,
-      "category": "Cơ sở và cốt lõi ngành",
-      "department": "KNN",
-      "group_ids": [
-        "group_khoi_3"
-      ],
-      "registration_condition": {
-        "raw": "",
-        "any_of": []
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "FLE1205",
-      "name": "Dealing with Texts 2 (Kỹ năng đọc và xử lý văn bản tiếng Anh 2)",
-      "credits": 3,
-      "suggested_semester": null,
-      "is_compulsory": true,
-      "category": "Cơ sở và cốt lõi ngành",
-      "department": "KNN",
-      "group_ids": [
-        "group_khoi_3"
-      ],
-      "registration_condition": {
-        "raw": "FLE1102",
-        "any_of": [
-          {
-            "all_of": [
-              {
-                "course_code": "FLE1102",
-                "relation": "PRIOR"
-              }
-            ]
-          }
-        ]
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "FLE2109",
-      "name": "Dealing with Texts 3 (Kỹ năng đọc và xử lý văn bản tiếng Anh 3)",
-      "credits": 3,
-      "suggested_semester": null,
-      "is_compulsory": true,
-      "category": "Cơ sở và cốt lõi ngành",
-      "department": "KNN",
-      "group_ids": [
-        "group_khoi_3"
-      ],
-      "registration_condition": {
-        "raw": "FLE1205",
-        "any_of": [
-          {
-            "all_of": [
-              {
-                "course_code": "FLE1205",
-                "relation": "PRIOR"
-              }
-            ]
-          }
-        ]
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "FLE1103",
-      "name": "Learning to Learn 1 (Kỹ năng học tập 1)",
-      "credits": 4,
-      "suggested_semester": null,
-      "is_compulsory": true,
-      "category": "Cơ sở và cốt lõi ngành",
-      "department": "KNN",
-      "group_ids": [
-        "group_khoi_3"
-      ],
-      "registration_condition": {
-        "raw": "",
-        "any_of": []
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "FLE1206",
-      "name": "Learning to Learn 2 (Kỹ năng học tập 2)",
-      "credits": 3,
-      "suggested_semester": null,
-      "is_compulsory": true,
-      "category": "Cơ sở và cốt lõi ngành",
-      "department": "KNN",
-      "group_ids": [
-        "group_khoi_3"
-      ],
-      "registration_condition": {
-        "raw": "FLE1103",
-        "any_of": [
-          {
-            "all_of": [
-              {
-                "course_code": "FLE1103",
-                "relation": "PRIOR"
-              }
-            ]
-          }
-        ]
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "FLE1207",
-      "name": "Professional Skills 1 (Kỹ năng nghề nghiệp 1)",
-      "credits": 4,
-      "suggested_semester": null,
-      "is_compulsory": true,
-      "category": "Cơ sở và cốt lõi ngành",
-      "department": "KNN",
-      "group_ids": [
-        "group_khoi_3"
-      ],
-      "registration_condition": {
-        "raw": "",
-        "any_of": []
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "FLE2110",
-      "name": "Professional Skills 2 (Kỹ năng nghề nghiệp 2)",
-      "credits": 4,
-      "suggested_semester": null,
-      "is_compulsory": true,
-      "category": "Cơ sở và cốt lõi ngành",
-      "department": "KNN",
-      "group_ids": [
-        "group_khoi_3"
-      ],
-      "registration_condition": {
-        "raw": "FLE1207",
-        "any_of": [
-          {
-            "all_of": [
-              {
-                "course_code": "FLE1207",
-                "relation": "PRIOR"
-              }
-            ]
-          }
-        ]
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "FLE2214",
-      "name": "Professional Skills 3 (Kỹ năng nghề nghiệp 3) (BTL)",
-      "credits": 4,
-      "suggested_semester": null,
-      "is_compulsory": true,
-      "category": "Cơ sở và cốt lõi ngành",
-      "department": "KNN",
-      "group_ids": [
-        "group_khoi_3"
-      ],
-      "registration_condition": {
-        "raw": "FLE2110",
-        "any_of": [
-          {
-            "all_of": [
-              {
-                "course_code": "FLE2110",
-                "relation": "PRIOR"
-              }
-            ]
-          }
-        ]
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "FLE2111",
-      "name": "International Studies 1 (Quốc tế học 1)",
-      "credits": 3,
-      "suggested_semester": null,
-      "is_compulsory": true,
-      "category": "Cơ sở và cốt lõi ngành",
-      "department": "KNN",
-      "group_ids": [
-        "group_khoi_3"
-      ],
-      "registration_condition": {
-        "raw": "FLE1205",
-        "any_of": [
-          {
-            "all_of": [
-              {
-                "course_code": "FLE1205",
-                "relation": "PRIOR"
-              }
-            ]
-          }
-        ]
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "FLE2215",
-      "name": "International Studies 2 (Quốc tế học 2)",
-      "credits": 3,
-      "suggested_semester": null,
-      "is_compulsory": true,
-      "category": "Cơ sở và cốt lõi ngành",
-      "department": "KNN",
-      "group_ids": [
-        "group_khoi_3"
-      ],
-      "registration_condition": {
-        "raw": "FLE1205",
-        "any_of": [
-          {
-            "all_of": [
-              {
-                "course_code": "FLE1205",
-                "relation": "PRIOR"
-              }
-            ]
-          }
-        ]
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "FLE2212",
-      "name": "English for Professional Purposes 1 (Tiếng Anh chuyên ngành 1)",
-      "credits": 4,
-      "suggested_semester": null,
-      "is_compulsory": true,
-      "category": "Cơ sở và cốt lõi ngành",
-      "department": "KNN",
-      "group_ids": [
-        "group_khoi_3"
-      ],
-      "registration_condition": {
-        "raw": "FLE2108",
-        "any_of": [
-          {
-            "all_of": [
-              {
-                "course_code": "FLE2108",
-                "relation": "PRIOR"
-              }
-            ]
-          }
-        ]
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "FLE3101",
-      "name": "English for Professional Purposes 2 (Tiếng Anh chuyên ngành 2)",
-      "credits": 4,
-      "suggested_semester": null,
-      "is_compulsory": true,
-      "category": "Cơ sở và cốt lõi ngành",
-      "department": "KNN",
-      "group_ids": [
-        "group_khoi_3"
-      ],
-      "registration_condition": {
-        "raw": "",
-        "any_of": []
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "FLE3205",
-      "name": "English for Professional Purposes 3 (Tiếng Anh chuyên ngành 3)",
-      "credits": 3,
-      "suggested_semester": null,
-      "is_compulsory": true,
-      "category": "Cơ sở và cốt lõi ngành",
-      "department": "KNN",
-      "group_ids": [
-        "group_khoi_3"
-      ],
-      "registration_condition": {
-        "raw": "",
-        "any_of": []
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "FLE2213",
-      "name": "Theory of Translation and Interpretation (Lý thuyết biên-phiên dịch)",
-      "credits": 2,
-      "suggested_semester": null,
-      "is_compulsory": true,
-      "category": "Cơ sở và cốt lõi ngành",
-      "department": "KNN",
-      "group_ids": [
-        "group_khoi_3"
-      ],
-      "registration_condition": {
-        "raw": "FLE1206",
-        "any_of": [
-          {
-            "all_of": [
-              {
-                "course_code": "FLE1206",
-                "relation": "PRIOR"
-              }
-            ]
-          }
-        ]
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "FLE3102",
-      "name": "Translation and Interpretation Practice 1 (Thực hành biên-phiên dịch 1)",
-      "credits": 4,
-      "suggested_semester": null,
-      "is_compulsory": true,
-      "category": "Cơ sở và cốt lõi ngành",
-      "department": "KNN",
-      "group_ids": [
-        "group_khoi_3"
-      ],
-      "registration_condition": {
-        "raw": "",
-        "any_of": []
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "FLE3206",
-      "name": "Translation and Interpretation Practice 2 (Thực hành biên-phiên dịch 2)",
-      "credits": 4,
-      "suggested_semester": null,
-      "is_compulsory": true,
-      "category": "Cơ sở và cốt lõi ngành",
-      "department": "KNN",
-      "group_ids": [
-        "group_khoi_3"
-      ],
-      "registration_condition": {
-        "raw": "",
-        "any_of": []
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "FLE4102",
-      "name": "Translation and Interpretation Practice 3 ((Thực hành biên-phiên dịch 3)",
-      "credits": 4,
-      "suggested_semester": null,
-      "is_compulsory": true,
-      "category": "Cơ sở và cốt lõi ngành",
-      "department": "KNN",
-      "group_ids": [
-        "group_khoi_3"
-      ],
-      "registration_condition": {
-        "raw": "",
-        "any_of": []
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "FLE3103",
-      "name": "Language Awareness (Nhận thức ngôn ngữ)",
-      "credits": 4,
-      "suggested_semester": null,
-      "is_compulsory": true,
-      "category": "Cơ sở và cốt lõi ngành",
-      "department": "KNN",
-      "group_ids": [
-        "group_khoi_3"
-      ],
-      "registration_condition": {
-        "raw": "",
-        "any_of": []
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "FLE3207",
-      "name": "Phonetics and Phonology (Ngữ âm và âm vị học)",
-      "credits": 3,
-      "suggested_semester": null,
-      "is_compulsory": true,
-      "category": "Cơ sở và cốt lõi ngành",
-      "department": "KNN",
-      "group_ids": [
-        "group_khoi_3"
-      ],
-      "registration_condition": {
-        "raw": "",
-        "any_of": []
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "FLE4103",
-      "name": "English Literature (Văn học Anh)",
-      "credits": 4,
-      "suggested_semester": null,
-      "is_compulsory": true,
-      "category": "Cơ sở và cốt lõi ngành",
-      "department": "KNN",
-      "group_ids": [
-        "group_khoi_3"
-      ],
-      "registration_condition": {
-        "raw": "",
-        "any_of": []
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "FLE3204",
-      "name": "Research Methodology (Phương pháp nghiên cứu khoa học) (BTL)",
-      "credits": 4,
-      "suggested_semester": null,
-      "is_compulsory": true,
-      "category": "Cơ sở và cốt lõi ngành",
-      "department": "KNN",
-      "group_ids": [
-        "group_khoi_3"
-      ],
-      "registration_condition": {
-        "raw": "",
-        "any_of": []
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "FLE4101",
-      "name": "English for Professional Purposes 4 (Tiếng Anh chuyên ngành 4)",
-      "credits": 4,
-      "suggested_semester": null,
-      "is_compulsory": false,
-      "category": "Môn tự chọn (chọn 1 trong 2 môn)",
-      "department": "KNN",
-      "group_ids": [
-        "group_khoi_4"
-      ],
-      "registration_condition": {
-        "raw": "",
-        "any_of": []
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "FLE4104",
-      "name": "Introduction to English Language Teaching (Phương pháp giảng dạy tiếng Anh) (BTL)",
-      "credits": 4,
-      "suggested_semester": null,
-      "is_compulsory": false,
-      "category": "Môn tự chọn (chọn 1 trong 2 môn)",
-      "department": "KNN",
-      "group_ids": [
-        "group_khoi_4"
-      ],
-      "registration_condition": {
-        "raw": "",
-        "any_of": []
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "FLE4205",
-      "name": "Work Placement (Thực tập tốt nghiệp)",
-      "credits": 4,
-      "suggested_semester": null,
-      "is_compulsory": true,
-      "category": "Work Placement (Thực tập tốt nghiệp)",
-      "department": "KNN",
-      "group_ids": [
-        "group_khoi_5"
-      ],
-      "registration_condition": {
-        "raw": "FLE3206",
-        "any_of": [
-          {
-            "all_of": [
-              {
-                "course_code": "FLE3206",
-                "relation": "PRIOR"
-              }
-            ]
-          }
-        ]
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "FLE4206",
-      "name": "Graduation Paper in English (Khóa luận tốt nghiệp)",
-      "credits": 8,
-      "suggested_semester": null,
-      "is_compulsory": true,
-      "category": "Graduation Paper in English (Khóa luận tốt nghiệp)",
-      "department": "KNN",
-      "group_ids": [
-        "group_khoi_6"
-      ],
-      "registration_condition": {
-        "raw": "FLE3204",
-        "any_of": [
-          {
-            "all_of": [
-              {
-                "course_code": "FLE3204",
-                "relation": "PRIOR"
-              }
-            ]
-          }
-        ]
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "PE1010",
-      "name": "Giáo dục thể chất A",
-      "credits": 1,
-      "suggested_semester": null,
-      "is_compulsory": false,
-      "category": "Giáo dục thể chất",
-      "department": "BGDTC",
-      "group_ids": [
-        "group_khoi_7"
-      ],
-      "registration_condition": {
-        "raw": "",
-        "any_of": []
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "PE1020",
-      "name": "Giáo dục thể chất B",
-      "credits": 1,
-      "suggested_semester": null,
-      "is_compulsory": false,
-      "category": "Giáo dục thể chất",
-      "department": "BGDTC",
-      "group_ids": [
-        "group_khoi_7"
-      ],
-      "registration_condition": {
-        "raw": "",
-        "any_of": []
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "PE1030",
-      "name": "Giáo dục thể chất C",
-      "credits": 1,
-      "suggested_semester": null,
-      "is_compulsory": false,
-      "category": "Giáo dục thể chất",
-      "department": "BGDTC",
-      "group_ids": [
-        "group_khoi_7"
-      ],
-      "registration_condition": {
-        "raw": "",
-        "any_of": []
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "PE2010",
-      "name": "Giáo dục thể chất D",
-      "credits": 1,
-      "suggested_semester": null,
-      "is_compulsory": false,
-      "category": "Giáo dục thể chất",
-      "department": "BGDTC",
-      "group_ids": [
-        "group_khoi_7"
-      ],
-      "registration_condition": {
-        "raw": "",
-        "any_of": []
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "PE2020",
-      "name": "Giáo dục thể chất E",
-      "credits": 1,
-      "suggested_semester": null,
-      "is_compulsory": false,
-      "category": "Giáo dục thể chất",
-      "department": "BGDTC",
-      "group_ids": [
-        "group_khoi_7"
-      ],
-      "registration_condition": {
-        "raw": "PE2010",
-        "any_of": [
-          {
-            "all_of": [
-              {
-                "course_code": "PE2010",
-                "relation": "PRIOR"
-              }
-            ]
-          }
-        ]
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "MIL1110",
-      "name": "Đường lối quân sự của Đảng Cộng sản Việt Nam",
-      "credits": 3,
-      "suggested_semester": null,
-      "is_compulsory": false,
-      "category": "Giáo dục Quốc phòng – An ninh",
-      "department": "KGDQP",
-      "group_ids": [
-        "group_khoi_8"
-      ],
-      "registration_condition": {
-        "raw": "",
-        "any_of": []
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "MIL1120",
-      "name": "Công tác Quốc phòng – An ninh",
-      "credits": 3,
-      "suggested_semester": null,
-      "is_compulsory": false,
-      "category": "Giáo dục Quốc phòng – An ninh",
-      "department": "KGDQP",
-      "group_ids": [
-        "group_khoi_8"
-      ],
-      "registration_condition": {
-        "raw": "MIL1110",
-        "any_of": [
-          {
-            "all_of": [
-              {
-                "course_code": "MIL1110",
-                "relation": "PRIOR"
-              }
-            ]
-          }
-        ]
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "MIL1130",
-      "name": "Quân sự chung",
-      "credits": 4,
-      "suggested_semester": null,
-      "is_compulsory": false,
-      "category": "Giáo dục Quốc phòng – An ninh",
-      "department": "KGDQP",
-      "group_ids": [
-        "group_khoi_8"
-      ],
-      "registration_condition": {
-        "raw": "MIL1120",
-        "any_of": [
-          {
-            "all_of": [
-              {
-                "course_code": "MIL1120",
-                "relation": "PRIOR"
-              }
-            ]
-          }
-        ]
-      },
-      "registration_condition_verified": true
     }
   ],
   "non_credit_group_ids": [
-    "group_khoi_7",
-    "group_khoi_8"
+    "group_khoi_6",
+    "group_khoi_7"
   ],
   "build_warnings": [
     "CTĐT FL2-2022 được nhập tự động từ tài liệu công khai: https://sofl.hust.edu.vn/nganh-fl2 (truy cập 2026-10-27). Kiểm tra tự động, chưa đối chiếu thủ công.",

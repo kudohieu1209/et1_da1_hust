@@ -395,9 +395,9 @@
       ]
     },
     {
-      "name": "Kiến thức bổ trợ Soft skills",
+      "name": "Kiến thức bổ trợ bắt buộc: Technical Writing and Presentation",
       "kind": "block",
-      "required_credits": 9,
+      "required_credits": 3,
       "counts_toward_degree": true,
       "courses": [
         {
@@ -405,8 +405,16 @@
           "name": "Technical Writing and Presentation",
           "credits": 3.0,
           "suggested_semester": null,
-          "compulsory": null
-        },
+          "compulsory": true
+        }
+      ]
+    },
+    {
+      "name": "Kiến thức bổ trợ tự chọn (Soft skills)",
+      "kind": "block",
+      "required_credits": 6,
+      "counts_toward_degree": true,
+      "courses": [
         {
           "code": "EM1010",
           "name": "Quản trị học đại cương Introduction to Management",
@@ -445,6 +453,34 @@
         {
           "code": "TEX3123",
           "name": "Thiết kế mỹ thuật công nghiệp Industrial Design",
+          "credits": 2.0,
+          "suggested_semester": null,
+          "compulsory": null
+        },
+        {
+          "code": "CH2021",
+          "name": "Đổi mới sáng tạo và khởi nghiệp",
+          "credits": 2.0,
+          "suggested_semester": null,
+          "compulsory": null
+        },
+        {
+          "code": "ED3220E",
+          "name": "Kỹ năng mềm",
+          "credits": 2.0,
+          "suggested_semester": null,
+          "compulsory": null
+        },
+        {
+          "code": "ME3123",
+          "name": "Thiết kế mỹ thuật công nghiệp",
+          "credits": 2.0,
+          "suggested_semester": null,
+          "compulsory": null
+        },
+        {
+          "code": "ME3124",
+          "name": "Thiết kế quảng bá sản phẩm",
           "credits": 2.0,
           "suggested_semester": null,
           "compulsory": null
@@ -551,6 +587,8 @@
     "graduation_rule=null: chưa xác minh đầy đủ công thức/quy tắc chọn các khối, mô-đun từ tài liệu; danh sách học phần không tự xác định điều kiện tốt nghiệp.",
     "code/name=null ở học phần có ô mã/tên trống hoặc ô gộp không tách chắc chắn; không bổ sung mã/tên từ CTĐT ngành khác.",
     "Rà lại ranh giới khối theo trang/bảng/dòng của bản gốc ngày 2026-10-28; không dùng mã học phần 5xxx/6xxx để tự suy ra bậc học khi nguồn đã có ranh giới cử nhân rõ ràng.",
-    "Đối chiếu required_credits (chỉ tính một lựa chọn ở mỗi nhóm mô-đun): 132 TC; total_credits=132 TC; chênh lệch +0 TC. Tổng khớp."
+    "Đối chiếu required_credits (chỉ tính một lựa chọn ở mỗi nhóm mô-đun): 132 TC; total_credits=132 TC; chênh lệch +0 TC. Tổng khớp.",
+    "Bổ sung CH2021, ED3220E, ME3123, ME3124 (2 TC) theo QĐ 10809/QĐ-ĐHBK ngày 07/9/2026 áp dụng cho K70 (PDF trang 5). Giữ TEX3123 của khung trước để không mất TC của sinh viên đã học, dù phụ lục mới không còn mã này.",
+    "Khối bổ trợ 9 TC gồm hai phần đều bắt buộc: BF2020 Technical Writing and Presentation 3 TC và 6 TC kỹ năng khác (PDF trang 1 và 4; PDF QĐ 10809 trang 5); tách thành hai nhóm riêng."
   ]
 }

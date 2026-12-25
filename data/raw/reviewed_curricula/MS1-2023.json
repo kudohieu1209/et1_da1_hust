@@ -350,9 +350,24 @@
       ]
     },
     {
-      "name": "Kiến thức bổ trợ (Soft skills)",
+      "name": "Kiến thức bổ trợ bắt buộc: Technical Writing and Presentation",
       "kind": "block",
-      "required_credits": 9,
+      "required_credits": 3,
+      "counts_toward_degree": true,
+      "courses": [
+        {
+          "code": "MSE2024",
+          "name": "Technical Writing and Presentation",
+          "credits": 3.0,
+          "suggested_semester": null,
+          "compulsory": true
+        }
+      ]
+    },
+    {
+      "name": "Kiến thức bổ trợ tự chọn (Soft skills)",
+      "kind": "block",
+      "required_credits": 6,
       "counts_toward_degree": true,
       "courses": [
         {
@@ -394,13 +409,6 @@
           "code": "TEX3123",
           "name": "Thiết kế mỹ thuật công nghiệp (Industrial Design)",
           "credits": 2.0,
-          "suggested_semester": null,
-          "compulsory": null
-        },
-        {
-          "code": "MSE2024",
-          "name": "Technical Writing and Presentation",
-          "credits": 3.0,
           "suggested_semester": null,
           "compulsory": null
         }
@@ -967,7 +975,8 @@
     "Đối chiếu required_credits (chỉ tính một lựa chọn ở mỗi nhóm mô-đun): 132 TC; total_credits=132 TC; chênh lệch +0 TC. Tổng khớp.",
     "Trang 1 ghi áp dụng từ K65. Bản chụp cập nhật 2023 được dùng cho các khóa K67–K70 đang khảo sát.",
     "Dùng bảng chi tiết: cốt lõi chung 38 TC + cốt lõi định hướng 10 TC (trang 3–5), khác tóm tắt 34+14 ở trang 1.",
-    "Ghép mô-đun cốt lõi 1 với chuyên ngành 1.1–1.5, cốt lõi 2 với chuyên ngành 2.1; mỗi tổ hợp 26 TC. Tổng 132 TC không cộng trùng hai tầng mô-đun."
+    "Ghép mô-đun cốt lõi 1 với chuyên ngành 1.1–1.5, cốt lõi 2 với chuyên ngành 2.1; mỗi tổ hợp 26 TC. Tổng 132 TC không cộng trùng hai tầng mô-đun.",
+    "Khối bổ trợ 9 TC gồm hai phần đều bắt buộc: MSE2024 Technical Writing and Presentation 3 TC và 6 TC kỹ năng khác (PDF trang 1 và 5); tách thành hai nhóm riêng."
   ],
   "source_review": {
     "reviewed_by": "source-review-20261101",
@@ -981,7 +990,8 @@
     "resolution": [
       "Trang 1 ghi áp dụng từ K65. Bản chụp cập nhật 2023 được dùng cho các khóa K67–K70 đang khảo sát.",
       "Dùng bảng chi tiết: cốt lõi chung 38 TC + cốt lõi định hướng 10 TC (trang 3–5), khác tóm tắt 34+14 ở trang 1.",
-      "Ghép mô-đun cốt lõi 1 với chuyên ngành 1.1–1.5, cốt lõi 2 với chuyên ngành 2.1; mỗi tổ hợp 26 TC. Tổng 132 TC không cộng trùng hai tầng mô-đun."
+      "Ghép mô-đun cốt lõi 1 với chuyên ngành 1.1–1.5, cốt lõi 2 với chuyên ngành 2.1; mỗi tổ hợp 26 TC. Tổng 132 TC không cộng trùng hai tầng mô-đun.",
+      "Khối bổ trợ 9 TC gồm hai phần đều bắt buộc: MSE2024 Technical Writing and Presentation 3 TC và 6 TC kỹ năng khác (PDF trang 1 và 5); tách thành hai nhóm riêng."
     ]
   }
 }

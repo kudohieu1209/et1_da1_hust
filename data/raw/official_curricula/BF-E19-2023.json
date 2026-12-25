@@ -141,6 +141,27 @@
       "counts_toward_degree": true,
       "courses": [
         {
+          "code": "FL1141",
+          "name": "Practical grammar for writing",
+          "credits": 3.0,
+          "suggested_semester": null,
+          "compulsory": null
+        },
+        {
+          "code": "FL1142",
+          "name": "Communication skills I",
+          "credits": 3.0,
+          "suggested_semester": null,
+          "compulsory": null
+        },
+        {
+          "code": "FL1143",
+          "name": "Working with text I",
+          "credits": 3.0,
+          "suggested_semester": null,
+          "compulsory": null
+        },
+        {
           "code": "FL1144",
           "name": "Listening",
           "credits": 3.0,
@@ -197,6 +218,20 @@
           "compulsory": null
         },
         {
+          "code": "FL1121",
+          "name": "IELTS Speaking 1",
+          "credits": 1.0,
+          "suggested_semester": null,
+          "compulsory": null
+        },
+        {
+          "code": "FL1122",
+          "name": "IELTS Reading 1",
+          "credits": 1.0,
+          "suggested_semester": null,
+          "compulsory": null
+        },
+        {
           "code": "FL1123",
           "name": "IELTS Writing 1",
           "credits": 2.0,
@@ -211,16 +246,23 @@
           "compulsory": null
         },
         {
-          "code": "FL1127",
-          "name": "IELIS Writing 2",
-          "credits": 2.0,
+          "code": "FL1125",
+          "name": "IELTS Speaking 2",
+          "credits": 1.0,
           "suggested_semester": null,
           "compulsory": null
         },
         {
-          "code": "FL1142",
-          "name": "Communication skills I",
-          "credits": 3.0,
+          "code": "FL1126",
+          "name": "IELTS Reading 2",
+          "credits": 1.0,
+          "suggested_semester": null,
+          "compulsory": null
+        },
+        {
+          "code": "FL1127",
+          "name": "IELIS Writing 2",
+          "credits": 2.0,
           "suggested_semester": null,
           "compulsory": null
         }
@@ -467,9 +509,9 @@
       ]
     },
     {
-      "name": "Kiến thức bổ trợ Soft skills",
+      "name": "Kiến thức bổ trợ bắt buộc: Technical Writing and Presentation",
       "kind": "block",
-      "required_credits": 9,
+      "required_credits": 3,
       "counts_toward_degree": true,
       "courses": [
         {
@@ -477,8 +519,16 @@
           "name": "Technical Writing and Presentation",
           "credits": 3.0,
           "suggested_semester": null,
-          "compulsory": null
-        },
+          "compulsory": true
+        }
+      ]
+    },
+    {
+      "name": "Kiến thức bổ trợ tự chọn (Soft skills)",
+      "kind": "block",
+      "required_credits": 6,
+      "counts_toward_degree": true,
+      "courses": [
         {
           "code": "EM1010",
           "name": "Quản trị học đại cương Introduction to Management",
@@ -618,6 +668,8 @@
     "graduation_rule=null: chưa xác minh đầy đủ công thức/quy tắc chọn các khối, mô-đun từ tài liệu; danh sách học phần không tự xác định điều kiện tốt nghiệp.",
     "code/name=null ở học phần có ô mã/tên trống hoặc ô gộp không tách chắc chắn; không bổ sung mã/tên từ CTĐT ngành khác.",
     "Rà lại ranh giới khối theo trang/bảng/dòng của bản gốc ngày 2026-10-28; không dùng mã học phần 5xxx/6xxx để tự suy ra bậc học khi nguồn đã có ranh giới cử nhân rõ ràng.",
-    "Đối chiếu required_credits (chỉ tính một lựa chọn ở mỗi nhóm mô-đun): 132 TC; total_credits=132 TC; chênh lệch +0 TC. Tổng khớp."
+    "Đối chiếu required_credits (chỉ tính một lựa chọn ở mỗi nhóm mô-đun): 132 TC; total_credits=132 TC; chênh lệch +0 TC. Tổng khớp.",
+    "Bổ sung FL1141, FL1143 (3 TC) và FL1121, FL1122, FL1125, FL1126 (1 TC) theo PDF trang 4, STT 15, 17, 26, 27, 30, 31; bản chép trước bỏ sót vì PDF gõ chữ l thay số 1.",
+    "Khối bổ trợ 9 TC gồm hai phần đều bắt buộc: BF2020 Technical Writing and Presentation 3 TC và 6 TC kỹ năng khác (PDF trang 2 và 6); tách thành hai nhóm riêng."
   ]
 }

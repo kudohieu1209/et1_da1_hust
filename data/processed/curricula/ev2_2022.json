@@ -13,7 +13,7 @@
       "id": "public_curriculum_ev2",
       "kind": "PUBLIC_HUST_CURRICULUM_EXTRACTION",
       "file": "data/raw/official_curricula/EV2-2022.json",
-      "sha256": "52acb61d33c0d43627779f55a357bf2d1d01217d4f6f36c21bf1af12e24848d2",
+      "sha256": "46505b113c906890c2f448f4706a12de8e3c7dba1c413d86153e6896304db339",
       "authority": "Đại học Bách khoa Hà Nội / đơn vị quản lý chương trình",
       "contains_personal_data": false,
       "personal_data_included_in_output": false
@@ -43,16 +43,21 @@
         {
           "type": "GROUP_CREDITS",
           "group_id": "group_khoi_4",
-          "required_credits": 9
+          "required_credits": 3
         },
         {
           "type": "GROUP_CREDITS",
           "group_id": "group_khoi_5",
-          "required_credits": 48
+          "required_credits": 6
         },
         {
           "type": "GROUP_CREDITS",
           "group_id": "group_khoi_6",
+          "required_credits": 48
+        },
+        {
+          "type": "GROUP_CREDITS",
+          "group_id": "group_khoi_7",
           "required_credits": 8
         },
         {
@@ -129,16 +134,10 @@
     {
       "id": "group_khoi_4",
       "source_group_code": "KHOI4",
-      "name": "Kiến thức bổ trợ (Soft skills) Thời gian linh hoạt theo kế hoạch học tập của sinh viên",
-      "course_count_reported": 7,
-      "catalog_credits": 15,
+      "name": "Kiến thức bổ trợ bắt buộc: Technical Writing and Presentation",
+      "course_count_reported": 1,
+      "catalog_credits": 3,
       "course_codes": [
-        "EM1010",
-        "EM1180",
-        "ED3280",
-        "ED3220",
-        "ET3262",
-        "TEX3123",
         "EV2020"
       ],
       "counts_toward_degree_credits": true
@@ -146,6 +145,22 @@
     {
       "id": "group_khoi_5",
       "source_group_code": "KHOI5",
+      "name": "Kiến thức bổ trợ tự chọn (Soft skills)",
+      "course_count_reported": 6,
+      "catalog_credits": 12,
+      "course_codes": [
+        "EM1010",
+        "EM1180",
+        "ED3280",
+        "ED3220",
+        "ET3262",
+        "TEX3123"
+      ],
+      "counts_toward_degree_credits": true
+    },
+    {
+      "id": "group_khoi_6",
+      "source_group_code": "KHOI6",
       "name": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "course_count_reported": 21,
       "catalog_credits": 48,
@@ -175,8 +190,8 @@
       "counts_toward_degree_credits": true
     },
     {
-      "id": "group_khoi_6",
-      "source_group_code": "KHOI6",
+      "id": "group_khoi_7",
+      "source_group_code": "KHOI7",
       "name": "Thực tập kỹ thuật và đồ án tốt nghiệp (Áp dụng đối với SV tốt nghiệp cử nhân, không đăng ký chương trình tích hợp)",
       "course_count_reported": 3,
       "catalog_credits": 16,
@@ -188,8 +203,8 @@
       "counts_toward_degree_credits": true
     },
     {
-      "id": "group_khoi_7",
-      "source_group_code": "KHOI7",
+      "id": "group_khoi_8",
+      "source_group_code": "KHOI8",
       "name": "Giáo dục thể chất (Physical Education)",
       "course_count_reported": 2,
       "catalog_credits": 2,
@@ -200,8 +215,8 @@
       "counts_toward_degree_credits": false
     },
     {
-      "id": "group_khoi_8",
-      "source_group_code": "KHOI8",
+      "id": "group_khoi_9",
+      "source_group_code": "KHOI9",
       "name": "Giáo dục Quốc phòng – An ninh (165 tiết) (Military Education)",
       "course_count_reported": 3,
       "catalog_credits": 0,
@@ -659,15 +674,32 @@
       "registration_condition_verified": true
     },
     {
+      "code": "EV2020",
+      "name": "Technical Writing and Presentation",
+      "credits": 3,
+      "suggested_semester": null,
+      "is_compulsory": true,
+      "category": "Kiến thức bổ trợ bắt buộc: Technical Writing and Presentation",
+      "department": "THKHSS",
+      "group_ids": [
+        "group_khoi_4"
+      ],
+      "registration_condition": {
+        "raw": "",
+        "any_of": []
+      },
+      "registration_condition_verified": true
+    },
+    {
       "code": "EM1010",
       "name": "Quản trị học đại cương (Introduction to Management)",
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Kiến thức bổ trợ (Soft skills) Thời gian linh hoạt theo kế hoạch học tập của sinh viên",
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
       "department": "KKTVQL",
       "group_ids": [
-        "group_khoi_4"
+        "group_khoi_5"
       ],
       "registration_condition": {
         "raw": "",
@@ -681,10 +713,10 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Kiến thức bổ trợ (Soft skills) Thời gian linh hoạt theo kế hoạch học tập của sinh viên",
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
       "department": "KKTVQL",
       "group_ids": [
-        "group_khoi_4"
+        "group_khoi_5"
       ],
       "registration_condition": {
         "raw": "",
@@ -698,10 +730,10 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Kiến thức bổ trợ (Soft skills) Thời gian linh hoạt theo kế hoạch học tập của sinh viên",
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
       "department": "KSPKT",
       "group_ids": [
-        "group_khoi_4"
+        "group_khoi_5"
       ],
       "registration_condition": {
         "raw": "",
@@ -715,10 +747,10 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Kiến thức bổ trợ (Soft skills) Thời gian linh hoạt theo kế hoạch học tập của sinh viên",
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
       "department": "KSPKT",
       "group_ids": [
-        "group_khoi_4"
+        "group_khoi_5"
       ],
       "registration_condition": {
         "raw": "",
@@ -732,10 +764,10 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Kiến thức bổ trợ (Soft skills) Thời gian linh hoạt theo kế hoạch học tập của sinh viên",
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
       "department": "TDDT",
       "group_ids": [
-        "group_khoi_4"
+        "group_khoi_5"
       ],
       "registration_condition": {
         "raw": "",
@@ -749,27 +781,10 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Kiến thức bổ trợ (Soft skills) Thời gian linh hoạt theo kế hoạch học tập của sinh viên",
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
       "department": "TVL",
       "group_ids": [
-        "group_khoi_4"
-      ],
-      "registration_condition": {
-        "raw": "",
-        "any_of": []
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "EV2020",
-      "name": "Technical Writing and Presentation",
-      "credits": 3,
-      "suggested_semester": null,
-      "is_compulsory": false,
-      "category": "Kiến thức bổ trợ (Soft skills) Thời gian linh hoạt theo kế hoạch học tập của sinh viên",
-      "department": "THKHSS",
-      "group_ids": [
-        "group_khoi_4"
+        "group_khoi_5"
       ],
       "registration_condition": {
         "raw": "",
@@ -786,7 +801,7 @@
       "category": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -803,7 +818,7 @@
       "category": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -820,7 +835,7 @@
       "category": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -837,7 +852,7 @@
       "category": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -854,7 +869,7 @@
       "category": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -871,7 +886,7 @@
       "category": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -888,7 +903,7 @@
       "category": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -905,7 +920,7 @@
       "category": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -922,7 +937,7 @@
       "category": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -939,7 +954,7 @@
       "category": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -956,7 +971,7 @@
       "category": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "(EV3114,(EV3117/EV3113))/EV3106",
@@ -1002,7 +1017,7 @@
       "category": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -1019,7 +1034,7 @@
       "category": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -1036,7 +1051,7 @@
       "category": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -1053,7 +1068,7 @@
       "category": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -1070,7 +1085,7 @@
       "category": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -1087,7 +1102,7 @@
       "category": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -1104,7 +1119,7 @@
       "category": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -1121,7 +1136,7 @@
       "category": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -1138,7 +1153,7 @@
       "category": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -1155,7 +1170,7 @@
       "category": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "EV3103/EV2252",
@@ -1189,7 +1204,7 @@
       "category": "Thực tập kỹ thuật và đồ án tốt nghiệp (Áp dụng đối với SV tốt nghiệp cử nhân, không đăng ký chương trình tích hợp)",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_6"
+        "group_khoi_7"
       ],
       "registration_condition": {
         "raw": "",
@@ -1206,7 +1221,7 @@
       "category": "Thực tập kỹ thuật và đồ án tốt nghiệp (Áp dụng đối với SV tốt nghiệp cử nhân, không đăng ký chương trình tích hợp)",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_6"
+        "group_khoi_7"
       ],
       "registration_condition": {
         "raw": "EV3254,EV3226,EV3261,EV3262,EV4223,EV3298",
@@ -1252,7 +1267,7 @@
       "category": "Thực tập kỹ thuật và đồ án tốt nghiệp (Áp dụng đối với SV tốt nghiệp cử nhân, không đăng ký chương trình tích hợp)",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_6"
+        "group_khoi_7"
       ],
       "registration_condition": {
         "raw": "EV3254,EV3226,EV3261,EV3262,EV4223",
@@ -1294,7 +1309,7 @@
       "category": "Giáo dục thể chất (Physical Education)",
       "department": "BGDTC",
       "group_ids": [
-        "group_khoi_7"
+        "group_khoi_8"
       ],
       "registration_condition": {
         "raw": "",
@@ -1311,7 +1326,7 @@
       "category": "Giáo dục thể chất (Physical Education)",
       "department": "BGDTC",
       "group_ids": [
-        "group_khoi_7"
+        "group_khoi_8"
       ],
       "registration_condition": {
         "raw": "",
@@ -1328,7 +1343,7 @@
       "category": "Giáo dục Quốc phòng – An ninh (165 tiết) (Military Education)",
       "department": "KGDQP",
       "group_ids": [
-        "group_khoi_8"
+        "group_khoi_9"
       ],
       "registration_condition": {
         "raw": "",
@@ -1345,7 +1360,7 @@
       "category": "Giáo dục Quốc phòng – An ninh (165 tiết) (Military Education)",
       "department": "KGDQP",
       "group_ids": [
-        "group_khoi_8"
+        "group_khoi_9"
       ],
       "registration_condition": {
         "raw": "MIL1110",
@@ -1371,7 +1386,7 @@
       "category": "Giáo dục Quốc phòng – An ninh (165 tiết) (Military Education)",
       "department": "KGDQP",
       "group_ids": [
-        "group_khoi_8"
+        "group_khoi_9"
       ],
       "registration_condition": {
         "raw": "MIL1120",
@@ -1598,8 +1613,8 @@
     }
   ],
   "non_credit_group_ids": [
-    "group_khoi_7",
-    "group_khoi_8"
+    "group_khoi_8",
+    "group_khoi_9"
   ],
   "build_warnings": [
     "CTĐT EV2-2022 được nhập tự động từ tài liệu công khai: https://scls.hust.edu.vn/index.php?language=vi&nv=download&op=down&filename=2022_scls_ev2_ql_tai_nguyen_moi_truong_khung_ctdt.pdf (truy cập 2026-10-27). Kiểm tra tự động, chưa đối chiếu thủ công.",

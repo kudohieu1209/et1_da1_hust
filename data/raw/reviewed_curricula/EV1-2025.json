@@ -381,9 +381,24 @@
       ]
     },
     {
-      "name": "B2. Kiến thức bổ trợ (Soft skills)",
+      "name": "Kiến thức bổ trợ bắt buộc: Technical Writing and Presentation",
       "kind": "block",
-      "required_credits": 9,
+      "required_credits": 3,
+      "counts_toward_degree": true,
+      "courses": [
+        {
+          "code": "EV2020",
+          "name": "Technical Writing and Presentation",
+          "credits": 3.0,
+          "suggested_semester": null,
+          "compulsory": true
+        }
+      ]
+    },
+    {
+      "name": "Kiến thức bổ trợ tự chọn (Soft skills)",
+      "kind": "block",
+      "required_credits": 6,
       "counts_toward_degree": true,
       "courses": [
         {
@@ -439,13 +454,6 @@
           "code": "CH2021",
           "name": "Đổi mới sáng tạo và khởi nghiệp (Innovation and Entrepreneurship)",
           "credits": 2.0,
-          "suggested_semester": null,
-          "compulsory": null
-        },
-        {
-          "code": "EV2020",
-          "name": "Technical Writing and Presentation",
-          "credits": 3.0,
           "suggested_semester": null,
           "compulsory": null
         }
@@ -723,7 +731,8 @@
     "Trang 7 có hai tiêu đề B4.1/B4.2, gộp thành một khối tốt nghiệp 8 TC với hai lựa chọn thay thế; không để ba học phần tốt nghiệp trong mô đun 3. Mô đun 3 lặp EV4222/EV4223/EV4224 tại STT 75–77 và 83–85 ngay trong nguồn; giữ các dòng lặp và không tự xóa để cân bằng tín chỉ. Một số ô tín chỉ kỳ học ghi 2 khác thời lượng đầu dòng 3; credits giữ theo biểu thức khối lượng nguồn.",
     "Đối chiếu required_credits (chỉ tính một lựa chọn ở mỗi nhóm mô-đun): 132 TC; total_credits=132 TC; chênh lệch +0 TC. Tổng khớp.",
     "Khung Kỹ thuật Môi trường K70 có tổng 132 TC: 13+32+50+9+20+8; chỉ chọn một mô-đun 20 TC.",
-    "Tám mã học phần mới chưa có trong snapshot CTT vẫn lấy tín chỉ từ tài liệu CTĐT chính thức; điều kiện đăng ký giữ trạng thái chưa xác minh."
+    "Tám mã học phần mới chưa có trong snapshot CTT vẫn lấy tín chỉ từ tài liệu CTĐT chính thức; điều kiện đăng ký giữ trạng thái chưa xác minh.",
+    "Khối bổ trợ 9 TC gồm hai phần đều bắt buộc: EV2020 Technical Writing and Presentation 3 TC và 6 TC kỹ năng khác (PDF trang 1 và 5); tách thành hai nhóm riêng."
   ],
   "source_review": {
     "reviewed_by": "source-review-20261101",
@@ -736,7 +745,8 @@
     ],
     "resolution": [
       "Khung Kỹ thuật Môi trường K70 có tổng 132 TC: 13+32+50+9+20+8; chỉ chọn một mô-đun 20 TC.",
-      "Tám mã học phần mới chưa có trong snapshot CTT vẫn lấy tín chỉ từ tài liệu CTĐT chính thức; điều kiện đăng ký giữ trạng thái chưa xác minh."
+      "Tám mã học phần mới chưa có trong snapshot CTT vẫn lấy tín chỉ từ tài liệu CTĐT chính thức; điều kiện đăng ký giữ trạng thái chưa xác minh.",
+      "Khối bổ trợ 9 TC gồm hai phần đều bắt buộc: EV2020 Technical Writing and Presentation 3 TC và 6 TC kỹ năng khác (PDF trang 1 và 5); tách thành hai nhóm riêng."
     ]
   }
 }

@@ -13,7 +13,7 @@
       "id": "public_curriculum_ev1",
       "kind": "PUBLIC_HUST_CURRICULUM_EXTRACTION",
       "file": "data/raw/reviewed_curricula/EV1-2025.json",
-      "sha256": "0b9e6402c8671feff7c6dda430cb7d588e15f6af2bc8e45c18b032e3731a500d",
+      "sha256": "c635f2be1a65beb1da53d50fb6e7586fab7e55aa550115724a6b740b26912190",
       "authority": "Đại học Bách khoa Hà Nội / đơn vị quản lý chương trình",
       "contains_personal_data": false,
       "personal_data_included_in_output": false
@@ -52,11 +52,16 @@
         {
           "type": "GROUP_CREDITS",
           "group_id": "group_khoi_4",
-          "required_credits": 9
+          "required_credits": 3
         },
         {
           "type": "GROUP_CREDITS",
           "group_id": "group_khoi_5",
+          "required_credits": 6
+        },
+        {
+          "type": "GROUP_CREDITS",
+          "group_id": "group_khoi_6",
           "required_credits": 8
         },
         {
@@ -154,9 +159,20 @@
     {
       "id": "group_khoi_4",
       "source_group_code": "KHOI4",
-      "name": "B2. Kiến thức bổ trợ (Soft skills)",
-      "course_count_reported": 9,
-      "catalog_credits": 19,
+      "name": "Kiến thức bổ trợ bắt buộc: Technical Writing and Presentation",
+      "course_count_reported": 1,
+      "catalog_credits": 3,
+      "course_codes": [
+        "EV2020"
+      ],
+      "counts_toward_degree_credits": true
+    },
+    {
+      "id": "group_khoi_5",
+      "source_group_code": "KHOI5",
+      "name": "Kiến thức bổ trợ tự chọn (Soft skills)",
+      "course_count_reported": 8,
+      "catalog_credits": 16,
       "course_codes": [
         "EM1010",
         "EM1180",
@@ -165,14 +181,13 @@
         "ET3262",
         "TEX3123",
         "ME3124",
-        "CH2021",
-        "EV2020"
+        "CH2021"
       ],
       "counts_toward_degree_credits": true
     },
     {
-      "id": "group_khoi_5",
-      "source_group_code": "KHOI5",
+      "id": "group_khoi_6",
+      "source_group_code": "KHOI6",
       "name": "B4. Tốt nghiệp cử nhân — hai lộ trình thay thế",
       "course_count_reported": 3,
       "catalog_credits": 16,
@@ -184,8 +199,8 @@
       "counts_toward_degree_credits": true
     },
     {
-      "id": "group_khoi_6",
-      "source_group_code": "KHOI6",
+      "id": "group_khoi_7",
+      "source_group_code": "KHOI7",
       "name": "A2. Giáo dục thể chất (Physical Education)",
       "course_count_reported": 2,
       "catalog_credits": 2,
@@ -196,8 +211,8 @@
       "counts_toward_degree_credits": false
     },
     {
-      "id": "group_khoi_7",
-      "source_group_code": "KHOI7",
+      "id": "group_khoi_8",
+      "source_group_code": "KHOI8",
       "name": "A3. Giáo dục Quốc phòng - An ninh (165 tiết) (Military Education)",
       "course_count_reported": 4,
       "catalog_credits": 0,
@@ -1048,15 +1063,32 @@
       "registration_condition_verified": false
     },
     {
+      "code": "EV2020",
+      "name": "Technical Writing and Presentation",
+      "credits": 3,
+      "suggested_semester": null,
+      "is_compulsory": true,
+      "category": "Kiến thức bổ trợ bắt buộc: Technical Writing and Presentation",
+      "department": "THKHSS",
+      "group_ids": [
+        "group_khoi_4"
+      ],
+      "registration_condition": {
+        "raw": "",
+        "any_of": []
+      },
+      "registration_condition_verified": true
+    },
+    {
       "code": "EM1010",
       "name": "Quản trị học đại cương (Introduction to Management)",
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "B2. Kiến thức bổ trợ (Soft skills)",
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
       "department": "KKTVQL",
       "group_ids": [
-        "group_khoi_4"
+        "group_khoi_5"
       ],
       "registration_condition": {
         "raw": "",
@@ -1070,10 +1102,10 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "B2. Kiến thức bổ trợ (Soft skills)",
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
       "department": "KKTVQL",
       "group_ids": [
-        "group_khoi_4"
+        "group_khoi_5"
       ],
       "registration_condition": {
         "raw": "",
@@ -1087,10 +1119,10 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "B2. Kiến thức bổ trợ (Soft skills)",
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
       "department": "KSPKT",
       "group_ids": [
-        "group_khoi_4"
+        "group_khoi_5"
       ],
       "registration_condition": {
         "raw": "",
@@ -1104,10 +1136,10 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "B2. Kiến thức bổ trợ (Soft skills)",
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
       "department": "KSPKT",
       "group_ids": [
-        "group_khoi_4"
+        "group_khoi_5"
       ],
       "registration_condition": {
         "raw": "",
@@ -1121,10 +1153,10 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "B2. Kiến thức bổ trợ (Soft skills)",
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
       "department": "TDDT",
       "group_ids": [
-        "group_khoi_4"
+        "group_khoi_5"
       ],
       "registration_condition": {
         "raw": "",
@@ -1138,10 +1170,10 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "B2. Kiến thức bổ trợ (Soft skills)",
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
       "department": "TVL",
       "group_ids": [
-        "group_khoi_4"
+        "group_khoi_5"
       ],
       "registration_condition": {
         "raw": "",
@@ -1155,10 +1187,10 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "B2. Kiến thức bổ trợ (Soft skills)",
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
       "department": "TCK",
       "group_ids": [
-        "group_khoi_4"
+        "group_khoi_5"
       ],
       "registration_condition": {
         "raw": "",
@@ -1172,27 +1204,10 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "B2. Kiến thức bổ trợ (Soft skills)",
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_4"
-      ],
-      "registration_condition": {
-        "raw": "",
-        "any_of": []
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "EV2020",
-      "name": "Technical Writing and Presentation",
-      "credits": 3,
-      "suggested_semester": null,
-      "is_compulsory": false,
-      "category": "B2. Kiến thức bổ trợ (Soft skills)",
-      "department": "THKHSS",
-      "group_ids": [
-        "group_khoi_4"
+        "group_khoi_5"
       ],
       "registration_condition": {
         "raw": "",
@@ -1209,7 +1224,7 @@
       "category": "B4. Tốt nghiệp cử nhân — hai lộ trình thay thế",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -1226,7 +1241,7 @@
       "category": "B4. Tốt nghiệp cử nhân — hai lộ trình thay thế",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "EV3108,EV3109,EV3118,EV3226,EV3225,EV4128/EV4238,EV3398",
@@ -1284,7 +1299,7 @@
       "category": "B4. Tốt nghiệp cử nhân — hai lộ trình thay thế",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "EV3108,EV3109,EV3118,EV3226,EV3225,EV4128/EV4238",
@@ -1338,7 +1353,7 @@
       "category": "A2. Giáo dục thể chất (Physical Education)",
       "department": "BGDTC",
       "group_ids": [
-        "group_khoi_6"
+        "group_khoi_7"
       ],
       "registration_condition": {
         "raw": "",
@@ -1355,7 +1370,7 @@
       "category": "A2. Giáo dục thể chất (Physical Education)",
       "department": "BGDTC",
       "group_ids": [
-        "group_khoi_6"
+        "group_khoi_7"
       ],
       "registration_condition": {
         "raw": "",
@@ -1372,7 +1387,7 @@
       "category": "A3. Giáo dục Quốc phòng - An ninh (165 tiết) (Military Education)",
       "department": "KGDQP",
       "group_ids": [
-        "group_khoi_7"
+        "group_khoi_8"
       ],
       "registration_condition": {
         "raw": "",
@@ -1389,7 +1404,7 @@
       "category": "A3. Giáo dục Quốc phòng - An ninh (165 tiết) (Military Education)",
       "department": "KGDQP",
       "group_ids": [
-        "group_khoi_7"
+        "group_khoi_8"
       ],
       "registration_condition": {
         "raw": "",
@@ -1406,7 +1421,7 @@
       "category": "A3. Giáo dục Quốc phòng - An ninh (165 tiết) (Military Education)",
       "department": "KGDQP",
       "group_ids": [
-        "group_khoi_7"
+        "group_khoi_8"
       ],
       "registration_condition": {
         "raw": "",
@@ -1423,7 +1438,7 @@
       "category": "A3. Giáo dục Quốc phòng - An ninh (165 tiết) (Military Education)",
       "department": "KGDQP",
       "group_ids": [
-        "group_khoi_7"
+        "group_khoi_8"
       ],
       "registration_condition": {
         "raw": "",
@@ -1877,8 +1892,8 @@
     }
   ],
   "non_credit_group_ids": [
-    "group_khoi_6",
-    "group_khoi_7"
+    "group_khoi_7",
+    "group_khoi_8"
   ],
   "build_warnings": [
     "Đã đối chiếu nguồn gốc và quy tắc chọn môn: https://scls.hust.edu.vn/index.php?language=vi&nv=download&op=down&filename=2025_scls_ev1_ktmt_khung_k70.pdf. Các môn chưa có trong snapshot CTT vẫn được tính theo tín chỉ CTĐT; chưa xác nhận điều kiện đăng ký.",
@@ -1896,7 +1911,8 @@
     "EV4202 chưa có trong snapshot danh mục CTT; dùng 3 TC theo CTĐT.",
     "EV4220 chưa có trong snapshot danh mục CTT; dùng 3 TC theo CTĐT.",
     "Khung Kỹ thuật Môi trường K70 có tổng 132 TC: 13+32+50+9+20+8; chỉ chọn một mô-đun 20 TC.",
-    "Tám mã học phần mới chưa có trong snapshot CTT vẫn lấy tín chỉ từ tài liệu CTĐT chính thức; điều kiện đăng ký giữ trạng thái chưa xác minh."
+    "Tám mã học phần mới chưa có trong snapshot CTT vẫn lấy tín chỉ từ tài liệu CTĐT chính thức; điều kiện đăng ký giữ trạng thái chưa xác minh.",
+    "Khối bổ trợ 9 TC gồm hai phần đều bắt buộc: EV2020 Technical Writing and Presentation 3 TC và 6 TC kỹ năng khác (PDF trang 1 và 5); tách thành hai nhóm riêng."
   ],
   "applies_to_cohorts": [
     "K70"

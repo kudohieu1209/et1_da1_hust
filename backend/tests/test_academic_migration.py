@@ -50,7 +50,7 @@ class AcademicMigrationTests(unittest.TestCase):
     def test_migration_is_idempotent_and_preserves_all_versions_and_cohorts(self):
         first = migrate_academic_data(self.database)
         self.assertEqual(first["collections"]["academic_curricula"]["inserted"], 18)
-        self.assertEqual(first["collections"]["academic_courses"]["inserted"], 1379)
+        self.assertEqual(first["collections"]["academic_courses"]["inserted"], 1390)
         self.assertEqual(first["collections"]["academic_auxiliary_courses"]["inserted"], 446)
         self.assertEqual(first["collections"]["academic_programs"]["inserted"], 68)
         self.assertEqual(first["collections"]["academic_curriculum_references"]["inserted"], 109)

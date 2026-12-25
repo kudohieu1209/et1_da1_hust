@@ -13,7 +13,7 @@
       "id": "public_curriculum_bf_e19",
       "kind": "PUBLIC_HUST_CURRICULUM_EXTRACTION",
       "file": "data/raw/official_curricula/BF-E19-2025.json",
-      "sha256": "995ba9f9ff1d7ed7854c2ed423137989906307f4d155cf1a1bcf535522b1f3ee",
+      "sha256": "4230bc4ecb33abdd28f79152caebcef174e451cbe258c2478316664130cac215",
       "authority": "Đại học Bách khoa Hà Nội / đơn vị quản lý chương trình",
       "contains_personal_data": false,
       "personal_data_included_in_output": false
@@ -23,7 +23,7 @@
     {
       "id": "bachelor",
       "name": "Kỹ thuật sinh học (Chương trình tiên tiến) 2025 (Cử nhân)",
-      "raw_expression": "Lý luận chính trị + Pháp luật đại cương Scocial: 13 + Khối kiến thức Toán và Khoa học cơ bản Mathematics and basic sciences: 32 + Cơ sở và cốt lõi ngành Basic and Core of Engineering: 52 + Kiến thức bổ trợ Soft skills: 9 + Kiến thức chuyên ngành: 18 + Đồ án tốt nghiệp Cử nhân nghiên cứu Bachelor thesis: 8",
+      "raw_expression": "Lý luận chính trị + Pháp luật đại cương Scocial: 13 + Khối kiến thức Toán và Khoa học cơ bản Mathematics and basic sciences: 32 + Cơ sở và cốt lõi ngành Basic and Core of Engineering: 52 + Kiến thức bổ trợ bắt buộc: Technical Writing and Presentation: 3 + Kiến thức bổ trợ tự chọn (Soft skills): 6 + Kiến thức chuyên ngành: 18 + Đồ án tốt nghiệp Cử nhân nghiên cứu Bachelor thesis: 8",
       "components": [
         {
           "type": "GROUP_CREDITS",
@@ -43,16 +43,21 @@
         {
           "type": "GROUP_CREDITS",
           "group_id": "group_khoi_4",
-          "required_credits": 9
+          "required_credits": 3
         },
         {
           "type": "GROUP_CREDITS",
           "group_id": "group_khoi_5",
-          "required_credits": 18
+          "required_credits": 6
         },
         {
           "type": "GROUP_CREDITS",
           "group_id": "group_khoi_6",
+          "required_credits": 18
+        },
+        {
+          "type": "GROUP_CREDITS",
+          "group_id": "group_khoi_7",
           "required_credits": 8
         }
       ],
@@ -134,23 +139,37 @@
     {
       "id": "group_khoi_4",
       "source_group_code": "KHOI4",
-      "name": "Kiến thức bổ trợ Soft skills",
-      "course_count_reported": 7,
-      "catalog_credits": 15,
+      "name": "Kiến thức bổ trợ bắt buộc: Technical Writing and Presentation",
+      "course_count_reported": 1,
+      "catalog_credits": 3,
       "course_codes": [
-        "BF2020",
-        "EM1010",
-        "EM1180",
-        "ED3280",
-        "ED3220",
-        "ET3262",
-        "TEX3123"
+        "BF2020"
       ],
       "counts_toward_degree_credits": true
     },
     {
       "id": "group_khoi_5",
       "source_group_code": "KHOI5",
+      "name": "Kiến thức bổ trợ tự chọn (Soft skills)",
+      "course_count_reported": 10,
+      "catalog_credits": 20,
+      "course_codes": [
+        "EM1010",
+        "EM1180",
+        "ED3280",
+        "ED3220",
+        "ET3262",
+        "TEX3123",
+        "CH2021",
+        "ED3220E",
+        "ME3123",
+        "ME3124"
+      ],
+      "counts_toward_degree_credits": true
+    },
+    {
+      "id": "group_khoi_6",
+      "source_group_code": "KHOI6",
       "name": "Kiến thức chuyên ngành",
       "course_count_reported": 7,
       "catalog_credits": 18,
@@ -166,8 +185,8 @@
       "counts_toward_degree_credits": true
     },
     {
-      "id": "group_khoi_6",
-      "source_group_code": "KHOI6",
+      "id": "group_khoi_7",
+      "source_group_code": "KHOI7",
       "name": "Đồ án tốt nghiệp Cử nhân nghiên cứu Bachelor thesis",
       "course_count_reported": 3,
       "catalog_credits": 16,
@@ -179,8 +198,8 @@
       "counts_toward_degree_credits": true
     },
     {
-      "id": "group_khoi_7",
-      "source_group_code": "KHOI7",
+      "id": "group_khoi_8",
+      "source_group_code": "KHOI8",
       "name": "Giáo dục thể chất",
       "course_count_reported": 1,
       "catalog_credits": 1,
@@ -190,8 +209,8 @@
       "counts_toward_degree_credits": false
     },
     {
-      "id": "group_khoi_8",
-      "source_group_code": "KHOI8",
+      "id": "group_khoi_9",
+      "source_group_code": "KHOI9",
       "name": "Giáo dục Quốc phòng - An ninh (165 tiết)",
       "course_count_reported": 4,
       "catalog_credits": 0,
@@ -1113,8 +1132,8 @@
       "name": "Technical Writing and Presentation",
       "credits": 3,
       "suggested_semester": null,
-      "is_compulsory": false,
-      "category": "Kiến thức bổ trợ Soft skills",
+      "is_compulsory": true,
+      "category": "Kiến thức bổ trợ bắt buộc: Technical Writing and Presentation",
       "department": "THKHSS",
       "group_ids": [
         "group_khoi_4"
@@ -1164,10 +1183,10 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Kiến thức bổ trợ Soft skills",
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
       "department": "KKTVQL",
       "group_ids": [
-        "group_khoi_4"
+        "group_khoi_5"
       ],
       "registration_condition": {
         "raw": "",
@@ -1181,10 +1200,10 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Kiến thức bổ trợ Soft skills",
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
       "department": "KKTVQL",
       "group_ids": [
-        "group_khoi_4"
+        "group_khoi_5"
       ],
       "registration_condition": {
         "raw": "",
@@ -1198,10 +1217,10 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Kiến thức bổ trợ Soft skills",
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
       "department": "KSPKT",
       "group_ids": [
-        "group_khoi_4"
+        "group_khoi_5"
       ],
       "registration_condition": {
         "raw": "",
@@ -1215,10 +1234,10 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Kiến thức bổ trợ Soft skills",
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
       "department": "KSPKT",
       "group_ids": [
-        "group_khoi_4"
+        "group_khoi_5"
       ],
       "registration_condition": {
         "raw": "",
@@ -1232,10 +1251,10 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Kiến thức bổ trợ Soft skills",
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
       "department": "TDDT",
       "group_ids": [
-        "group_khoi_4"
+        "group_khoi_5"
       ],
       "registration_condition": {
         "raw": "",
@@ -1249,10 +1268,78 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Kiến thức bổ trợ Soft skills",
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
       "department": "TVL",
       "group_ids": [
-        "group_khoi_4"
+        "group_khoi_5"
+      ],
+      "registration_condition": {
+        "raw": "",
+        "any_of": []
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "CH2021",
+      "name": "Đổi mới sáng tạo và khởi nghiệp",
+      "credits": 2,
+      "suggested_semester": null,
+      "is_compulsory": false,
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
+      "department": "THKHSS",
+      "group_ids": [
+        "group_khoi_5"
+      ],
+      "registration_condition": {
+        "raw": "",
+        "any_of": []
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "ED3220E",
+      "name": "Kỹ năng mềm",
+      "credits": 2,
+      "suggested_semester": null,
+      "is_compulsory": false,
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
+      "department": "KSPKT",
+      "group_ids": [
+        "group_khoi_5"
+      ],
+      "registration_condition": {
+        "raw": "",
+        "any_of": []
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "ME3123",
+      "name": "Thiết kế mỹ thuật công nghiệp",
+      "credits": 2,
+      "suggested_semester": null,
+      "is_compulsory": false,
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
+      "department": "TCK",
+      "group_ids": [
+        "group_khoi_5"
+      ],
+      "registration_condition": {
+        "raw": "",
+        "any_of": []
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "ME3124",
+      "name": "Thiết kế quảng bá sản phẩm",
+      "credits": 2,
+      "suggested_semester": null,
+      "is_compulsory": false,
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
+      "department": "TCK",
+      "group_ids": [
+        "group_khoi_5"
       ],
       "registration_condition": {
         "raw": "",
@@ -1269,7 +1356,7 @@
       "category": "Kiến thức chuyên ngành",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -1286,7 +1373,7 @@
       "category": "Kiến thức chuyên ngành",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "BF2702E,BF3703E,BF3705E",
@@ -1320,7 +1407,7 @@
       "category": "Kiến thức chuyên ngành",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "BF3703E,BF3704E,BF3705E,BF3706E",
@@ -1358,7 +1445,7 @@
       "category": "Kiến thức chuyên ngành",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "BF3703E,BF3704E,BF3705E,BF3706E",
@@ -1396,7 +1483,7 @@
       "category": "Kiến thức chuyên ngành",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "BF3701E=",
@@ -1422,7 +1509,7 @@
       "category": "Kiến thức chuyên ngành",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -1439,7 +1526,7 @@
       "category": "Kiến thức chuyên ngành",
       "department": "",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -1456,7 +1543,7 @@
       "category": "Đồ án tốt nghiệp Cử nhân nghiên cứu Bachelor thesis",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_6"
+        "group_khoi_7"
       ],
       "registration_condition": {
         "raw": "((BF2702E,BF3701E,BF3704E,BF3705E,BF3703E,BF3706E)!),(BF4705E,BF4711E,BF4712E,BF4605E,BF4713E,BF4726E,BF4727E),(BF4728E,BF4729E)=",
@@ -1538,7 +1625,7 @@
       "category": "Đồ án tốt nghiệp Cử nhân nghiên cứu Bachelor thesis",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_6"
+        "group_khoi_7"
       ],
       "registration_condition": {
         "raw": "(BF3701E,BF3709E)=",
@@ -1568,7 +1655,7 @@
       "category": "Đồ án tốt nghiệp Cử nhân nghiên cứu Bachelor thesis",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_6"
+        "group_khoi_7"
       ],
       "registration_condition": {
         "raw": "((BF2702E,BF3701E,BF3704E,BF3705E,BF3703E,BF3706E)!),(BF4781E,BF4705E,BF4711E,BF4712E,BF4605E,BF4713E,BF4726E,BF4727E),(BF4728E,BF4729E)=",
@@ -1654,7 +1741,7 @@
       "category": "Giáo dục thể chất",
       "department": "BGDTC",
       "group_ids": [
-        "group_khoi_7"
+        "group_khoi_8"
       ],
       "registration_condition": {
         "raw": "",
@@ -1671,7 +1758,7 @@
       "category": "Giáo dục Quốc phòng - An ninh (165 tiết)",
       "department": "KGDQP",
       "group_ids": [
-        "group_khoi_8"
+        "group_khoi_9"
       ],
       "registration_condition": {
         "raw": "",
@@ -1688,7 +1775,7 @@
       "category": "Giáo dục Quốc phòng - An ninh (165 tiết)",
       "department": "KGDQP",
       "group_ids": [
-        "group_khoi_8"
+        "group_khoi_9"
       ],
       "registration_condition": {
         "raw": "",
@@ -1705,7 +1792,7 @@
       "category": "Giáo dục Quốc phòng - An ninh (165 tiết)",
       "department": "KGDQP",
       "group_ids": [
-        "group_khoi_8"
+        "group_khoi_9"
       ],
       "registration_condition": {
         "raw": "",
@@ -1722,7 +1809,7 @@
       "category": "Giáo dục Quốc phòng - An ninh (165 tiết)",
       "department": "KGDQP",
       "group_ids": [
-        "group_khoi_8"
+        "group_khoi_9"
       ],
       "registration_condition": {
         "raw": "",
@@ -1732,8 +1819,8 @@
     }
   ],
   "non_credit_group_ids": [
-    "group_khoi_7",
-    "group_khoi_8"
+    "group_khoi_8",
+    "group_khoi_9"
   ],
   "build_warnings": [
     "CTĐT BF-E19-2025 được nhập tự động từ tài liệu công khai: https://scls.hust.edu.vn/index.php?language=vi&nv=download&op=down&filename=2025_scls_bf_e19_cttt_ktsh_khung_k70.pdf (truy cập 2026-10-28). Kiểm tra tự động, chưa đối chiếu thủ công.",

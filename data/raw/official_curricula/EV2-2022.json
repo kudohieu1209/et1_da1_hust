@@ -256,9 +256,24 @@
       ]
     },
     {
-      "name": "Kiến thức bổ trợ (Soft skills) Thời gian linh hoạt theo kế hoạch học tập của sinh viên",
+      "name": "Kiến thức bổ trợ bắt buộc: Technical Writing and Presentation",
       "kind": "block",
-      "required_credits": 9,
+      "required_credits": 3,
+      "counts_toward_degree": true,
+      "courses": [
+        {
+          "code": "EV2020",
+          "name": "Technical Writing and Presentation",
+          "credits": 3.0,
+          "suggested_semester": null,
+          "compulsory": true
+        }
+      ]
+    },
+    {
+      "name": "Kiến thức bổ trợ tự chọn (Soft skills)",
+      "kind": "block",
+      "required_credits": 6,
       "counts_toward_degree": true,
       "courses": [
         {
@@ -300,13 +315,6 @@
           "code": "TEX3123",
           "name": "Thiết kế mỹ thuật công nghiệp (Industrial Design)",
           "credits": 2.0,
-          "suggested_semester": null,
-          "compulsory": null
-        },
-        {
-          "code": "EV2020",
-          "name": "Technical Writing and Presentation",
-          "credits": 3.0,
           "suggested_semester": null,
           "compulsory": null
         }
@@ -636,6 +644,7 @@
     "suggested_semester=null: bảng PDF/Excel có ô gộp hoặc không nêu học kỳ trực tiếp; chưa xác minh được toàn bộ vị trí cột sau trích xuất, không lấy số thứ tự hoặc tín chỉ làm học kỳ.",
     "Có thể có các lựa chọn không công bố mã học phần; giữ code=null hoặc mã mẫu đúng nguồn. Các ô gộp/đoạn văn không phân được chắc chắn không dùng để suy diễn học phần.",
     "code/name=null ở học phần có ô mã/tên trống hoặc ô gộp không tách chắc chắn; không bổ sung mã/tên từ CTĐT ngành khác.",
-    "Đối chiếu required_credits (chỉ tính một lựa chọn ở mỗi nhóm mô-đun): 132 TC; total_credits=132 TC; chênh lệch +0 TC. Tổng khớp."
+    "Đối chiếu required_credits (chỉ tính một lựa chọn ở mỗi nhóm mô-đun): 132 TC; total_credits=132 TC; chênh lệch +0 TC. Tổng khớp.",
+    "Khối bổ trợ 9 TC gồm hai phần đều bắt buộc: EV2020 Technical Writing and Presentation 3 TC và 6 TC kỹ năng khác (PDF trang 5 và 9); tách thành hai nhóm riêng."
   ]
 }

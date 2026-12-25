@@ -164,9 +164,9 @@
       ]
     },
     {
-      "name": "Tiếng Pháp (French)",
+      "name": "Tiếng Pháp PFIEV 1 (French PFIEV 1)",
       "kind": "block",
-      "required_credits": 6,
+      "required_credits": 3,
       "counts_toward_degree": true,
       "courses": [
         {
@@ -177,12 +177,35 @@
           "compulsory": null
         },
         {
+          "code": "FL1801",
+          "name": "Tiếng Pháp PFIEV 1 (PFIEV French 1)",
+          "credits": 3.0,
+          "suggested_semester": null,
+          "compulsory": null
+        }
+      ]
+    },
+    {
+      "name": "Tiếng Pháp PFIEV 2 (French PFIEV 2)",
+      "kind": "block",
+      "required_credits": 3,
+      "counts_toward_degree": true,
+      "courses": [
+        {
           "code": "FL1802",
           "name": "Tiếng Pháp PFIEV 2 (PFIEV French 2)",
           "credits": 3.0,
           "suggested_semester": null,
           "compulsory": null
-        },
+        }
+      ]
+    },
+    {
+      "name": "Tiếng Pháp PFIEV 3–6 (0 TC trong CTĐT)",
+      "kind": "block",
+      "required_credits": null,
+      "counts_toward_degree": false,
+      "courses": [
         {
           "code": "FL1803",
           "name": "Tiếng Pháp PFIEV 3 (PFIEV French 3)",
@@ -426,9 +449,9 @@
       ]
     },
     {
-      "name": "Kiến thức bổ trợ (Soft skills)",
+      "name": "Kiến thức bổ trợ bắt buộc: Technical Writing and Presentation",
       "kind": "block",
-      "required_credits": 9,
+      "required_credits": 3,
       "counts_toward_degree": true,
       "courses": [
         {
@@ -436,8 +459,16 @@
           "name": "Technical Writing and Presentation (French) (Tiếng Pháp học thuật và hội nhập nghề nghiệp)",
           "credits": 3.0,
           "suggested_semester": null,
-          "compulsory": null
-        },
+          "compulsory": true
+        }
+      ]
+    },
+    {
+      "name": "Kiến thức bổ trợ tự chọn (Soft skills)",
+      "kind": "block",
+      "required_credits": 6,
+      "counts_toward_degree": true,
+      "courses": [
         {
           "code": "EM1180",
           "name": "Văn hóa kinh doanh và tinh thần khởi nghiệp (Business Culture and entrepreneurship)",
@@ -601,6 +632,8 @@
     "suggested_semester=null: bảng PDF/Excel có ô gộp hoặc không nêu học kỳ trực tiếp; chưa xác minh được toàn bộ vị trí cột sau trích xuất, không lấy số thứ tự hoặc tín chỉ làm học kỳ.",
     "Có thể có các lựa chọn không công bố mã học phần; giữ code=null hoặc mã mẫu đúng nguồn. Các ô gộp/đoạn văn không phân được chắc chắn không dùng để suy diễn học phần.",
     "Trang 12 ghi khối GDTC (5) và PE1014 0(0-0-2-0); bốn hàng PExxxx tiếp sang trang 13 cũng ghi 0 TC. Giữ nguyên các mức nguồn; toàn bộ GDTC không tính tốt nghiệp. TE4995 có tên trọn vẹn Bachelor Thesis ở đầu trang 18.",
-    "Đối chiếu required_credits (chỉ tính một lựa chọn ở mỗi nhóm mô-đun): 140 TC; total_credits=140 TC; chênh lệch +0 TC. Tổng khớp."
+    "Đối chiếu required_credits (chỉ tính một lựa chọn ở mỗi nhóm mô-đun): 140 TC; total_credits=140 TC; chênh lệch +0 TC. Tổng khớp.",
+    "Tiếng Pháp 6 TC gồm PFIEV 1 (FL1401, từ K69 đổi thành FL1801) và PFIEV 2 (FL1802); FL1803–FL1806 ghi 0 TC trong CTĐT nên không tính vào tổng (PDF trang 14).",
+    "Khối bổ trợ 9 TC gồm hai phần đều bắt buộc: FL1807 Technical Writing and Presentation 3 TC và 6 TC kỹ năng khác (PDF trang 11 và 16); tách thành hai nhóm riêng."
   ]
 }

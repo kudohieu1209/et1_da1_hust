@@ -13,7 +13,7 @@
       "id": "public_curriculum_te_ep",
       "kind": "PUBLIC_HUST_CURRICULUM_EXTRACTION",
       "file": "data/raw/official_curricula/TE-EP-2023.json",
-      "sha256": "3b0edfc4feb9f4066035696ea186480e60db9c2270af5a14fc5da431d4e4754f",
+      "sha256": "7bd8751d7c7996912f8233b24fe20747f81152c2313e49e34f37710b36763c18",
       "authority": "Đại học Bách khoa Hà Nội / đơn vị quản lý chương trình",
       "contains_personal_data": false,
       "personal_data_included_in_output": false
@@ -38,36 +38,46 @@
         {
           "type": "GROUP_CREDITS",
           "group_id": "group_khoi_3",
-          "required_credits": 6
+          "required_credits": 3
         },
         {
           "type": "GROUP_CREDITS",
           "group_id": "group_khoi_4",
-          "required_credits": 32
+          "required_credits": 3
         },
         {
           "type": "GROUP_CREDITS",
           "group_id": "group_khoi_5",
-          "required_credits": 46
+          "required_credits": 32
         },
         {
           "type": "GROUP_CREDITS",
           "group_id": "group_khoi_6",
-          "required_credits": 9
+          "required_credits": 46
         },
         {
           "type": "GROUP_CREDITS",
           "group_id": "group_khoi_7",
-          "required_credits": 18
+          "required_credits": 3
         },
         {
           "type": "GROUP_CREDITS",
           "group_id": "group_khoi_8",
-          "required_credits": 2
+          "required_credits": 6
         },
         {
           "type": "GROUP_CREDITS",
           "group_id": "group_khoi_9",
+          "required_credits": 18
+        },
+        {
+          "type": "GROUP_CREDITS",
+          "group_id": "group_khoi_10",
+          "required_credits": 2
+        },
+        {
+          "type": "GROUP_CREDITS",
+          "group_id": "group_khoi_11",
           "required_credits": 6
         }
       ],
@@ -107,22 +117,29 @@
     {
       "id": "group_khoi_3",
       "source_group_code": "KHOI3",
-      "name": "Tiếng Pháp (French)",
-      "course_count_reported": 6,
-      "catalog_credits": 18,
+      "name": "Tiếng Pháp PFIEV 1 (French PFIEV 1)",
+      "course_count_reported": 2,
+      "catalog_credits": 6,
       "course_codes": [
         "FL1401",
-        "FL1802",
-        "FL1803",
-        "FL1804",
-        "FL1805",
-        "FL1806"
+        "FL1801"
       ],
       "counts_toward_degree_credits": true
     },
     {
       "id": "group_khoi_4",
       "source_group_code": "KHOI4",
+      "name": "Tiếng Pháp PFIEV 2 (French PFIEV 2)",
+      "course_count_reported": 1,
+      "catalog_credits": 3,
+      "course_codes": [
+        "FL1802"
+      ],
+      "counts_toward_degree_credits": true
+    },
+    {
+      "id": "group_khoi_5",
+      "source_group_code": "KHOI5",
       "name": "Toán và khoa học cơ bản (Mathematics and basic sciences)",
       "course_count_reported": 10,
       "catalog_credits": 32,
@@ -141,8 +158,8 @@
       "counts_toward_degree_credits": true
     },
     {
-      "id": "group_khoi_5",
-      "source_group_code": "KHOI5",
+      "id": "group_khoi_6",
+      "source_group_code": "KHOI6",
       "name": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "course_count_reported": 18,
       "catalog_credits": 46,
@@ -169,13 +186,23 @@
       "counts_toward_degree_credits": true
     },
     {
-      "id": "group_khoi_6",
-      "source_group_code": "KHOI6",
-      "name": "Kiến thức bổ trợ (Soft skills)",
-      "course_count_reported": 9,
-      "catalog_credits": 19,
+      "id": "group_khoi_7",
+      "source_group_code": "KHOI7",
+      "name": "Kiến thức bổ trợ bắt buộc: Technical Writing and Presentation",
+      "course_count_reported": 1,
+      "catalog_credits": 3,
       "course_codes": [
-        "FL1807",
+        "FL1807"
+      ],
+      "counts_toward_degree_credits": true
+    },
+    {
+      "id": "group_khoi_8",
+      "source_group_code": "KHOI8",
+      "name": "Kiến thức bổ trợ tự chọn (Soft skills)",
+      "course_count_reported": 8,
+      "catalog_credits": 16,
+      "course_codes": [
         "EM1180",
         "ED3220",
         "ET3262",
@@ -188,8 +215,8 @@
       "counts_toward_degree_credits": true
     },
     {
-      "id": "group_khoi_7",
-      "source_group_code": "KHOI7",
+      "id": "group_khoi_9",
+      "source_group_code": "KHOI9",
       "name": "Tự chọn theo mô đun (Elective Module)",
       "course_count_reported": 8,
       "catalog_credits": 18,
@@ -206,8 +233,8 @@
       "counts_toward_degree_credits": true
     },
     {
-      "id": "group_khoi_8",
-      "source_group_code": "KHOI8",
+      "id": "group_khoi_10",
+      "source_group_code": "KHOI10",
       "name": "Thực tập kỹ thuật (Engineering Practicum)",
       "course_count_reported": 1,
       "catalog_credits": 2,
@@ -217,8 +244,8 @@
       "counts_toward_degree_credits": true
     },
     {
-      "id": "group_khoi_9",
-      "source_group_code": "KHOI9",
+      "id": "group_khoi_11",
+      "source_group_code": "KHOI11",
       "name": "Đồ án tốt nghiệp cử nhân (Bachelor Thesis)",
       "course_count_reported": 1,
       "catalog_credits": 6,
@@ -228,8 +255,8 @@
       "counts_toward_degree_credits": true
     },
     {
-      "id": "group_khoi_10",
-      "source_group_code": "KHOI10",
+      "id": "group_khoi_12",
+      "source_group_code": "KHOI12",
       "name": "Giáo dục thể chất (Physical Education)",
       "course_count_reported": 1,
       "catalog_credits": 0,
@@ -239,8 +266,8 @@
       "counts_toward_degree_credits": false
     },
     {
-      "id": "group_khoi_11",
-      "source_group_code": "KHOI11",
+      "id": "group_khoi_13",
+      "source_group_code": "KHOI13",
       "name": "Giáo dục Quốc phòng - An ninh (165 tiết) (Military Education)",
       "course_count_reported": 4,
       "catalog_credits": 0,
@@ -249,6 +276,20 @@
         "MIL1220",
         "MIL1230",
         "MIL1240"
+      ],
+      "counts_toward_degree_credits": false
+    },
+    {
+      "id": "group_khoi_14",
+      "source_group_code": "KHOI14",
+      "name": "Tiếng Pháp PFIEV 3–6 (0 TC trong CTĐT)",
+      "course_count_reported": 4,
+      "catalog_credits": 12,
+      "course_codes": [
+        "FL1803",
+        "FL1804",
+        "FL1805",
+        "FL1806"
       ],
       "counts_toward_degree_credits": false
     }
@@ -418,7 +459,24 @@
       "credits": 3,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Tiếng Pháp (French)",
+      "category": "Tiếng Pháp PFIEV 1 (French PFIEV 1)",
+      "department": "KNN",
+      "group_ids": [
+        "group_khoi_3"
+      ],
+      "registration_condition": {
+        "raw": "",
+        "any_of": []
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "FL1801",
+      "name": "Tiếng Pháp PFIEV 1 (PFIEV French 1)",
+      "credits": 3,
+      "suggested_semester": null,
+      "is_compulsory": false,
+      "category": "Tiếng Pháp PFIEV 1 (French PFIEV 1)",
       "department": "KNN",
       "group_ids": [
         "group_khoi_3"
@@ -434,183 +492,15 @@
       "name": "Tiếng Pháp PFIEV 2 (PFIEV French 2)",
       "credits": 3,
       "suggested_semester": null,
-      "is_compulsory": false,
-      "category": "Tiếng Pháp (French)",
+      "is_compulsory": true,
+      "category": "Tiếng Pháp PFIEV 2 (French PFIEV 2)",
       "department": "KNN",
       "group_ids": [
-        "group_khoi_3"
+        "group_khoi_4"
       ],
       "registration_condition": {
         "raw": "",
         "any_of": []
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "FL1803",
-      "name": "Tiếng Pháp PFIEV 3 (PFIEV French 3)",
-      "credits": 3,
-      "suggested_semester": null,
-      "is_compulsory": false,
-      "category": "Tiếng Pháp (French)",
-      "department": "KNN",
-      "group_ids": [
-        "group_khoi_3"
-      ],
-      "registration_condition": {
-        "raw": "FL1802/FL1602/FL1402",
-        "any_of": [
-          {
-            "all_of": [
-              {
-                "course_code": "FL1802",
-                "relation": "PRIOR"
-              }
-            ]
-          },
-          {
-            "all_of": [
-              {
-                "course_code": "FL1602",
-                "relation": "PRIOR"
-              }
-            ]
-          },
-          {
-            "all_of": [
-              {
-                "course_code": "FL1402",
-                "relation": "PRIOR"
-              }
-            ]
-          }
-        ]
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "FL1804",
-      "name": "Tiếng Pháp PFIEV 4 (PFIEV French 4)",
-      "credits": 3,
-      "suggested_semester": null,
-      "is_compulsory": false,
-      "category": "Tiếng Pháp (French)",
-      "department": "KNN",
-      "group_ids": [
-        "group_khoi_3"
-      ],
-      "registration_condition": {
-        "raw": "FL1803/FL1603/FL1501",
-        "any_of": [
-          {
-            "all_of": [
-              {
-                "course_code": "FL1803",
-                "relation": "PRIOR"
-              }
-            ]
-          },
-          {
-            "all_of": [
-              {
-                "course_code": "FL1603",
-                "relation": "PRIOR"
-              }
-            ]
-          },
-          {
-            "all_of": [
-              {
-                "course_code": "FL1501",
-                "relation": "PRIOR"
-              }
-            ]
-          }
-        ]
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "FL1805",
-      "name": "Tiếng Pháp PFIEV 5 (PFIEV French 5)",
-      "credits": 3,
-      "suggested_semester": null,
-      "is_compulsory": false,
-      "category": "Tiếng Pháp (French)",
-      "department": "KNN",
-      "group_ids": [
-        "group_khoi_3"
-      ],
-      "registration_condition": {
-        "raw": "FL1804/FL1604/FL1502",
-        "any_of": [
-          {
-            "all_of": [
-              {
-                "course_code": "FL1804",
-                "relation": "PRIOR"
-              }
-            ]
-          },
-          {
-            "all_of": [
-              {
-                "course_code": "FL1604",
-                "relation": "PRIOR"
-              }
-            ]
-          },
-          {
-            "all_of": [
-              {
-                "course_code": "FL1502",
-                "relation": "PRIOR"
-              }
-            ]
-          }
-        ]
-      },
-      "registration_condition_verified": true
-    },
-    {
-      "code": "FL1806",
-      "name": "Tiếng Pháp PFIEV 6 (PFIEV French 6)",
-      "credits": 3,
-      "suggested_semester": null,
-      "is_compulsory": false,
-      "category": "Tiếng Pháp (French)",
-      "department": "KNN",
-      "group_ids": [
-        "group_khoi_3"
-      ],
-      "registration_condition": {
-        "raw": "FL1805/FL1605/FL1404",
-        "any_of": [
-          {
-            "all_of": [
-              {
-                "course_code": "FL1805",
-                "relation": "PRIOR"
-              }
-            ]
-          },
-          {
-            "all_of": [
-              {
-                "course_code": "FL1605",
-                "relation": "PRIOR"
-              }
-            ]
-          },
-          {
-            "all_of": [
-              {
-                "course_code": "FL1404",
-                "relation": "PRIOR"
-              }
-            ]
-          }
-        ]
       },
       "registration_condition_verified": true
     },
@@ -623,7 +513,7 @@
       "category": "Toán và khoa học cơ bản (Mathematics and basic sciences)",
       "department": "KTTD",
       "group_ids": [
-        "group_khoi_4"
+        "group_khoi_5"
       ],
       "registration_condition": {
         "raw": "",
@@ -640,7 +530,7 @@
       "category": "Toán và khoa học cơ bản (Mathematics and basic sciences)",
       "department": "KTTD",
       "group_ids": [
-        "group_khoi_4"
+        "group_khoi_5"
       ],
       "registration_condition": {
         "raw": "",
@@ -657,7 +547,7 @@
       "category": "Toán và khoa học cơ bản (Mathematics and basic sciences)",
       "department": "KTTD",
       "group_ids": [
-        "group_khoi_4"
+        "group_khoi_5"
       ],
       "registration_condition": {
         "raw": "",
@@ -674,7 +564,7 @@
       "category": "Toán và khoa học cơ bản (Mathematics and basic sciences)",
       "department": "KTTD",
       "group_ids": [
-        "group_khoi_4"
+        "group_khoi_5"
       ],
       "registration_condition": {
         "raw": "",
@@ -691,7 +581,7 @@
       "category": "Toán và khoa học cơ bản (Mathematics and basic sciences)",
       "department": "KTTD",
       "group_ids": [
-        "group_khoi_4"
+        "group_khoi_5"
       ],
       "registration_condition": {
         "raw": "",
@@ -708,7 +598,7 @@
       "category": "Toán và khoa học cơ bản (Mathematics and basic sciences)",
       "department": "KTTD",
       "group_ids": [
-        "group_khoi_4"
+        "group_khoi_5"
       ],
       "registration_condition": {
         "raw": "",
@@ -725,7 +615,7 @@
       "category": "Toán và khoa học cơ bản (Mathematics and basic sciences)",
       "department": "VVLKT",
       "group_ids": [
-        "group_khoi_4"
+        "group_khoi_5"
       ],
       "registration_condition": {
         "raw": "",
@@ -742,7 +632,7 @@
       "category": "Toán và khoa học cơ bản (Mathematics and basic sciences)",
       "department": "VVLKT",
       "group_ids": [
-        "group_khoi_4"
+        "group_khoi_5"
       ],
       "registration_condition": {
         "raw": "",
@@ -759,7 +649,7 @@
       "category": "Toán và khoa học cơ bản (Mathematics and basic sciences)",
       "department": "TCNTT",
       "group_ids": [
-        "group_khoi_4"
+        "group_khoi_5"
       ],
       "registration_condition": {
         "raw": "",
@@ -776,7 +666,7 @@
       "category": "Toán và khoa học cơ bản (Mathematics and basic sciences)",
       "department": "TCK",
       "group_ids": [
-        "group_khoi_4"
+        "group_khoi_5"
       ],
       "registration_condition": {
         "raw": "",
@@ -793,7 +683,7 @@
       "category": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "department": "TCK",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -810,7 +700,7 @@
       "category": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "department": "VVLKT",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -827,7 +717,7 @@
       "category": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "department": "TCK",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -844,7 +734,7 @@
       "category": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "department": "TCK",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -861,7 +751,7 @@
       "category": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "department": "TCK",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -878,7 +768,7 @@
       "category": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "department": "TCK",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -895,7 +785,7 @@
       "category": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "department": "TCK",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -912,7 +802,7 @@
       "category": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "department": "TCK",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -929,7 +819,7 @@
       "category": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "department": "TDDT",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -946,7 +836,7 @@
       "category": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "department": "TDDT",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -963,7 +853,7 @@
       "category": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "department": "TCK",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -980,7 +870,7 @@
       "category": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "department": "TCK",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -997,7 +887,7 @@
       "category": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "department": "TCK",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -1014,7 +904,7 @@
       "category": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "department": "TCK",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -1031,7 +921,7 @@
       "category": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "department": "TCK",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -1048,7 +938,7 @@
       "category": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "department": "TCK",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -1065,7 +955,7 @@
       "category": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "department": "TCK",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -1082,7 +972,7 @@
       "category": "Cơ sở và cốt lõi ngành (Basic and Core of Engineering)",
       "department": "TCK",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "",
@@ -1095,11 +985,11 @@
       "name": "Technical Writing and Presentation (French) (Tiếng Pháp học thuật và hội nhập nghề nghiệp)",
       "credits": 3,
       "suggested_semester": null,
-      "is_compulsory": false,
-      "category": "Kiến thức bổ trợ (Soft skills)",
+      "is_compulsory": true,
+      "category": "Kiến thức bổ trợ bắt buộc: Technical Writing and Presentation",
       "department": "KNN",
       "group_ids": [
-        "group_khoi_6"
+        "group_khoi_7"
       ],
       "registration_condition": {
         "raw": "FL1801/FL1401,FL1802,FL1803,FL1804",
@@ -1142,10 +1032,10 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Kiến thức bổ trợ (Soft skills)",
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
       "department": "KKTVQL",
       "group_ids": [
-        "group_khoi_6"
+        "group_khoi_8"
       ],
       "registration_condition": {
         "raw": "",
@@ -1159,10 +1049,10 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Kiến thức bổ trợ (Soft skills)",
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
       "department": "KSPKT",
       "group_ids": [
-        "group_khoi_6"
+        "group_khoi_8"
       ],
       "registration_condition": {
         "raw": "",
@@ -1176,10 +1066,10 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Kiến thức bổ trợ (Soft skills)",
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
       "department": "TDDT",
       "group_ids": [
-        "group_khoi_6"
+        "group_khoi_8"
       ],
       "registration_condition": {
         "raw": "",
@@ -1193,10 +1083,10 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Kiến thức bổ trợ (Soft skills)",
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
       "department": "KKTVQL",
       "group_ids": [
-        "group_khoi_6"
+        "group_khoi_8"
       ],
       "registration_condition": {
         "raw": "",
@@ -1210,10 +1100,10 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Kiến thức bổ trợ (Soft skills)",
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
       "department": "KSPKT",
       "group_ids": [
-        "group_khoi_6"
+        "group_khoi_8"
       ],
       "registration_condition": {
         "raw": "",
@@ -1227,10 +1117,10 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Kiến thức bổ trợ (Soft skills)",
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_6"
+        "group_khoi_8"
       ],
       "registration_condition": {
         "raw": "",
@@ -1244,10 +1134,10 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Kiến thức bổ trợ (Soft skills)",
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
       "department": "TCK",
       "group_ids": [
-        "group_khoi_6"
+        "group_khoi_8"
       ],
       "registration_condition": {
         "raw": "",
@@ -1261,10 +1151,10 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Kiến thức bổ trợ (Soft skills)",
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
       "department": "TCK",
       "group_ids": [
-        "group_khoi_6"
+        "group_khoi_8"
       ],
       "registration_condition": {
         "raw": "",
@@ -1281,7 +1171,7 @@
       "category": "Tự chọn theo mô đun (Elective Module)",
       "department": "TCK",
       "group_ids": [
-        "group_khoi_7"
+        "group_khoi_9"
       ],
       "registration_condition": {
         "raw": "",
@@ -1298,7 +1188,7 @@
       "category": "Tự chọn theo mô đun (Elective Module)",
       "department": "TCK",
       "group_ids": [
-        "group_khoi_7"
+        "group_khoi_9"
       ],
       "registration_condition": {
         "raw": "",
@@ -1315,7 +1205,7 @@
       "category": "Tự chọn theo mô đun (Elective Module)",
       "department": "TCK",
       "group_ids": [
-        "group_khoi_7"
+        "group_khoi_9"
       ],
       "registration_condition": {
         "raw": "",
@@ -1332,7 +1222,7 @@
       "category": "Tự chọn theo mô đun (Elective Module)",
       "department": "TCK",
       "group_ids": [
-        "group_khoi_7"
+        "group_khoi_9"
       ],
       "registration_condition": {
         "raw": "",
@@ -1349,7 +1239,7 @@
       "category": "Tự chọn theo mô đun (Elective Module)",
       "department": "TCK",
       "group_ids": [
-        "group_khoi_7"
+        "group_khoi_9"
       ],
       "registration_condition": {
         "raw": "",
@@ -1366,7 +1256,7 @@
       "category": "Tự chọn theo mô đun (Elective Module)",
       "department": "TCK",
       "group_ids": [
-        "group_khoi_7"
+        "group_khoi_9"
       ],
       "registration_condition": {
         "raw": "",
@@ -1383,7 +1273,7 @@
       "category": "Tự chọn theo mô đun (Elective Module)",
       "department": "TCK",
       "group_ids": [
-        "group_khoi_7"
+        "group_khoi_9"
       ],
       "registration_condition": {
         "raw": "",
@@ -1400,7 +1290,7 @@
       "category": "Tự chọn theo mô đun (Elective Module)",
       "department": "TCK",
       "group_ids": [
-        "group_khoi_7"
+        "group_khoi_9"
       ],
       "registration_condition": {
         "raw": "",
@@ -1417,7 +1307,7 @@
       "category": "Thực tập kỹ thuật (Engineering Practicum)",
       "department": "TCK",
       "group_ids": [
-        "group_khoi_8"
+        "group_khoi_10"
       ],
       "registration_condition": {
         "raw": "",
@@ -1434,7 +1324,7 @@
       "category": "Đồ án tốt nghiệp cử nhân (Bachelor Thesis)",
       "department": "TCK",
       "group_ids": [
-        "group_khoi_9"
+        "group_khoi_11"
       ],
       "registration_condition": {
         "raw": "",
@@ -1451,7 +1341,7 @@
       "category": "Giáo dục thể chất (Physical Education)",
       "department": "BGDTC",
       "group_ids": [
-        "group_khoi_10"
+        "group_khoi_12"
       ],
       "registration_condition": {
         "raw": "",
@@ -1468,7 +1358,7 @@
       "category": "Giáo dục Quốc phòng - An ninh (165 tiết) (Military Education)",
       "department": "KGDQP",
       "group_ids": [
-        "group_khoi_11"
+        "group_khoi_13"
       ],
       "registration_condition": {
         "raw": "",
@@ -1485,7 +1375,7 @@
       "category": "Giáo dục Quốc phòng - An ninh (165 tiết) (Military Education)",
       "department": "KGDQP",
       "group_ids": [
-        "group_khoi_11"
+        "group_khoi_13"
       ],
       "registration_condition": {
         "raw": "",
@@ -1502,7 +1392,7 @@
       "category": "Giáo dục Quốc phòng - An ninh (165 tiết) (Military Education)",
       "department": "KGDQP",
       "group_ids": [
-        "group_khoi_11"
+        "group_khoi_13"
       ],
       "registration_condition": {
         "raw": "",
@@ -1519,29 +1409,199 @@
       "category": "Giáo dục Quốc phòng - An ninh (165 tiết) (Military Education)",
       "department": "KGDQP",
       "group_ids": [
-        "group_khoi_11"
+        "group_khoi_13"
       ],
       "registration_condition": {
         "raw": "",
         "any_of": []
       },
       "registration_condition_verified": true
+    },
+    {
+      "code": "FL1803",
+      "name": "Tiếng Pháp PFIEV 3 (PFIEV French 3)",
+      "credits": 3,
+      "suggested_semester": null,
+      "is_compulsory": false,
+      "category": "Tiếng Pháp PFIEV 3–6 (0 TC trong CTĐT)",
+      "department": "KNN",
+      "group_ids": [
+        "group_khoi_14"
+      ],
+      "registration_condition": {
+        "raw": "FL1802/FL1602/FL1402",
+        "any_of": [
+          {
+            "all_of": [
+              {
+                "course_code": "FL1802",
+                "relation": "PRIOR"
+              }
+            ]
+          },
+          {
+            "all_of": [
+              {
+                "course_code": "FL1602",
+                "relation": "PRIOR"
+              }
+            ]
+          },
+          {
+            "all_of": [
+              {
+                "course_code": "FL1402",
+                "relation": "PRIOR"
+              }
+            ]
+          }
+        ]
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "FL1804",
+      "name": "Tiếng Pháp PFIEV 4 (PFIEV French 4)",
+      "credits": 3,
+      "suggested_semester": null,
+      "is_compulsory": false,
+      "category": "Tiếng Pháp PFIEV 3–6 (0 TC trong CTĐT)",
+      "department": "KNN",
+      "group_ids": [
+        "group_khoi_14"
+      ],
+      "registration_condition": {
+        "raw": "FL1803/FL1603/FL1501",
+        "any_of": [
+          {
+            "all_of": [
+              {
+                "course_code": "FL1803",
+                "relation": "PRIOR"
+              }
+            ]
+          },
+          {
+            "all_of": [
+              {
+                "course_code": "FL1603",
+                "relation": "PRIOR"
+              }
+            ]
+          },
+          {
+            "all_of": [
+              {
+                "course_code": "FL1501",
+                "relation": "PRIOR"
+              }
+            ]
+          }
+        ]
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "FL1805",
+      "name": "Tiếng Pháp PFIEV 5 (PFIEV French 5)",
+      "credits": 3,
+      "suggested_semester": null,
+      "is_compulsory": false,
+      "category": "Tiếng Pháp PFIEV 3–6 (0 TC trong CTĐT)",
+      "department": "KNN",
+      "group_ids": [
+        "group_khoi_14"
+      ],
+      "registration_condition": {
+        "raw": "FL1804/FL1604/FL1502",
+        "any_of": [
+          {
+            "all_of": [
+              {
+                "course_code": "FL1804",
+                "relation": "PRIOR"
+              }
+            ]
+          },
+          {
+            "all_of": [
+              {
+                "course_code": "FL1604",
+                "relation": "PRIOR"
+              }
+            ]
+          },
+          {
+            "all_of": [
+              {
+                "course_code": "FL1502",
+                "relation": "PRIOR"
+              }
+            ]
+          }
+        ]
+      },
+      "registration_condition_verified": true
+    },
+    {
+      "code": "FL1806",
+      "name": "Tiếng Pháp PFIEV 6 (PFIEV French 6)",
+      "credits": 3,
+      "suggested_semester": null,
+      "is_compulsory": false,
+      "category": "Tiếng Pháp PFIEV 3–6 (0 TC trong CTĐT)",
+      "department": "KNN",
+      "group_ids": [
+        "group_khoi_14"
+      ],
+      "registration_condition": {
+        "raw": "FL1805/FL1605/FL1404",
+        "any_of": [
+          {
+            "all_of": [
+              {
+                "course_code": "FL1805",
+                "relation": "PRIOR"
+              }
+            ]
+          },
+          {
+            "all_of": [
+              {
+                "course_code": "FL1605",
+                "relation": "PRIOR"
+              }
+            ]
+          },
+          {
+            "all_of": [
+              {
+                "course_code": "FL1404",
+                "relation": "PRIOR"
+              }
+            ]
+          }
+        ]
+      },
+      "registration_condition_verified": true
     }
   ],
   "non_credit_group_ids": [
-    "group_khoi_10",
-    "group_khoi_11"
+    "group_khoi_12",
+    "group_khoi_13",
+    "group_khoi_14"
   ],
   "build_warnings": [
     "CTĐT TE-EP-2023 được nhập tự động từ tài liệu công khai: https://sme.hust.edu.vn/uploads/sme/dao-tao/2025_07/teep-2023-phu-luc-phe-duyet-ctdt-co-khi-hang-khong-pfiev_k68-k69.pdf (truy cập 2026-10-27). Kiểm tra tự động, chưa đối chiếu thủ công.",
     "FL1132: CTT ghi 0 TC; dùng 4 TC theo CTĐT.",
     "FL1133: CTT ghi 0 TC; dùng 4 TC theo CTĐT.",
+    "FL1801: CTT ghi 0 TC; dùng 3 TC theo CTĐT.",
     "FL1802: CTT ghi 0 TC; dùng 3 TC theo CTĐT.",
-    "FL1803: CTT ghi 0 TC; dùng 3 TC theo CTĐT.",
     "Giáo dục thể chất (Physical Education): bỏ dòng không có mã học phần cụ thể (PExxxx – Tự chọn thể dục 1 (Physical Education Option 1)).",
     "Giáo dục thể chất (Physical Education): bỏ dòng không có mã học phần cụ thể (PExxxx – Tự chọn thể dục 2 (Physical Education Option 1)).",
     "Giáo dục thể chất (Physical Education): bỏ dòng không có mã học phần cụ thể (PExxxx – Tự chọn thể dục 3 (Physical Education Option 1)).",
-    "Giáo dục thể chất (Physical Education): bỏ dòng không có mã học phần cụ thể (PExxxx – Tự chọn thể dục 4 (Physical Education Option 1))."
+    "Giáo dục thể chất (Physical Education): bỏ dòng không có mã học phần cụ thể (PExxxx – Tự chọn thể dục 4 (Physical Education Option 1)).",
+    "FL1803: CTT ghi 0 TC; dùng 3 TC theo CTĐT."
   ],
   "applies_to_cohorts": [
     "K68",

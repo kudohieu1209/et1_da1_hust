@@ -438,9 +438,9 @@
       ]
     },
     {
-      "name": "Kiến thức bổ trợ",
+      "name": "Kiến thức bổ trợ bắt buộc: Technical Writing and Presentation",
       "kind": "block",
-      "required_credits": 9,
+      "required_credits": 3,
       "counts_toward_degree": true,
       "courses": [
         {
@@ -448,8 +448,16 @@
           "name": "Technical Writing and Presentation (bắt buộc)",
           "credits": 3,
           "suggested_semester": null,
-          "compulsory": null
-        },
+          "compulsory": true
+        }
+      ]
+    },
+    {
+      "name": "Kiến thức bổ trợ tự chọn (Soft skills)",
+      "kind": "block",
+      "required_credits": 6,
+      "counts_toward_degree": true,
+      "courses": [
         {
           "code": "CH2021",
           "name": "Đổi mới sáng tạo và khởi nghiệp (tự chọn)",
@@ -661,7 +669,8 @@
   ],
   "notes": [
     "Trang 1 ghi áp dụng từ khóa tuyển sinh 2025/K70. Trang 6 ghi công thức 13+32+50+9+16+2+10=132 TC.",
-    "Tiêu đề cha tự chọn 16 TC không được tính thêm ngoài một trong hai mô-đun con."
+    "Tiêu đề cha tự chọn 16 TC không được tính thêm ngoài một trong hai mô-đun con.",
+    "Khối bổ trợ 9 TC gồm hai phần đều bắt buộc: EV2020 Technical Writing and Presentation 3 TC và 6 TC kỹ năng khác (PDF trang 5); tách thành hai nhóm riêng."
   ],
   "source_review": {
     "reviewed_by": "source-review-20261101",
@@ -674,7 +683,8 @@
     ],
     "resolution": [
       "Trang 1 ghi áp dụng từ khóa tuyển sinh 2025/K70. Trang 6 ghi công thức 13+32+50+9+16+2+10=132 TC.",
-      "Tiêu đề cha tự chọn 16 TC không được tính thêm ngoài một trong hai mô-đun con."
+      "Tiêu đề cha tự chọn 16 TC không được tính thêm ngoài một trong hai mô-đun con.",
+      "Khối bổ trợ 9 TC gồm hai phần đều bắt buộc: EV2020 Technical Writing and Presentation 3 TC và 6 TC kỹ năng khác (PDF trang 5); tách thành hai nhóm riêng."
     ]
   }
 }

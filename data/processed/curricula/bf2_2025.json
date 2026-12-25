@@ -13,7 +13,7 @@
       "id": "public_curriculum_bf2",
       "kind": "PUBLIC_HUST_CURRICULUM_EXTRACTION",
       "file": "data/raw/reviewed_curricula/BF2-2025.json",
-      "sha256": "7ee9c15432e18d2c8a95b620a0230f6011ba4769dd92baf32efcb2b7f4c03ca9",
+      "sha256": "e54f689cacf32c3d154e8c30d9f8b39ac4b93b69b1a862132d1866b2bc5bddf0",
       "authority": "Đại học Bách khoa Hà Nội / đơn vị quản lý chương trình",
       "contains_personal_data": false,
       "personal_data_included_in_output": false
@@ -52,11 +52,16 @@
         {
           "type": "GROUP_CREDITS",
           "group_id": "group_khoi_4",
-          "required_credits": 9
+          "required_credits": 3
         },
         {
           "type": "GROUP_CREDITS",
           "group_id": "group_khoi_5",
+          "required_credits": 6
+        },
+        {
+          "type": "GROUP_CREDITS",
+          "group_id": "group_khoi_6",
           "required_credits": 8
         },
         {
@@ -156,11 +161,21 @@
     {
       "id": "group_khoi_4",
       "source_group_code": "KHOI4",
-      "name": "Kiến thức bổ trợ",
-      "course_count_reported": 9,
-      "catalog_credits": 19,
+      "name": "Kiến thức bổ trợ bắt buộc: Technical Writing and Presentation",
+      "course_count_reported": 1,
+      "catalog_credits": 3,
       "course_codes": [
-        "BF2020",
+        "BF2020"
+      ],
+      "counts_toward_degree_credits": true
+    },
+    {
+      "id": "group_khoi_5",
+      "source_group_code": "KHOI5",
+      "name": "Kiến thức bổ trợ tự chọn (Soft skills)",
+      "course_count_reported": 8,
+      "catalog_credits": 16,
+      "course_codes": [
         "CH2021",
         "ED3220",
         "ED3280",
@@ -173,8 +188,8 @@
       "counts_toward_degree_credits": true
     },
     {
-      "id": "group_khoi_5",
-      "source_group_code": "KHOI5",
+      "id": "group_khoi_6",
+      "source_group_code": "KHOI6",
       "name": "Thực tập và Đồ án tốt nghiệp",
       "course_count_reported": 3,
       "catalog_credits": 16,
@@ -186,8 +201,8 @@
       "counts_toward_degree_credits": true
     },
     {
-      "id": "group_khoi_6",
-      "source_group_code": "KHOI6",
+      "id": "group_khoi_7",
+      "source_group_code": "KHOI7",
       "name": "Giáo dục thể chất (5 TC)",
       "course_count_reported": 1,
       "catalog_credits": 0,
@@ -197,8 +212,8 @@
       "counts_toward_degree_credits": false
     },
     {
-      "id": "group_khoi_7",
-      "source_group_code": "KHOI7",
+      "id": "group_khoi_8",
+      "source_group_code": "KHOI8",
       "name": "Giáo dục Quốc phòng - an ninh (165",
       "course_count_reported": 4,
       "catalog_credits": 0,
@@ -211,8 +226,8 @@
       "counts_toward_degree_credits": false
     },
     {
-      "id": "group_khoi_8",
-      "source_group_code": "KHOI8",
+      "id": "group_khoi_9",
+      "source_group_code": "KHOI9",
       "name": "Khối Ngoại ngữ cơ sở",
       "course_count_reported": 5,
       "catalog_credits": 20,
@@ -1189,7 +1204,7 @@
       "credits": 3,
       "suggested_semester": null,
       "is_compulsory": true,
-      "category": "Kiến thức bổ trợ",
+      "category": "Kiến thức bổ trợ bắt buộc: Technical Writing and Presentation",
       "department": "THKHSS",
       "group_ids": [
         "group_khoi_4"
@@ -1239,10 +1254,10 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Kiến thức bổ trợ",
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_4"
+        "group_khoi_5"
       ],
       "registration_condition": {
         "raw": "",
@@ -1256,10 +1271,10 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Kiến thức bổ trợ",
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
       "department": "KSPKT",
       "group_ids": [
-        "group_khoi_4"
+        "group_khoi_5"
       ],
       "registration_condition": {
         "raw": "",
@@ -1273,10 +1288,10 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Kiến thức bổ trợ",
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
       "department": "KSPKT",
       "group_ids": [
-        "group_khoi_4"
+        "group_khoi_5"
       ],
       "registration_condition": {
         "raw": "",
@@ -1290,10 +1305,10 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Kiến thức bổ trợ",
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
       "department": "KKTVQL",
       "group_ids": [
-        "group_khoi_4"
+        "group_khoi_5"
       ],
       "registration_condition": {
         "raw": "",
@@ -1307,10 +1322,10 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Kiến thức bổ trợ",
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
       "department": "KKTVQL",
       "group_ids": [
-        "group_khoi_4"
+        "group_khoi_5"
       ],
       "registration_condition": {
         "raw": "",
@@ -1324,10 +1339,10 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Kiến thức bổ trợ",
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
       "department": "TDDT",
       "group_ids": [
-        "group_khoi_4"
+        "group_khoi_5"
       ],
       "registration_condition": {
         "raw": "",
@@ -1341,10 +1356,10 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Kiến thức bổ trợ",
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
       "department": "TCK",
       "group_ids": [
-        "group_khoi_4"
+        "group_khoi_5"
       ],
       "registration_condition": {
         "raw": "",
@@ -1358,10 +1373,10 @@
       "credits": 2,
       "suggested_semester": null,
       "is_compulsory": false,
-      "category": "Kiến thức bổ trợ",
+      "category": "Kiến thức bổ trợ tự chọn (Soft skills)",
       "department": "TCK",
       "group_ids": [
-        "group_khoi_4"
+        "group_khoi_5"
       ],
       "registration_condition": {
         "raw": "",
@@ -1378,7 +1393,7 @@
       "category": "Thực tập và Đồ án tốt nghiệp",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "BF3513",
@@ -1404,7 +1419,7 @@
       "category": "Thực tập và Đồ án tốt nghiệp",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "BF3513,(BF4518/BF4527/BF4535)",
@@ -1450,7 +1465,7 @@
       "category": "Thực tập và Đồ án tốt nghiệp",
       "department": "THKHSS",
       "group_ids": [
-        "group_khoi_5"
+        "group_khoi_6"
       ],
       "registration_condition": {
         "raw": "BF3513!,(BF4518/BF4527/BF4535)",
@@ -1496,7 +1511,7 @@
       "category": "Giáo dục thể chất (5 TC)",
       "department": "BGDTC",
       "group_ids": [
-        "group_khoi_6"
+        "group_khoi_7"
       ],
       "registration_condition": {
         "raw": "",
@@ -1513,7 +1528,7 @@
       "category": "Giáo dục Quốc phòng - an ninh (165",
       "department": "KGDQP",
       "group_ids": [
-        "group_khoi_7"
+        "group_khoi_8"
       ],
       "registration_condition": {
         "raw": "",
@@ -1530,7 +1545,7 @@
       "category": "Giáo dục Quốc phòng - an ninh (165",
       "department": "KGDQP",
       "group_ids": [
-        "group_khoi_7"
+        "group_khoi_8"
       ],
       "registration_condition": {
         "raw": "",
@@ -1547,7 +1562,7 @@
       "category": "Giáo dục Quốc phòng - an ninh (165",
       "department": "KGDQP",
       "group_ids": [
-        "group_khoi_7"
+        "group_khoi_8"
       ],
       "registration_condition": {
         "raw": "",
@@ -1564,7 +1579,7 @@
       "category": "Giáo dục Quốc phòng - an ninh (165",
       "department": "KGDQP",
       "group_ids": [
-        "group_khoi_7"
+        "group_khoi_8"
       ],
       "registration_condition": {
         "raw": "",
@@ -1581,7 +1596,7 @@
       "category": "Khối Ngoại ngữ cơ sở",
       "department": "KNN",
       "group_ids": [
-        "group_khoi_8"
+        "group_khoi_9"
       ],
       "registration_condition": {
         "raw": "",
@@ -1598,7 +1613,7 @@
       "category": "Khối Ngoại ngữ cơ sở",
       "department": "KNN",
       "group_ids": [
-        "group_khoi_8"
+        "group_khoi_9"
       ],
       "registration_condition": {
         "raw": "",
@@ -1615,7 +1630,7 @@
       "category": "Khối Ngoại ngữ cơ sở",
       "department": "KNN",
       "group_ids": [
-        "group_khoi_8"
+        "group_khoi_9"
       ],
       "registration_condition": {
         "raw": "FL1131,FL1132",
@@ -1645,7 +1660,7 @@
       "category": "Khối Ngoại ngữ cơ sở",
       "department": "KNN",
       "group_ids": [
-        "group_khoi_8"
+        "group_khoi_9"
       ],
       "registration_condition": {
         "raw": "",
@@ -1662,7 +1677,7 @@
       "category": "Khối Ngoại ngữ cơ sở",
       "department": "KNN",
       "group_ids": [
-        "group_khoi_8"
+        "group_khoi_9"
       ],
       "registration_condition": {
         "raw": "",
@@ -2222,9 +2237,9 @@
     }
   ],
   "non_credit_group_ids": [
-    "group_khoi_6",
     "group_khoi_7",
-    "group_khoi_8"
+    "group_khoi_8",
+    "group_khoi_9"
   ],
   "build_warnings": [
     "Đã đối chiếu nguồn gốc và quy tắc chọn môn: https://scls.hust.edu.vn/index.php?language=vi&nv=download&op=down&filename=2026_scls_bf2_cu_nhan_kttp_k70.pdf. Các môn chưa có trong snapshot CTT vẫn được tính theo tín chỉ CTĐT; chưa xác nhận điều kiện đăng ký.",
@@ -2237,7 +2252,8 @@
     "FL1135: CTT ghi 0 TC; dùng 4 TC theo CTĐT.",
     "BF4537 chưa có trong snapshot danh mục CTT; dùng 4 TC theo CTĐT.",
     "ME3216 chưa có trong snapshot danh mục CTT; dùng 2 TC theo CTĐT.",
-    "Trang 5: tổng 132 TC được tính từ công thức điều kiện tốt nghiệp 13+32+50+9+20+(2+6 hoặc 8), không lấy tổng danh mục tự chọn."
+    "Trang 5: tổng 132 TC được tính từ công thức điều kiện tốt nghiệp 13+32+50+9+20+(2+6 hoặc 8), không lấy tổng danh mục tự chọn.",
+    "Khối bổ trợ 9 TC gồm hai phần đều bắt buộc: BF2020 Technical Writing and Presentation 3 TC và 6 TC kỹ năng khác (PDF trang 3); tách thành hai nhóm riêng."
   ],
   "applies_to_cohorts": [
     "K70"

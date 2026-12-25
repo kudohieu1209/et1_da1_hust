@@ -130,7 +130,7 @@ class VersionedCurriculumTests(unittest.TestCase):
         self.assertIn("Module 6", recommendation["track_name"])
 
     def test_general_recommendations_support_curricula_without_modules(self):
-        for code, year in (("BF-E19", "2023"), ("BF-E19", "2025"), ("FL2", "2022"), ("TE-EP", "2023")):
+        for code, year in (("BF-E19", "2023"), ("BF-E19", "2025"), ("TE-EP", "2023")):
             with self.subTest(program=code, year=year):
                 curriculum = curriculum_repository.get(code, year)
                 profile = {"info": {"warning_level": 0}, "passed_courses": [], "failed_courses": []}
