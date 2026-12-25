@@ -3,8 +3,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from app.rag.bm25 import bm25_scores
 from app.rag.document_loader import DocumentLoader
-from app.rag.lexical_search import bm25_scores
 
 
 class DocumentTrustTests(unittest.TestCase):

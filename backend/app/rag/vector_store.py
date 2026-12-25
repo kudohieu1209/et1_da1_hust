@@ -1,10 +1,5 @@
-"""MongoDB-backed RAG vector & hybrid retrieval store for AHUST.
-
-Replaces ChromaDB with MongoDB ``rag_chunks`` storage + Atlas Vector Search
-(``$vectorSearch``) using the same ``all-MiniLM-L6-v2`` (384-dim, cosine)
-embeddings, combined with Vietnamese-aware BM25+ lexical scoring, metadata
-routing, and whole-clause reconstruction.
-"""
+# Vector Store: lưu các chunk và vector vào MongoDB, rồi tìm chunk phù hợp với câu hỏi.
+# Khi tìm, BM25 chấm điểm chính, Vector Search cộng thêm điểm cho chunk gần nghĩa.
 
 from __future__ import annotations
 
@@ -19,9 +14,9 @@ from pymongo.errors import OperationFailure
 from pymongo.operations import SearchIndexModel
 
 from app.core.config import EMBEDDING_DIMENSIONS, EMBEDDING_MODEL_NAME, MONGODB_VECTOR_INDEX
+from app.rag.bm25 import bm25_scores, tokenize
 from app.rag.document_loader import document_loader
 from app.rag.embeddings import embedding_service
-from app.rag.lexical_search import bm25_scores, tokenize
 from app.services.mongo_client import get_mongo_database
 
 # Strong enough that a topical document (e.g. a language standard) outranks
@@ -560,7 +555,7 @@ class VectorStoreManager:
             return {}, "unavailable"
 
     def similarity_search(self, query: str, k: int = 4) -> List[Dict[str, Any]]:
-        """Combine BM25+ scores and MongoDB ``$vectorSearch`` ranks within academic scope."""
+        """Combine BM25 scores and MongoDB ``$vectorSearch`` ranks within academic scope."""
         if k <= 0:
             return []
         if self.collection.count_documents({}) == 0:

@@ -44,7 +44,7 @@ def _compact(value: float) -> int | float:
 
 
 def _source(source: dict[str, Any]) -> dict[str, Any]:
-    """Keep only the source fields accepted by curriculum.schema.json."""
+    """Keep only the source fields accepted by the normalized curriculum format."""
 
     return {
         "id": str(source.get("id", "")),

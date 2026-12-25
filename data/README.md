@@ -37,8 +37,7 @@ Nguồn đích:
 
 - `processed/curricula/et1_2022.json`
 - `documents/ctt_et1_2022_verified.md` (sinh tự động cho RAG)
-- `reports/et1_2022_conflicts.md`
-- `schemas/curriculum.schema.json`
+- `reports/et1_2022_conflicts.md` (báo cáo sinh khi chạy script, không lưu trên Git)
 
 Không sửa trực tiếp file trong `processed/curricula/`. Mọi thay đổi phải đi từ bản
 nguồn hoặc parser để hash nguồn và kết quả validation vẫn có ý nghĩa.
@@ -101,8 +100,9 @@ dùng kết quả này như một snapshot đã kiểm tra. Danh mục này khô
 CTĐT: API đánh dấu `curriculum_supported: true` chỉ cho chương trình đã có
 JSON CTĐT được chuẩn hóa. Hiện có 18 phiên bản CTĐT: ET1–2022/2023 đã đối chiếu
 thủ công, 10 bản qua kiểm tra tự động và 6 bản được xử lý dựa trên bằng chứng nguồn.
-Danh sách và lý do loại các nguồn chưa đạt nằm trong
-[kết quả nhập CTĐT công khai](reports/official_curricula_import.md).
+Để xem danh sách và phạm vi còn thiếu của từng nguồn, chạy
+`data/scripts/write_curriculum_review_report.py`; báo cáo được ghi vào `reports/`
+(không lưu trên Git).
 
 Toàn bộ nguồn của 68 ngành đều được đọc qua `/api/programs/{code}/curricula`
 và giao diện **CTĐT toàn trường**, kể cả phần điều chỉnh hoặc nguồn chưa có khung
@@ -112,14 +112,14 @@ Sinh lại các bản đã xử lý từ bằng chứng được lưu trong repo
 
 ```bash
 backend/.venv/bin/python data/scripts/import_official_curricula.py
-backend/.venv/bin/python data/scripts/apply_curriculum_reviews.py
 backend/.venv/bin/python data/scripts/write_curriculum_review_report.py
 ```
 
-`reviewed/curriculum_resolutions.json` ghi hash nguồn, vị trí đối chiếu và cách
-xử lý. Bản gốc trong `raw/official_curricula/` được giữ nguyên; kết quả đối chiếu
-nằm ở `raw/reviewed_curricula/` và bằng chứng ở `raw/reviewed_sources/`. Không hạ
-ngưỡng của importer tự động: chỉ các bản có bằng chứng trong manifest mới được
+Sáu bản CTĐT xử lý dựa trên bằng chứng nguồn đã chốt, không sinh lại bằng các lệnh trên.
+Hash nguồn, vị trí đối chiếu và cách xử lý nằm ở mục `source_review` của từng file
+trong `raw/reviewed_curricula/`, bằng chứng gốc ở `raw/reviewed_sources/`. Bản gốc
+trong `raw/official_curricula/` được giữ nguyên. Không hạ
+ngưỡng của importer tự động: chỉ các bản có bằng chứng đối chiếu mới được
 dùng tín chỉ từ nguồn khi snapshot CTT chưa có mã. Điều kiện đăng ký tương ứng
 giữ trạng thái `UNVERIFIED`, thay vì coi dữ liệu thiếu là không có ràng buộc.
 
@@ -192,8 +192,8 @@ backend/.venv/bin/python data/scripts/promote_hust_curriculum_candidate.py \
   --output data/processed/curricula/et1_2023.json
 ```
 
-Bản tóm tắt dễ đọc cho quá trình duyệt nằm ở
-`reports/curriculum_candidates_review.md`.
+Bản tóm tắt dễ đọc cho quá trình duyệt được script
+`write_curriculum_review_report.py` sinh ra ở `reports/curriculum_candidates_review.md`.
 
 Các tài liệu demo cũ có marker `RAG_STATUS: UNVERIFIED` được giữ lại để
 đối chiếu, nhưng `DocumentLoader` sẽ không đưa chúng vào kho vector.
@@ -204,7 +204,7 @@ Mỗi ngành một tệp JSON. Chỉ tài liệu qua mọi kiểm tra (mã có t
 tuyển sinh đại học, tổng ngưỡng các khối bằng tổng công bố, số TC khớp danh mục
 CTT, không trùng khóa) mới được ghi vào `processed/curricula/` và
 `processed/curriculum_approvals.json`. Kết quả, gồm tài liệu chưa đạt và lý do,
-nằm ở `reports/official_curricula_import.md`.
+được ghi vào `reports/official_curricula_import.md` khi chạy script.
 
 ```bash
 backend/.venv/bin/python data/scripts/import_official_curricula.py \

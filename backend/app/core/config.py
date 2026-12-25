@@ -1,3 +1,5 @@
+# cài đặt hệ thống (đường dẫn dữ liệu, địa chỉ MongoDB, tên model Gemini và MiniLM) 
+
 import os
 from pathlib import Path
 from dotenv import load_dotenv

@@ -1,7 +1,4 @@
 """Đăng ký / đăng nhập / đăng xuất bằng MSSV + mật khẩu.
-
-Phiên trả về qua cookie HttpOnly (JavaScript không đọc được), frontend chỉ cần
-gọi API với ``credentials: 'include'``.
 """
 from typing import Optional
 

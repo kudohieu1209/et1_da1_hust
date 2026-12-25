@@ -65,8 +65,10 @@ def main():
     parser.add_argument("--output", type=Path, default=DATA / "reports/curriculum_candidates_review.md")
     args = parser.parse_args()
     report = coverage()
+    args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(report, encoding="utf-8", newline="\n")
     # Both old entry points now describe the same current data, not conflicting snapshots.
+    (DATA / "reports").mkdir(parents=True, exist_ok=True)
     (DATA / "reports/official_curricula_import.md").write_text(report, encoding="utf-8", newline="\n")
     print("Đã cập nhật phạm vi dữ liệu từ các tệp nguồn và CTĐT đang chạy.")
     return 0

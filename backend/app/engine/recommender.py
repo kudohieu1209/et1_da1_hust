@@ -58,6 +58,46 @@ def graduation_needs(passed_codes: Set[str]) -> Dict[str, Set[str]]:
     }
 
 
+# Tên nhóm trong CTĐT của khối "chọn một thứ tiếng", ví dụ FL2.
+SECOND_LANGUAGE_LABEL = "Ngoại ngữ 2"
+
+
+def other_language_codes(
+    passed_codes: Set[str], failed_codes: Set[str], chosen_group_id: Optional[str] = None
+) -> Set[str]:
+    """Môn của các thứ tiếng khác với thứ tiếng sinh viên đang theo ở khối Ngoại ngữ 2.
+
+    Khối này chỉ công nhận trọn một thứ tiếng nên gợi ý xen kẽ là vô ích. Thứ tiếng
+    đang theo là Module đã chọn; nếu chưa chọn thì là thứ tiếng đã qua nhiều TC nhất
+    (bằng nhau thì xét môn trượt). Chưa học thứ tiếng nào thì không loại môn nào.
+    """
+    groups = {group["id"]: group for group in data_loader.get_groups()}
+    credits = {course["code"]: float(course.get("credits", 0) or 0) for course in data_loader.get_all_courses()}
+    excluded: Set[str] = set()
+    for component in data_loader.get_graduation_path().get("components", []):
+        if component["type"] != "ONE_OF_GROUPS":
+            continue
+        options = {option["group_id"]: set(groups[option["group_id"]]["course_codes"])
+                   for option in component["options"]}
+        if not all(SECOND_LANGUAGE_LABEL in groups[group_id]["name"] for group_id in options):
+            continue
+        if chosen_group_id in options:
+            followed = {chosen_group_id}
+        else:
+            progress = {
+                group_id: tuple(sum(credits.get(code, 0.0) for code in codes & learned)
+                                for learned in (passed_codes, failed_codes))
+                for group_id, codes in options.items()
+            }
+            best = max(progress.values())
+            if not any(best):
+                continue
+            followed = {group_id for group_id, value in progress.items() if value == best}
+        kept = set().union(*(options[group_id] for group_id in followed))
+        excluded |= set().union(*options.values()) - kept
+    return excluded
+
+
 REQUIREMENT_KINDS = {"PREREQUISITE": "tiên quyết", "COREQUISITE": "song hành", "PRIOR": "học trước"}
 
 
@@ -125,6 +165,9 @@ class CourseRecommender:
                 f"Giá trị hợp lệ: {', '.join(tracks)}"
             )
         track_core_set = set(track_info["core_courses"]) if track_info else set()
+        other_languages = other_language_codes(
+            passed_codes, failed_codes, track_info["group_id"] if track_info else None
+        )
 
         # Nhóm 1: Môn nợ (Failed courses)
         for code in sorted(failed_codes):
@@ -235,6 +278,7 @@ class CourseRecommender:
                 and c["code"] not in needs["mandatory"]
                 and c["code"] not in needs["satisfied"]
                 and c["code"] in needs["degree"]
+                and c["code"] not in other_languages
                 and not c["code"].startswith("PE")
             ]
             other_electives.sort(key=lambda x: (x.get("suggested_semester") or 99, x["code"]))

@@ -1,3 +1,6 @@
+# Gemini Service: gọi Gemini API để viết câu trả lời.
+# File này ghép câu hỏi với 4 chunk điểm cao nhất thành prompt, gửi cho Gemini rồi tách ra nguồn trích dẫn.
+
 import os
 import re
 from typing import List, Dict, Any, Optional, Set, Tuple

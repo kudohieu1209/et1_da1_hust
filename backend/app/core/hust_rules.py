@@ -27,7 +27,7 @@ def format_credits(value: Any) -> str:
 PASSING_GRADES = {"A+", "A", "B+", "B", "C+", "C", "D+", "D"}
 
 # QĐ 5445/QĐ-ĐHBK (Quy chế đào tạo 2025):
-# - Điều 11.2a: SV không bị cảnh báo đăng ký 12–24 TC kỳ chính, tối đa 8 TC kỳ hè.
+# - Điều 10.2a: SV không bị cảnh báo đăng ký 12–24 TC kỳ chính, tối đa 8 TC kỳ hè.
 # - Điều 19.2a: chỉ SV cảnh báo từ mức 2 trở lên bị hạn chế còn 8–14 TC kỳ chính
 #   (CTĐT chuẩn; ELITECH/hợp tác quốc tế là 8–18 TC). Mức 1 không bị hạn chế.
 CREDIT_LIMITS = {

@@ -417,6 +417,7 @@ def run(input_dir: Path, catalog_path: Path, output_dir: Path, approvals_path: P
         auto_entries.append(_approval(dataset, target))
     approvals["approvals"] = manual + auto_entries
     approvals_path.write_text(json.dumps(approvals, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+    report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text(render_report(accepted, rejected), encoding="utf-8", newline="\n")
     return accepted, rejected
 

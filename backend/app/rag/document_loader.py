@@ -1,3 +1,6 @@
+# Document Loader: đọc văn bản học vụ và cắt thành các chunk (đoạn nhỏ).
+# Mỗi chunk kèm thông tin nguồn (tên văn bản, điều, trang) để trích dẫn.
+
 import os
 import hashlib
 import json

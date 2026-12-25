@@ -7,7 +7,7 @@
 ## 📌 Giới thiệu đề tài
 
 Hệ thống **AHUST** là một giải pháp ứng dụng trí tuệ nhân tạo lai nhằm giải quyết bài toán tư vấn học tập, lựa chọn môn học và rà soát tiến độ tốt nghiệp cho sinh viên Bách Khoa trên nền tảng lưu trữ thống nhất **MongoDB**:
-1. **RAG Pipeline (MongoDB Vector Search + BM25+):** Kết hợp mô hình Gemini LLM với kho tri thức `rag_chunks` trong MongoDB (embedding cục bộ `all-MiniLM-L6-v2` 384 chiều + chỉ mục `$vectorSearch` + chấm điểm từ khóa BM25+ và tái tạo nguyên khoản điều luật) để giải đáp quy chế đào tạo có trích dẫn nguồn, số trang và điều khoản.
+1. **RAG Pipeline (MongoDB Vector Search + BM25):** Kết hợp mô hình Gemini LLM với kho tri thức `rag_chunks` trong MongoDB (embedding cục bộ `all-MiniLM-L6-v2` 384 chiều + chỉ mục `$vectorSearch` + chấm điểm từ khóa BM25 và tái tạo nguyên khoản điều luật) để giải đáp quy chế đào tạo có trích dẫn nguồn, số trang và điều khoản.
 2. **Deterministic Rule Engine:** Truy xuất dữ liệu CTĐT có phiên bản (`academic_curricula`, `academic_courses`) từ MongoDB và áp dụng bộ quy tắc HUST để kiểm tra điều kiện học phần, rà soát tín chỉ (Degree Audit) và gợi ý chọn môn.
 3. **Full-stack Interactive Dashboard:** Giao diện React tập trung vào chat tự nhiên, tiến độ học tập và tra cứu CTĐT toàn trường.
 
@@ -62,7 +62,7 @@ flowchart LR
 
     subgraph Runtime_App ["Runtime Application"]
         Services[CurriculumRepository / DataLoader / ProgramCatalog / CurriculumReferences]
-        RAGStore[VectorStoreManager + BM25+]
+        RAGStore[VectorStoreManager + BM25]
         UserRepo[AuthStore / ProfileRepo / ConversationService / StudentMemory]
     end
 
@@ -77,7 +77,7 @@ flowchart LR
 flowchart TD
     Q[Câu hỏi sinh viên] --> Norm[Chuẩn hóa phạm vi học vụ & từ khóa]
     Norm --> EmbedQ[LocalMiniLMEmbedder: vector 384 chiều]
-    Norm --> BM25[BM25+ trên corpus rag_chunks]
+    Norm --> BM25[BM25 trên corpus rag_chunks]
     EmbedQ -->|Aggregation $vectorSearch cosine| VS[Semantic Ranks]
     BM25 --> Fuse[Hybrid Fusion: BM25_norm + 0.10/rank * TypeBoost * HeadingBoost]
     VS --> Fuse
@@ -103,7 +103,7 @@ flowchart TD
 - **Tra cứu toàn bộ 68 ngành đại học**: xem các tài liệu đã thu thập, học phần, tín chỉ, phiên bản và nguồn chính thức tại mục **CTĐT toàn trường** (`academic_programs`, `academic_curriculum_references`).
 - **18 phiên bản CTĐT dùng cho rà soát tiến độ** (`academic_curricula`, `academic_courses`): ET1–2022/2023, BF1–2022, BF-E19–2023/2025, BF2–2025, ED2–2024, EE1–2023, EE2–2023, ET2–2023, EV1–2025, EV2–2022/2025, FL2–2022, FL3–2025, ME1–2025, MS1–2023 và TE-EP–2023.
 - File JSON/Markdown/PDF trong `data/` được giữ lại để kiểm chứng, quản lý phiên bản trên Git và chạy migration sang MongoDB. Khi vận hành, ứng dụng đọc dữ liệu học vụ và vector RAG trực tiếp từ MongoDB.
-- Xem chi tiết kiến trúc collections, indexes, sao lưu và rollback tại [`docs/mongodb_migration.md`](docs/mongodb_migration.md) và [`data/README.md`](data/README.md).
+- Xem quy trình dữ liệu tại [`data/README.md`](data/README.md); các lệnh sao lưu, kiểm tra thử và rollback xem bằng `backend/migrate_mongodb.py --help`.
 
 ---
 
@@ -118,7 +118,7 @@ flowchart TD
 │   │   ├── core/              # Quy chế HUST (hust_rules.py), Cấu hình (config.py)
 │   │   ├── engine/            # RuleEngine, CourseRecommender, CourseGraphEngine
 │   │   ├── models/            # Pydantic schemas
-│   │   ├── rag/               # RAGEngine, DocumentLoader, LocalMiniLMEmbedder (ONNX), BM25+, MongoDB VectorStore, GeminiService
+│   │   ├── rag/               # RAGEngine, DocumentLoader, LocalMiniLMEmbedder (ONNX), BM25, MongoDB VectorStore, GeminiService
 │   │   └── services/          # AcademicMigration, ChatbotService, CurriculumRepository, DataLoader, ProgramCatalog, StudentService, ...
 │   ├── tests/                 # Kiểm thử backend & kiểm thử tích hợp MongoDB Vector Search
 │   ├── migrate_mongodb.py     # CLI sao lưu, kiểm tra thử, migration & rollback MongoDB
@@ -128,13 +128,8 @@ flowchart TD
 │   ├── documents/             # Văn bản quy chế, quy định và CTĐT đã kiểm chứng (Markdown)
 │   ├── processed/             # CTĐT JSON có phiên bản (nguồn migration vào MongoDB)
 │   ├── raw/                   # Bản chụp nguồn gốc (PDF, HTML, JSON)
-│   ├── reports/               # Báo cáo phạm vi dữ liệu và kiểm tra xung đột CTĐT
-│   ├── reviewed/              # Bằng chứng đối chiếu thủ công các phiên bản CTĐT
-│   ├── schemas/               # JSON Schema kiểm chuẩn dữ liệu CTĐT
 │   ├── scripts/               # Scripts crawl, chuẩn hóa và kiểm tra dữ liệu
 │   └── tests/                 # Kiểm thử pipeline dữ liệu
-├── docs/
-│   └── mongodb_migration.md   # Kiến trúc Data Layer, schema collections, Vector Index & runbook migration
 ├── frontend/                  # Ứng dụng Web React (Vite)
 │   └── src/
 │       ├── components/        # ChatTab, AuditTab, ProgramsTab, Modals, auth/, account/
@@ -180,7 +175,7 @@ backend/.venv/bin/python backend/migrate_mongodb.py --backup --all --verify
 & backend/.venv-win/Scripts/python.exe backend/migrate_mongodb.py --backup --all --verify
 ```
 
-> **Lưu ý Atlas M0:** Nếu cluster M0 cũ không cho phép driver tạo Search Index tự động, tạo index `rag_chunks_vector_index` trên collection `rag_chunks` qua **Atlas UI → Search Indexes → JSON Editor** theo định nghĩa trong [`docs/mongodb_migration.md`](docs/mongodb_migration.md).
+> **Lưu ý Atlas M0:** Nếu cluster M0 cũ không cho phép driver tạo Search Index tự động, tạo index `rag_chunks_vector_index` trên collection `rag_chunks` qua **Atlas UI → Search Indexes → JSON Editor** theo định nghĩa trong hàm `vector_search_index_definition()` của [`backend/app/rag/vector_store.py`](backend/app/rag/vector_store.py) (`EMBEDDING_DIMENSIONS` = 384).
 
 Thiếu `MONGODB_URI`, không kết nối được hoặc MongoDB chưa có dữ liệu CTĐT thì backend sẽ dừng khởi động và báo hướng dẫn cụ thể.
 
@@ -229,7 +224,7 @@ RUN_LIVE_MONGO_TESTS=1 backend/.venv/bin/python -m unittest backend/tests/test_m
 |---|---|---|
 | Hỏi bằng tên viết tắt | “Kỳ tới em muốn học vxl và dts thì cần những môn gì trước?” | Nhận ra `ET3300` (Kỹ thuật vi xử lý) và `ET3220` (Điện tử số), tra điều kiện học trước trong `academic_courses`. |
 | Kiểm tra điều kiện học phần | “Điều kiện học môn Hệ điều hành là gì?” | Rule Engine liệt kê các phương án điều kiện và đối chiếu với bảng điểm của sinh viên. |
-| Tra cứu quy chế | “Đang bị cảnh báo học tập mức 1 được đăng ký tối đa bao nhiêu tín chỉ?” | Truy xuất điều khoản từ MongoDB `rag_chunks` (`$vectorSearch` + BM25+) và trả lời kèm nguồn, số trang. |
+| Tra cứu quy chế | “Đang bị cảnh báo học tập mức 1 được đăng ký tối đa bao nhiêu tín chỉ?” | Truy xuất điều khoản từ MongoDB `rag_chunks` (`$vectorSearch` + BM25) và trả lời kèm nguồn, số trang. |
 | Gợi ý môn kỳ tới | “Gợi ý môn học kỳ tới cho em” | Recommender lấy các môn còn thiếu theo CTĐT trong MongoDB và chỉ đề xuất môn đã đủ điều kiện đăng ký. |
 | Rà soát tiến độ tốt nghiệp | Mở tab Tiến độ | Tính theo đúng phiên bản CTĐT của khóa (ET1–2022: 126 TC, ET1–2023: 132 TC); Ngoại ngữ, GDTC, GDQP theo dõi riêng. |
 | Hội thoại nhiều lượt | “Môn đó cần gì?”, “Nếu trượt thì sao?” | Hiểu ngữ cảnh từ các tin nhắn trước; lịch sử được lưu theo tài khoản trong MongoDB. |

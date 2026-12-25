@@ -1,9 +1,5 @@
-"""Standalone ONNX MiniLM embedding service for MongoDB Vector Search.
-
-Produces the same 384-dimensional L2-normalized ``all-MiniLM-L6-v2`` embeddings
-previously generated inside ChromaDB's ``ONNXMiniLM_L6_V2``, without importing
-or depending on ``chromadb``.
-"""
+# Embeddings: đổi văn bản thành vector 384 số thể hiện nghĩa của câu.
+# File này chạy mô hình all-MiniLM-L6-v2 ngay trên máy để tạo vector cho chunk và câu hỏi.
 
 from __future__ import annotations
 

@@ -32,6 +32,7 @@ PASSWORD_CHANGE_FAILURE_LIMIT = 5
 
 # Chỉ chữ số ASCII: "\d" của Python còn khớp chữ số Ả Rập trông giống hệt.
 STUDENT_ID_PATTERN = re.compile(r"[0-9]{8}")
+LOGIN_ID_PATTERN = re.compile(r"(?:[0-9]{8}|demo)")
 PROGRAM_CODE_PATTERN = re.compile(r"[A-Z0-9-]{2,12}")
 MAX_NAME_LENGTH = 80
 MAX_CLASS_LENGTH = 60
@@ -226,7 +227,7 @@ class AuthService:
             raise TooManyAttemptsError(wait)
 
         student_id = str(student_id or "").strip()
-        user = self.store.get_user(student_id) if STUDENT_ID_PATTERN.fullmatch(student_id) else None
+        user = self.store.get_user(student_id) if LOGIN_ID_PATTERN.fullmatch(student_id) else None
         if user is None:
             verify_password(password or "", DUMMY_HASH)  # cân bằng thời gian phản hồi
             raise InvalidCredentialsError("MSSV hoặc mật khẩu không đúng.")

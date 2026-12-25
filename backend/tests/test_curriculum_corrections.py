@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 from app.core.config import PROJECT_DIR
+from app.engine.recommender import course_recommender
 from app.services.data_loader import _build_state, data_loader
 from app.services.student_service import student_service
 
@@ -84,6 +85,44 @@ class CurriculumCorrectionTests(unittest.TestCase):
         curriculum = _load("bf_e19_2025")
         self.assertEqual(_audit(curriculum, {"BF2020", "CH2021", "ME3123", "ME3124"})[1], 9)
         self.assertEqual(_audit(curriculum, {"ED3220E", "TEX3123"})[1], 4)
+
+
+class SecondLanguageRecommendationTests(unittest.TestCase):
+    """FL2 chỉ công nhận trọn một thứ tiếng nên không gợi ý xen kẽ các thứ tiếng."""
+
+    def _suggested_languages(self, passed=(), failed=(), track=None):
+        curriculum = _load("fl2_2022")
+        by_code = {course["code"]: course for course in curriculum["courses"]}
+        # Đã học xong các khối khác để chỉ còn Ngoại ngữ 2.
+        done = [code for code in by_code if not code.startswith("FL14")] + list(passed)
+        profile = {
+            "info": {"warning_level": 0}, "transcript": [],
+            "passed_courses": [by_code[code] for code in done],
+            "failed_courses": [by_code[code] for code in failed],
+        }
+        token = data_loader.enter_scope(_build_state(profile, curriculum, "synthetic-fl2"))
+        try:
+            items = course_recommender.recommend(target_track=track, max_credits=24)["recommended_courses"]
+        finally:
+            data_loader.exit_scope(token)
+        return {item["code"][:5] for item in items if item["code"].startswith("FL14")}
+
+    def test_continues_the_language_already_started(self):
+        for prefix in ("FL142", "FL143", "FL144"):
+            with self.subTest(language=prefix):
+                self.assertEqual(self._suggested_languages(passed=[f"{prefix}1", f"{prefix}2"]), {prefix})
+
+    def test_follows_the_language_with_most_credits_when_two_were_started(self):
+        self.assertEqual(self._suggested_languages(passed=["FL1421", "FL1431", "FL1432"]), {"FL143"})
+
+    def test_failed_first_course_still_counts_as_started(self):
+        self.assertEqual(self._suggested_languages(failed=["FL1431"]), {"FL143"})
+
+    def test_explicit_choice_overrides_the_language_already_started(self):
+        self.assertEqual(self._suggested_languages(passed=["FL1421"], track="MOD2"), {"FL143"})
+
+    def test_all_languages_stay_open_before_one_is_started(self):
+        self.assertEqual(self._suggested_languages(), {"FL142", "FL143", "FL144"})
 
 
 if __name__ == "__main__":

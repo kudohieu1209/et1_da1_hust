@@ -1,7 +1,11 @@
-from typing import List, Dict, Any, Optional
+# RAG Engine: file chính, điều phối toàn bộ quy trình RAG.
+# Nhận câu hỏi -> tìm chunk liên quan (vector_store) -> đưa cho Gemini trả lời (gemini_service).
+
+from typing import List, Dict, Any, Optional 
 from app.rag.document_loader import document_loader
 from app.rag.vector_store import vector_store
 from app.rag.gemini_service import gemini_service
+
 
 class RAGEngine:
     def __init__(self):

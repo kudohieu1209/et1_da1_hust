@@ -1,4 +1,6 @@
-"""Small-corpus BM25 retrieval, including Vietnamese phrase tokens."""
+# BM25: tìm văn bản theo từ khóa.
+# File này tách câu hỏi và từng chunk thành các từ, rồi chấm điểm chunk theo mức trùng từ với câu hỏi.
+
 import math
 import re
 import unicodedata
